@@ -145,6 +145,52 @@ function formatSkillCostsText(costsObj) {
     .join(' + ');
 }
 
+function formatSkillCostsHTML(costsObj, haveCrests = null) {
+  if (!costsObj) return '';
+  return Object.entries(costsObj)
+    .map(([k, v]) => {
+      const lacking = haveCrests ? ((haveCrests[k] || 0) < v) : false;
+      return `<span class="cost-crest-pill ${lacking ? 'lacking' : ''}" title="Cần ${v} Ấn ${CRESTS[k].name}">${getCrestSVG(k, 1, 1)}<b>×${v}</b></span>`;
+    })
+    .join('');
+}
+
+/**
+ * GBA Authentic Tribe Affinity Ring (4 Elemental Groups):
+ * GROUP_MARTIAL (Chiến Binh, Nhẫn Giả) > GROUP_ARCANE (Phù Thủy, Huyết Kế)
+ * GROUP_ARCANE > GROUP_BEAST (Rồng, Bò Sát, Vĩ Thú)
+ * GROUP_BEAST > GROUP_FIEND (Ác Quỷ, Thông Linh)
+ * GROUP_FIEND > GROUP_MARTIAL (+10 ATK Advantage!)
+ */
+const TRIBE_GROUPS = {
+  'Chiến Binh': 'MARTIAL',
+  'Nhẫn Giả': 'MARTIAL',
+  'Phù Thủy': 'ARCANE',
+  'Huyết Kế': 'ARCANE',
+  'Rồng': 'BEAST',
+  'Bò Sát': 'BEAST',
+  'Vĩ Thú': 'BEAST',
+  'Ác Quỷ': 'FIEND',
+  'Thông Linh': 'FIEND',
+  'Vật Phẩm': 'NEUTRAL'
+};
+
+const GROUP_BEATS = {
+  MARTIAL: 'ARCANE',
+  ARCANE: 'BEAST',
+  BEAST: 'FIEND',
+  FIEND: 'MARTIAL'
+};
+
+function getTribeAdvantageBonus(attackerTribe, defenderTribe) {
+  const gA = TRIBE_GROUPS[attackerTribe] || 'NEUTRAL';
+  const gD = TRIBE_GROUPS[defenderTribe] || 'NEUTRAL';
+  if (gA !== 'NEUTRAL' && gD !== 'NEUTRAL' && GROUP_BEATS[gA] === gD) {
+    return 10;
+  }
+  return 0;
+}
+
 /**
  * 8 Authentic Mathematical Cube Unfolding Nets (Hexominoes)
  */
@@ -170,6 +216,12 @@ const CHARACTERS = {
     title: 'Vua Trò Chơi',
     quote: 'Trái tim của những viên xúc xắc sẽ dẫn lối chiến thắng! Dimension the Dice!',
     themeColor: '#38bdf8',
+    masterSkill: {
+      id: 'millennium_destiny',
+      name: 'Trái Tim Ngàn Năm',
+      fxStyle: 'DARK_MAGIC',
+      desc: 'Kích hoạt 1 lần khi Chúa Tể mất máu (còn ≤2 ❤️): Ban phước +2✨ Phép, +2🛡️ Khiên, +1⚔️ Kiếm và hồi +10 HP cho toàn bộ quái thú phe ta!'
+    },
     defaultDeck: [
       'kuriboh', 'imp', 'warp_vortex', 'karbonala',
       'celtic', 'thunderball', 'blast_orb', 'croco',
@@ -208,6 +260,12 @@ const CHARACTERS = {
     title: 'Cha Đẻ Cờ Xúc Xắc',
     quote: 'Cổng Không Gian Warp Vortex đã mở! Quỳ gối trước Orgoth đi!',
     themeColor: '#f43f5e',
+    masterSkill: {
+      id: 'dice_dimension_overdrive',
+      name: 'Không Gian Xúc Xắc Bạo Phát',
+      fxStyle: 'TELEPORT',
+      desc: 'Kích hoạt 1 lần khi Chúa Tể mất máu (còn ≤2 ❤️): Nhận +2👟 Bước Chân, +2⚔️ Kiếm, +2⚡ Bẫy và tăng vĩnh viễn +10 ATK cho toàn quân trên sân!'
+    },
     defaultDeck: [
       'warp_vortex', 'warp_vortex', 'imp', 'karbonala',
       'strike_ninja', 'strike_ninja', 'twin_swords', 'blast_orb',
@@ -242,6 +300,12 @@ const CHARACTERS = {
     title: 'Chủ Tịch KaibaCorp',
     quote: 'Nghiền nát tất cả! Khai hỏa Bạch Quang Hủy Diệt, Rồng Trắng Mắt Xanh!',
     themeColor: '#60a5fa',
+    masterSkill: {
+      id: 'kaiba_imperial_roar',
+      name: 'Bá Khí Chủ Tịch KaibaCorp',
+      fxStyle: 'LIGHT_BEAM',
+      desc: 'Kích hoạt 1 lần khi Chúa Tể mất máu (còn ≤2 ❤️): Nhận +3⚔️ Kiếm, +2✨ Phép và phóng sóng xung kích gây 15 sát thương lên toàn bộ quái địch!'
+    },
     defaultDeck: [
       'imp', 'baby_dragon', 'warp_vortex', 'karbonala',
       'twin_swords', 'thunderball', 'strike_ninja', 'croco',
@@ -274,6 +338,12 @@ const CHARACTERS = {
     title: 'Hokage Đệ Thất · Tiên Nhân',
     quote: 'Ta không bao giờ rút lại lời mình đã nói! Đó là Nhẫn Đạo của ta! Lên nào Kurama!',
     themeColor: '#fb923c',
+    masterSkill: {
+      id: 'baryon_chakra_wave',
+      name: 'Chakra Cửu Vĩ Baryon',
+      fxStyle: 'FIRE',
+      desc: 'Kích hoạt 1 lần khi Chúa Tể mất máu (còn ≤2 ❤️): Hồi đầy 100% HP, tăng +10 ATK trong lượt cho toàn quân và nhận +2👟 +2✨!'
+    },
     defaultDeck: [
       'shadow_clone', 'shadow_clone', 'gamakichi', 'gamakichi',
       'flying_raijin', 'flying_raijin', 'kakashi_ninja', 'blast_orb',
@@ -318,6 +388,12 @@ const CHARACTERS = {
     title: 'Luân Hồi Nhãn Rinnegan',
     quote: 'Dưới đôi mắt Rinnegan và ngọn lửa đen Amaterasu, không kẻ nào thoát khỏi tầm ngắm!',
     themeColor: '#a855f7',
+    masterSkill: {
+      id: 'kirin_heaven_judgment',
+      name: 'Lôi Kỳ Lân Kirin Giáng Thế',
+      fxStyle: 'LIGHTNING',
+      desc: 'Kích hoạt 1 lần khi Chúa Tể mất máu (còn ≤2 ❤️): Giáng thiên lôi gây 15 sát thương + Trói Chân quái địch gần Chúa Tể nhất và nhận +2✨ +2⚡!'
+    },
     defaultDeck: [
       'uchiha_crow', 'uchiha_crow', 'white_snake', 'white_snake',
       'garuda_hawk', 'rinne_portal', 'rinne_portal', 'kakashi_ninja',
@@ -1627,6 +1703,10 @@ window.DDM_DATA = {
   CRESTS,
   getCrestSVG,
   formatSkillCostsText,
+  formatSkillCostsHTML,
+  TRIBE_GROUPS,
+  GROUP_BEATS,
+  getTribeAdvantageBonus,
   CUBE_NETS,
   CHARACTERS,
   MONSTER_DB

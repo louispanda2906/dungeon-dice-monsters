@@ -23,6 +23,15 @@
     mode: 'ai',          // 'ai' | 'pvp' | 'online'
     aiDifficulty: 'hard',
     boardType: 'compact',
+    bestOf: 1,           // 1 (BO1) | 3 (BO3)
+    series: {
+      bestOf: 1,
+      gameIndex: 1,
+      p1Wins: 0,
+      p2Wins: 0,
+      history: []        // [{ game: 1, winnerId: 1, winnerName, turns }]
+    },
+    onlineTab: 'host',   // 'host' | 'join'
     customDeck: [...window.DDM_DATA.CHARACTERS.yugi.defaultDeck],
     tempDeck: [],
     tempPoolSelection: [],
@@ -30,6 +39,8 @@
     zoomedIn: false,
     aiBusy: false,
     waitingRemote: false,
+    turnSecondsLeft: 60,
+    turnTimerHandle: null,
 
     // Summon / Dimension placement state
     placingDieUid: null,
@@ -38,6 +49,7 @@
     netFlipped: false,
     previewAnchor: null,
     unfoldedCellsAnim: new Set(),
+    pendingSkipOrigin: null, // 'DICE_MODAL' | 'DIM_TOOLBAR'
 
     // Unit selection & Skill Range / Target mode ('DEFAULT' | 'MAGIC')
     selectedUnitId: null,
@@ -89,12 +101,25 @@
       });
     });
 
-    // AI Difficulty buttons
+    // AI Difficulty buttons (3 balanced tiers: Tập Sự, Cao Thủ, Vua Trò Chơi)
     document.querySelectorAll('#diff-select .seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         window.SFX.click();
         UIState.aiDifficulty = btn.dataset.diff;
         document.querySelectorAll('#diff-select .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    // Series BO1 / BO3 selector on Home Setup
+    document.querySelectorAll('#series-select .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        window.SFX.click();
+        UIState.bestOf = Number(btn.dataset.bo) === 3 ? 3 : 1;
+        document.querySelectorAll('#series-select .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        // Sync Online BO selector too
+        document.querySelectorAll('#online-bo-select .seg-btn').forEach(b => {
+          b.classList.toggle('active', Number(b.dataset.bo) === UIState.bestOf);
+        });
       });
     });
 
@@ -193,18 +218,25 @@
     el('btn-exit-home').addEventListener('click', exitHomeHandler);
     el('btn-desk-home').addEventListener('click', exitHomeHandler);
 
-    // Gameover buttons
+    // Gameover / Next Match in BO3 Series buttons
     el('btn-rematch').addEventListener('click', () => {
+      const targetWins = Math.ceil(UIState.series.bestOf / 2);
+      const seriesFinished = UIState.series.p1Wins >= targetWins || UIState.series.p2Wins >= targetWins;
+
       el('gameover-modal').classList.add('hidden');
       if (engine.mode === 'online') {
         if (online.role === 'host') {
-          startOnlineMatchAsHost(UIState.p2Char, engine.players[2].pool.map(d => d.monsterId));
+          if (seriesFinished) resetSeriesState(online.bestOf);
+          else UIState.series.gameIndex += 1;
+          startOnlineMatchAsHost(seriesFinished);
         } else {
-          online.send({ type: 'REQUEST_REMATCH' });
+          online.send({ type: 'REQUEST_NEXT_GAME', resetSeries: seriesFinished });
         }
       } else {
         window.SFX.dimensionUnfold();
-        startLocalMatch();
+        if (seriesFinished) resetSeriesState(UIState.bestOf);
+        else UIState.series.gameIndex += 1;
+        startLocalMatch(false);
       }
     });
     el('btn-gameover-home').addEventListener('click', () => {
@@ -252,31 +284,51 @@
       finishHumanTurn();
     });
 
-    // Dimension Toolbar
-    el('btn-net-shape').addEventListener('click', () => {
-      window.SFX.click();
-      UIState.netIndex = (UIState.netIndex + 1) % window.DDM_DATA.CUBE_NETS.length;
-      renderDimensionToolbar();
-      renderBoard();
+    // Master Skill Button (Lord Awakening Ability)
+    el('btn-lord-master-skill').addEventListener('click', async () => {
+      if (!isLocalHumanTurn() || engine.phase !== 'ACTION') return;
+      const info = engine.getMasterSkillInfo(engine.currentPlayer);
+      if (!info.canCast) return;
+      await executeMasterSkillAction(engine.currentPlayer);
     });
-    el('btn-net-rotate').addEventListener('click', () => {
+
+    // Skip Summon Warning Confirmation Modal
+    el('btn-cancel-skip').addEventListener('click', () => {
       window.SFX.click();
-      UIState.netRotation = (UIState.netRotation + 1) % 4;
-      renderBoard();
+      el('confirm-skip-modal').classList.add('hidden');
+      if (UIState.pendingSkipOrigin === 'DICE_MODAL') {
+        el('dice-modal').classList.remove('hidden');
+      }
+      UIState.pendingSkipOrigin = null;
     });
-    el('btn-net-flip').addEventListener('click', () => {
+    el('btn-confirm-skip-yes').addEventListener('click', () => {
       window.SFX.click();
-      UIState.netFlipped = !UIState.netFlipped;
-      renderBoard();
-    });
-    el('btn-net-confirm').addEventListener('click', () => confirmDungeonPlacement());
-    el('btn-net-skip').addEventListener('click', () => {
-      window.SFX.click();
+      el('confirm-skip-modal').classList.add('hidden');
+      el('dice-modal').classList.add('hidden');
+      UIState.pendingSkipOrigin = null;
       UIState.placingDieUid = null;
       UIState.previewAnchor = null;
       engine.skipSummon();
       if (engine.mode === 'online') online.send({ type: 'SUMMON_SKIP' });
       renderAll();
+    });
+
+    // Dimension Toolbar
+    el('btn-net-rotate').addEventListener('click', () => {
+      window.SFX.click();
+      UIState.netRotation = (UIState.netRotation + 1) % 4;
+      renderDimensionToolbar();
+      renderBoard();
+    });
+    el('btn-net-flip').addEventListener('click', () => {
+      window.SFX.click();
+      UIState.netFlipped = !UIState.netFlipped;
+      renderDimensionToolbar();
+      renderBoard();
+    });
+    el('btn-net-confirm').addEventListener('click', () => confirmDungeonPlacement());
+    el('btn-net-skip').addEventListener('click', () => {
+      requestSkipSummonConfirmation('DIM_TOOLBAR');
     });
 
     // Keyboard shortcuts
@@ -286,10 +338,12 @@
         if (e.key === 'r' || e.key === 'R') {
           UIState.netRotation = (UIState.netRotation + 1) % 4;
           window.SFX.click();
+          renderDimensionToolbar();
           renderBoard();
         } else if (e.key === 'f' || e.key === 'F') {
           UIState.netFlipped = !UIState.netFlipped;
           window.SFX.click();
+          renderDimensionToolbar();
           renderBoard();
         } else if (e.key === 'Tab') {
           e.preventDefault();
@@ -311,7 +365,7 @@
       }
     });
 
-    // Auto-detect ?room=XXXXXX invite URL!
+    // Auto-detect ?room=XXXXXX invite URL -> Open Join Tab automatically!
     const params = new URLSearchParams(window.location.search);
     const roomParam = params.get('room');
     if (roomParam) {
@@ -322,9 +376,26 @@
       el('ai-diff-group').classList.add('hidden');
       el('opponent-picker-wrap').classList.add('hidden');
       el('btn-start-game').textContent = '🌐 MỞ PHÒNG ĐẤU ONLINE!';
+      switchOnlineTab('join');
       el('input-join-code').value = roomParam.toUpperCase();
       el('online-modal').classList.remove('hidden');
     }
+  }
+
+  function resetSeriesState(bestOf = 1) {
+    UIState.series = {
+      bestOf: bestOf === 3 ? 3 : 1,
+      gameIndex: 1,
+      p1Wins: 0,
+      p2Wins: 0,
+      history: []
+    };
+  }
+
+  function requestSkipSummonConfirmation(origin) {
+    window.SFX.click();
+    UIState.pendingSkipOrigin = origin;
+    el('confirm-skip-modal').classList.remove('hidden');
   }
 
   // ==================== STORY UNIVERSE TABS & CHARACTER SELECTORS ====================
@@ -509,8 +580,74 @@
     });
   }
 
-  // ==================== ONLINE P2P MULTIPLAYER HANDLERS ====================
+  // ==================== ONLINE P2P MULTIPLAYER HANDLERS (SEPARATE TABS, USERNAMES & BO1/BO3) ====================
+  function switchOnlineTab(tab) {
+    UIState.onlineTab = tab === 'join' ? 'join' : 'host';
+    document.querySelectorAll('#online-mode-tabs .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.otab === UIState.onlineTab);
+    });
+    el('online-panel-host').classList.toggle('hidden', UIState.onlineTab !== 'host');
+    el('online-panel-join').classList.toggle('hidden', UIState.onlineTab !== 'join');
+  }
+
+  function renderParticipantsMarkup(participants, bestOf) {
+    const rows = [];
+    for (let slot = 1; slot <= 2; slot++) {
+      const p = (participants || []).find(item => item.id === slot);
+      if (p) {
+        const c = window.DDM_DATA.CHARACTERS[p.charId] || window.DDM_DATA.CHARACTERS.yugi;
+        rows.push(`
+          <div class="participant-row">
+            <div class="participant-left">
+              <div class="participant-avatar">${c.svg}</div>
+              <div>
+                <strong>${p.name}</strong>
+                <div style="font-size:0.68rem; color:#94a3b8">${c.name} · ${p.roleLabel || (slot === 1 ? 'Chủ Phòng' : 'Khách')}</div>
+              </div>
+            </div>
+            <span class="badge-tag" style="background:rgba(34,197,94,0.22); color:#86efac">🟢 Sẵn Sàng</span>
+          </div>
+        `);
+      } else {
+        rows.push(`
+          <div class="participant-row empty-slot">
+            <span>⏳ Vị trí Người chơi #${slot}: Đang chờ người vào phòng...</span>
+          </div>
+        `);
+      }
+    }
+    rows.push(`<div style="font-size:0.72rem; color:#fde047; text-align:right">Thể thức: <strong>${bestOf === 3 ? '🏆 Đấu BO3 (Chạm 2 thắng)' : '⚡ Đấu 1 Trận (BO1)'}</strong></div>`);
+    return rows.join('');
+  }
+
   function setupOnlineHandlers() {
+    // Load saved username from localStorage if available
+    try {
+      const savedName = localStorage.getItem('ddm_online_username') || '';
+      if (savedName) {
+        el('input-host-username').value = savedName;
+        el('input-join-username').value = savedName;
+      }
+    } catch (_) {}
+
+    document.querySelectorAll('#online-mode-tabs .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        window.SFX.click();
+        switchOnlineTab(btn.dataset.otab);
+      });
+    });
+
+    document.querySelectorAll('#online-bo-select .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        window.SFX.click();
+        const bo = Number(btn.dataset.bo) === 3 ? 3 : 1;
+        UIState.bestOf = bo;
+        online.setBestOf(bo);
+        document.querySelectorAll('#online-bo-select .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('#series-select .seg-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.bo) === bo));
+      });
+    });
+
     el('btn-close-online').addEventListener('click', () => {
       el('online-modal').classList.add('hidden');
     });
@@ -519,9 +656,26 @@
       el('online-status-msg').textContent = msg;
     };
 
+    online.onRoomUpdate = (participants, bestOf) => {
+      const html = renderParticipantsMarkup(participants, bestOf);
+      el('host-participants-list').innerHTML = html;
+      el('guest-participants-list').innerHTML = html;
+      el('host-player-count').textContent = `${participants.length}/2`;
+
+      const startBtn = el('btn-host-start-match');
+      if (participants.length >= 2) {
+        startBtn.disabled = false;
+        startBtn.textContent = `⚔️ BẮT ĐẦU TRẬN ĐẤU (${bestOf === 3 ? 'BO3' : 'BO1'})!`;
+      } else {
+        startBtn.disabled = true;
+        startBtn.textContent = '⏳ Đang chờ người chơi thứ 2 vào phòng...';
+      }
+    };
+
     online.onDisconnect = () => {
       if (el('game-screen').classList.contains('active') && engine.mode === 'online') {
-        engine.addLog('⚠️ Đối thủ đã mất kết nối khỏi phòng Online!', 'alert');
+        stopOnlineTurnTimer();
+        engine.addLog('⚠️ Đối thủ đã rời phòng hoặc mất kết nối mạng!', 'alert');
         renderBattleLog();
         alert('Đối thủ đã rời phòng hoặc mất kết nối mạng!');
         returnToHome();
@@ -531,46 +685,68 @@
     el('btn-host-room').addEventListener('click', async () => {
       window.SFX.init();
       window.SFX.click();
+      const uname = el('input-host-username').value.trim() || window.DDM_DATA.CHARACTERS[UIState.p1Char].name;
+      try { localStorage.setItem('ddm_online_username', uname); } catch (_) {}
+
       el('btn-host-room').disabled = true;
-      el('online-status-msg').textContent = 'Đang khởi tạo phòng đấu trên máy chủ tín hiệu...';
       try {
-        const code = await online.hostRoom();
+        const code = await online.hostRoom({
+          username: uname,
+          charId: UIState.p1Char,
+          deck: UIState.customDeck,
+          bestOf: UIState.bestOf
+        });
         el('host-room-panel').classList.remove('hidden');
         el('online-room-code').textContent = code;
+        el('btn-host-room').textContent = '🔄 Tạo Mã Phòng Khác';
       } catch (err) {
-        el('online-status-msg').textContent = err.message;
+        el('online-status-msg').textContent = '❌ ' + err.message;
       } finally {
         el('btn-host-room').disabled = false;
       }
     });
 
+    el('btn-host-start-match').addEventListener('click', () => {
+      if (online.role !== 'host' || online.participants.length < 2) return;
+      window.SFX.dimensionUnfold();
+      resetSeriesState(online.bestOf);
+      startOnlineMatchAsHost(true);
+    });
+
     el('btn-copy-invite').addEventListener('click', async () => {
       if (!online.roomCode) return;
-      const url = `${window.location.origin}${window.location.pathname}?room=${online.roomCode}`;
+      const isHttp = window.location.protocol.startsWith('http');
+      const copyText = isHttp
+        ? `${window.location.origin}${window.location.pathname}?room=${online.roomCode}`
+        : online.roomCode;
       try {
-        await navigator.clipboard.writeText(url);
-        el('btn-copy-invite').textContent = '✅ Đã Sao Chép Link Mời!';
-        setTimeout(() => { el('btn-copy-invite').textContent = '📋 Sao Chép Link Mời Bạn Bè'; }, 2200);
+        await navigator.clipboard.writeText(copyText);
+        el('btn-copy-invite').textContent = `✅ Đã chép (${online.roomCode})!`;
+        setTimeout(() => { el('btn-copy-invite').textContent = '📋 Sao Chép Mã / Link'; }, 2200);
       } catch (_) {
-        prompt('Sao chép đường link này gửi cho bạn bè:', url);
+        prompt('Sao chép Mã Phòng / Link gửi cho bạn bè:', copyText);
       }
     });
 
     el('btn-join-room').addEventListener('click', async () => {
       window.SFX.init();
       window.SFX.click();
+      const uname = el('input-join-username').value.trim() || window.DDM_DATA.CHARACTERS[UIState.p1Char].name;
+      try { localStorage.setItem('ddm_online_username', uname); } catch (_) {}
+
       const code = el('input-join-code').value;
       el('btn-join-room').disabled = true;
       try {
-        await online.joinRoom(code);
-        // Send Guest character & deck to Host!
-        online.send({
-          type: 'GUEST_READY',
+        const joined = await online.joinRoom({
+          roomCode: code,
+          username: uname,
           charId: UIState.p1Char,
           deck: UIState.customDeck
         });
+        el('guest-lobby-panel').classList.remove('hidden');
+        el('online-status-msg').textContent = `✅ Đã vào phòng [${joined.roomCode}] thành công! Chờ Chủ Phòng bắt đầu...`;
       } catch (err) {
-        el('online-status-msg').textContent = err.message;
+        el('online-status-msg').textContent = '❌ ' + err.message;
       } finally {
         el('btn-join-room').disabled = false;
       }
@@ -581,17 +757,33 @@
     };
   }
 
-  function startOnlineMatchAsHost(guestCharId, guestDeck) {
-    UIState.p2Char = guestCharId;
+  function startOnlineMatchAsHost(isFreshSeries = false) {
+    const hostP = online.participants[0];
+    const guestP = online.participants[1];
+    if (!hostP || !guestP) return;
+
+    if (isFreshSeries) {
+      resetSeriesState(online.bestOf);
+    }
+
+    UIState.p2Char = guestP.charId || 'duke';
+    const relicSeed = Math.floor(Math.random() * 100);
     const config = {
       mode: 'online',
       boardType: UIState.boardType,
       p1Char: UIState.p1Char,
-      p2Char: guestCharId,
+      p2Char: guestP.charId || 'duke',
+      p1Name: hostP.name,
+      p2Name: guestP.name,
       p1Deck: UIState.customDeck,
-      p2Deck: guestDeck
+      p2Deck: guestP.deck || null,
+      relicSeed
     };
-    online.send({ type: 'START_MATCH', config });
+    online.send({
+      type: 'START_MATCH',
+      config,
+      series: { ...UIState.series }
+    });
     launchArenaWithConfig(config);
   }
 
@@ -599,21 +791,23 @@
     if (!msg || !msg.type) return;
 
     switch (msg.type) {
-      case 'GUEST_READY':
-        if (online.role === 'host') {
-          startOnlineMatchAsHost(msg.charId, msg.deck);
-        }
-        break;
-
-      case 'REQUEST_REMATCH':
+      case 'REQUEST_NEXT_GAME':
         if (online.role === 'host') {
           el('gameover-modal').classList.add('hidden');
-          startOnlineMatchAsHost(UIState.p2Char, engine.players[2].pool.map(d => d.monsterId));
+          if (msg.resetSeries) {
+            resetSeriesState(online.bestOf);
+          } else {
+            UIState.series.gameIndex += 1;
+          }
+          startOnlineMatchAsHost(false);
         }
         break;
 
       case 'START_MATCH':
         el('gameover-modal').classList.add('hidden');
+        if (msg.series) {
+          UIState.series = msg.series;
+        }
         launchArenaWithConfig(msg.config);
         break;
 
@@ -622,12 +816,13 @@
         renderAll();
         break;
 
-      case 'ROLL_DICE':
+      case 'ROLL_DICE': {
         engine.players[engine.currentPlayer].selectedDiceUids = msg.selectedDiceUids;
         const rollData = engine.rollSelectedDice(msg.faceIndices);
         await play3DDiceRollModal(rollData, true);
         renderAll();
         break;
+      }
 
       case 'SUMMON_PLACE': {
         const res = engine.placeDungeonAndSummon(
@@ -641,6 +836,7 @@
         );
         if (res.ok) {
           window.SFX.dimensionUnfold();
+          if (res.relicPickup) spawnFloatingText(res.relicPickup.x, res.relicPickup.y, `💎 ${res.relicPickup.bonusText}`, '#fde047');
           UIState.unfoldedCellsAnim = new Set(res.coords.map(([cx, cy]) => `${cx},${cy}`));
           renderAll();
           setTimeout(() => UIState.unfoldedCellsAnim.clear(), 500);
@@ -653,17 +849,31 @@
         renderAll();
         break;
 
-      case 'MOVE_UNIT':
-        if (engine.moveUnit(msg.unitId, msg.x, msg.y).ok) {
+      case 'MOVE_UNIT': {
+        const mvRes = engine.moveUnit(msg.unitId, msg.x, msg.y);
+        if (mvRes.ok) {
           window.SFX.step();
+          if (mvRes.relicPickup) {
+            spawnFloatingText(mvRes.relicPickup.x, mvRes.relicPickup.y, `💎 ${mvRes.relicPickup.bonusText}`, '#fde047');
+          }
           renderAll();
         }
         break;
+      }
 
       case 'CAST_MAGIC': {
         const mRes = engine.castUnitMagic(msg.unitId, msg.x, msg.y, msg.forcedBonus);
         if (mRes.ok) {
           await presentSkillEffectsAndCutin(mRes);
+          renderAll();
+        }
+        break;
+      }
+
+      case 'MASTER_SKILL': {
+        const msRes = engine.castMasterSkill(msg.playerId);
+        if (msRes.ok) {
+          await presentMasterSkillCutin(msRes);
           renderAll();
         }
         break;
@@ -680,7 +890,6 @@
       }
 
       case 'ATTACK_UNIT_REQ': {
-        // Opponent is attacking OUR monster -> check if we can react with Shield or Trap!
         const attacker = engine.getUnitById(msg.attackerId);
         const defender = engine.getUnitById(msg.defenderId);
         let reaction = 'NONE';
@@ -713,13 +922,64 @@
 
       case 'END_TURN':
         engine.endTurn();
+        resetOnlineTurnTimer();
         renderAll();
         break;
     }
   }
 
+  // ==================== ONLINE TURN COUNTDOWN TIMER (60s) ====================
+  function stopOnlineTurnTimer() {
+    if (UIState.turnTimerHandle) {
+      clearInterval(UIState.turnTimerHandle);
+      UIState.turnTimerHandle = null;
+    }
+    el('turn-timer-pill').classList.add('hidden');
+  }
+
+  function resetOnlineTurnTimer() {
+    stopOnlineTurnTimer();
+    if (engine.mode !== 'online' || engine.phase === 'GAMEOVER') return;
+
+    UIState.turnSecondsLeft = 60;
+    const pill = el('turn-timer-pill');
+    pill.classList.remove('hidden', 'urgent');
+    pill.textContent = `⏱️ 60s`;
+
+    UIState.turnTimerHandle = setInterval(() => {
+      if (engine.phase === 'GAMEOVER') {
+        stopOnlineTurnTimer();
+        return;
+      }
+      if (UIState.waitingRemote) return; // Pause timer while waiting defense reaction
+      UIState.turnSecondsLeft = Math.max(0, UIState.turnSecondsLeft - 1);
+      pill.textContent = `⏱️ ${UIState.turnSecondsLeft}s`;
+      pill.classList.toggle('urgent', UIState.turnSecondsLeft <= 12);
+
+      if (UIState.turnSecondsLeft === 0 && isLocalHumanTurn()) {
+        // Auto-advance turn on timeout so match never stalls!
+        el('dice-modal').classList.add('hidden');
+        el('confirm-skip-modal').classList.add('hidden');
+        if (engine.phase === 'ROLL') {
+          executeHumanRoll();
+        } else {
+          if (engine.phase === 'SUMMON') {
+            UIState.placingDieUid = null;
+            UIState.previewAnchor = null;
+            engine.skipSummon();
+            online.send({ type: 'SUMMON_SKIP' });
+          }
+          finishHumanTurn();
+        }
+      }
+    }, 1000);
+  }
+
   // ==================== START & LAUNCH ARENA ====================
-  function startLocalMatch() {
+  function startLocalMatch(freshSeries = true) {
+    if (freshSeries) {
+      resetSeriesState(UIState.bestOf);
+    }
     launchArenaWithConfig({
       mode: UIState.mode,
       aiDifficulty: UIState.aiDifficulty,
@@ -747,6 +1007,7 @@
     el('game-screen').classList.add('active');
 
     window.SFX.startBGM(false);
+    resetOnlineTurnTimer();
 
     requestAnimationFrame(() => {
       updateBoardCellSize();
@@ -757,9 +1018,13 @@
   function returnToHome() {
     UIState.aiBusy = false;
     UIState.waitingRemote = false;
+    stopOnlineTurnTimer();
     window.SFX.stopBGM();
     if (engine.mode === 'online') {
       online.cleanup();
+      el('host-room-panel').classList.add('hidden');
+      el('guest-lobby-panel').classList.add('hidden');
+      el('btn-host-room').textContent = '🏠 TẠO PHÒNG MỚI';
     }
     el('game-screen').classList.remove('active');
     el('setup-screen').classList.add('active');
@@ -786,8 +1051,19 @@
     document.documentElement.style.setProperty('--cell-size', `${optimal}px`);
   }
 
-  // ==================== 2-MONSTER ACTION CUT-IN CINEMATICS ====================
-  function showCutinOverlay({ theme = 'DARK_MAGIC', bannerText, leftHtml, leftAnim, fxHtml, rightHtml, rightAnim, resultText, duration = 1450 }) {
+  // ==================== 2-MONSTER ACTION CUT-IN CINEMATICS (WITH GRADUAL HP DRAIN!) ====================
+  function showCutinOverlay({
+    theme = 'DARK_MAGIC',
+    bannerText,
+    leftHtml,
+    leftAnim,
+    fxHtml,
+    rightHtml,
+    rightAnim,
+    resultText,
+    duration = 1750,
+    onMounted = null
+  }) {
     return new Promise(resolve => {
       const backdrop = el('battle-cutin');
       const arena = el('cutin-arena');
@@ -806,10 +1082,16 @@
 
       backdrop.classList.remove('hidden');
 
+      let drainInterval = null;
+      if (onMounted) {
+        drainInterval = onMounted();
+      }
+
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
+        if (drainInterval) clearInterval(drainInterval);
         UIState.cutinSkipFn = null;
         backdrop.classList.add('hidden');
         resolve();
@@ -820,16 +1102,75 @@
     });
   }
 
-  function buildFighterCard(unitSnap, customSub = '') {
+  function animateCutinHpDrain(prefix, hpFrom, hpTo, maxHp) {
+    const fillEl = document.getElementById(`${prefix}-hp-fill`);
+    const trailEl = document.getElementById(`${prefix}-hp-trail`);
+    const numEl = document.getElementById(`${prefix}-hp-num`);
+    if (!fillEl || !numEl) return null;
+
+    if (hpFrom === hpTo) return null;
+
+    const targetPct = Math.max(0, Math.round((hpTo / maxHp) * 100));
+    setTimeout(() => {
+      fillEl.style.width = `${targetPct}%`;
+      if (targetPct <= 38) fillEl.classList.add('danger');
+      if (trailEl) trailEl.style.width = `${targetPct}%`;
+    }, 280);
+
+    // Smooth numerical countdown from hpFrom -> hpTo over ~700ms
+    let cur = hpFrom;
+    const stepDir = hpTo < hpFrom ? -1 : 1;
+    const totalDiff = Math.abs(hpFrom - hpTo);
+    const stepMs = Math.max(22, Math.floor(680 / Math.max(1, totalDiff)));
+
+    let started = false;
+    const startDelay = setTimeout(() => { started = true; }, 260);
+
+    const timer = setInterval(() => {
+      if (!started) return;
+      cur += stepDir;
+      if ((stepDir < 0 && cur <= hpTo) || (stepDir > 0 && cur >= hpTo)) {
+        cur = hpTo;
+        clearInterval(timer);
+      }
+      numEl.textContent = `❤️ ${cur}/${maxHp} HP`;
+    }, stepMs);
+
+    return {
+      stop: () => {
+        clearTimeout(startDelay);
+        clearInterval(timer);
+      }
+    };
+  }
+
+  function buildFighterCard(unitSnap, customSub = '', barIdPrefix = '') {
     if (!unitSnap) {
       return `<div class="cf-art" style="opacity:0.25">✨</div><div class="cf-name">Không Gian</div>`;
     }
     const m = window.DDM_DATA.MONSTER_DB[unitSnap.monsterId];
     const atk = unitSnap.currentAtk ?? unitSnap.baseAtk;
+    const maxHp = unitSnap.maxHp || m.hp;
+    const hpStart = unitSnap.hpBefore ?? unitSnap.hp;
+    const startPct = Math.max(0, Math.round((hpStart / maxHp) * 100));
+
+    const hpBarMarkup = barIdPrefix
+      ? `
+        <div class="cf-hp-wrap">
+          <div class="cf-hp-track">
+            <div class="cf-hp-damage-trail" id="${barIdPrefix}-hp-trail" style="width:${startPct}%"></div>
+            <div class="cf-hp-fill ${startPct <= 38 ? 'danger' : ''}" id="${barIdPrefix}-hp-fill" style="width:${startPct}%"></div>
+          </div>
+          <div class="cf-hp-numbers" id="${barIdPrefix}-hp-num">❤️ ${hpStart}/${maxHp} HP</div>
+        </div>
+      `
+      : '';
+
     return `
       <div class="cf-art">${m.svg}</div>
-      <div class="cf-name">${m.name}</div>
-      <div class="cf-stat">${customSub || `❤️${unitSnap.hp} · ⚔️${atk} · 🛡️${unitSnap.def}`}</div>
+      <div class="cf-name">Lv.${m.level} ${m.name}</div>
+      ${hpBarMarkup}
+      <div class="cf-stat">${customSub || `⚔️${atk} · 🛡️${unitSnap.def}`}</div>
     `;
   }
 
@@ -844,7 +1185,8 @@
 
     let fxHtml = `<div class="fx-projectile" style="color:#f87171">⚔️💥</div>`;
     let rightAnim = 'anim-hit';
-    let summary = `Sát thương gây ra: -${res.defenderDmg} HP!`;
+    const tribeStr = res.tribeBonus > 0 ? ` (Khắc Tộc +${res.tribeBonus}⚔️)` : '';
+    let summary = `Sát thương gây ra${tribeStr}: -${res.defenderDmg} HP!`;
     let theme = 'FIRE';
 
     if (res.reactionUsed === 'TRAP' && res.defenderDmg === 0) {
@@ -864,16 +1206,27 @@
       }
     }
 
+    const atkSnap = res.attackerSnapshot;
+    const defSnap = res.defenderSnapshot;
+    const atkSub = res.tribeBonus > 0 ? `⚔️${atkSnap.currentAtk} (+${res.tribeBonus} Khắc) · 🛡️${atkSnap.def}` : '';
+
     await showCutinOverlay({
       theme,
       bannerText: '⚔️ QUÁI THÚ GIAO CHIẾN!',
-      leftHtml: buildFighterCard(res.attackerSnapshot),
+      leftHtml: buildFighterCard(atkSnap, atkSub, 'cutin-atk'),
       leftAnim: 'anim-lunge',
       fxHtml,
-      rightHtml: buildFighterCard(res.defenderSnapshot),
+      rightHtml: buildFighterCard(defSnap, '', 'cutin-def'),
       rightAnim,
       resultText: summary,
-      duration: 1450
+      duration: 1850,
+      onMounted: () => {
+        animateCutinHpDrain('cutin-def', defSnap.hpBefore ?? defSnap.hp, defSnap.hpAfter ?? Math.max(0, defSnap.hp - res.defenderDmg), defSnap.maxHp);
+        if (res.attackerReflectDmg > 0) {
+          animateCutinHpDrain('cutin-atk', atkSnap.hpBefore ?? atkSnap.hp, atkSnap.hpAfter ?? Math.max(0, atkSnap.hp - res.attackerReflectDmg), atkSnap.maxHp);
+        }
+        return null;
+      }
     });
 
     shakeBoard();
@@ -971,21 +1324,31 @@
         ? `⚔️ Tăng +${res.buff} ATK & kích hoạt Song Kiếm Chém Liên Hoàn!`
         : `🔥 Bùng nổ chiến khí: Tăng +${res.buff} ATK!`;
     } else {
-      rightHtml = buildFighterCard(res.targetSnapshot);
+      rightHtml = buildFighterCard(res.targetSnapshot, '', 'cutin-skill-def');
       summary = `💥 Gây -${res.primaryDmg || 25} HP${res.statusNote ? ` · Hiệu ứng: ${res.statusNote}` : ''}${res.hits.length > 1 ? ` (Nổ lan ${res.hits.length} mục tiêu!)` : ''}!`;
     }
 
     await showCutinOverlay({
       theme: res.fxStyle || 'DARK_MAGIC',
       bannerText: `✨ TUYỆT KỸ: ${res.skillName.toUpperCase()}!`,
-      leftHtml: buildFighterCard(res.casterSnapshot),
+      leftHtml: buildFighterCard(res.casterSnapshot, '', 'cutin-skill-atk'),
       leftAnim,
       fxHtml: fxIcons[res.fxStyle] || fxIcons.DARK_MAGIC,
       rightHtml,
       rightAnim,
       resultText: summary,
-      duration: 1500
+      duration: 1750,
+      onMounted: () => {
+        if (res.targetSnapshot && typeof res.targetSnapshot.hpBefore === 'number' && typeof res.targetSnapshot.hpAfter === 'number') {
+          animateCutinHpDrain('cutin-skill-def', res.targetSnapshot.hpBefore, res.targetSnapshot.hpAfter, res.targetSnapshot.maxHp);
+        }
+        return null;
+      }
     });
+
+    if (res.relicPickup) {
+      spawnFloatingText(res.relicPickup.x, res.relicPickup.y, `💎 ${res.relicPickup.bonusText}`, '#fde047');
+    }
 
     if (res.hits && res.hits.length > 0) {
       shakeBoard();
@@ -995,6 +1358,46 @@
     } else if (res.casterPos) {
       spawnFloatingText(res.casterPos.x, res.casterPos.y, `🌀 WARP!`, '#2dd4bf');
     }
+  }
+
+  async function presentMasterSkillCutin(res) {
+    window.SFX.playSkillSFX(res.fxStyle || 'LIGHT_BEAM');
+    const c = window.DDM_DATA.CHARACTERS[res.charId];
+    const leftHtml = `
+      <div class="cf-art">${c.svg}</div>
+      <div class="cf-name">${res.lordName}</div>
+      <div class="cf-stat">👑 Chúa Tể Thức Tỉnh</div>
+    `;
+    const rightHtml = `
+      <div class="cf-art">⚡👑⚡</div>
+      <div class="cf-name">${res.skillName}</div>
+      <div class="cf-stat">1 Lần Duy Nhất / Ván</div>
+    `;
+    await showCutinOverlay({
+      theme: res.fxStyle || 'LIGHT_BEAM',
+      bannerText: `👑 THỨC TỈNH CHÚA TỂ: ${res.skillName.toUpperCase()}!`,
+      leftHtml,
+      leftAnim: 'anim-cast',
+      fxHtml: `<div class="fx-beam-bar"></div>`,
+      rightHtml,
+      rightAnim: 'anim-shield',
+      resultText: res.summaryText,
+      duration: 1750
+    });
+    shakeBoard();
+    if (res.hits && res.hits.length > 0) {
+      res.hits.forEach(h => spawnFloatingText(h.x, h.y, `👑 -${h.dmg} HP`, '#fde047'));
+    }
+  }
+
+  async function executeMasterSkillAction(playerId) {
+    const res = engine.castMasterSkill(playerId);
+    if (!res.ok) return;
+    if (engine.mode === 'online') {
+      online.send({ type: 'MASTER_SKILL', playerId });
+    }
+    await presentMasterSkillCutin(res);
+    renderAll();
   }
 
   // ==================== POOL MODAL (PICK 3 DICE) ====================
@@ -1160,11 +1563,8 @@
       contBtn.textContent = 'Bỏ Qua Triệu Hồi';
       contBtn.classList.remove('hidden');
       contBtn.onclick = () => {
-        window.SFX.click();
         el('dice-modal').classList.add('hidden');
-        engine.skipSummon();
-        if (engine.mode === 'online') online.send({ type: 'SUMMON_SKIP' });
-        renderAll();
+        requestSkipSummonConfirmation('DICE_MODAL');
       };
     } else {
       const contBtn = el('btn-dice-continue');
@@ -1247,6 +1647,9 @@
     }
 
     window.SFX.dimensionUnfold();
+    if (res.relicPickup) {
+      spawnFloatingText(res.relicPickup.x, res.relicPickup.y, `💎 ${res.relicPickup.bonusText}`, '#fde047');
+    }
     UIState.unfoldedCellsAnim = new Set(res.coords.map(([cx, cy]) => `${cx},${cy}`));
     UIState.placingDieUid = null;
     UIState.previewAnchor = null;
@@ -1333,6 +1736,9 @@
                 online.send({ type: 'MOVE_UNIT', unitId: selUnit.id, x, y });
               }
               window.SFX.step();
+              if (mv.relicPickup) {
+                spawnFloatingText(mv.relicPickup.x, mv.relicPickup.y, `💎 ${mv.relicPickup.bonusText}`, '#fde047');
+              }
               UIState.inspectedEntity = { type: 'UNIT', data: selUnit };
               renderAll();
             }
@@ -1402,18 +1808,19 @@
       const atkM = window.DDM_DATA.MONSTER_DB[attacker.monsterId];
       const defM = window.DDM_DATA.MONSTER_DB[defender.monsterId];
       const defPlayer = engine.players[defender.owner];
+      const tribeBadge = opts.tribeBonus > 0 ? ` (+${opts.tribeBonus} Khắc Tộc)` : '';
 
       el('reaction-title').textContent = `${defPlayer.name}: [${defM.name}] đang bị [${atkM.name}] tấn công!`;
       el('reaction-combat-preview').innerHTML = `
         <div class="combatant-col">
           <div class="c-art">${atkM.svg}</div>
-          <strong>${atkM.name}</strong>
-          <span style="color:#f87171">⚔️ ATK: ${opts.atkVal}</span>
+          <strong>Lv.${atkM.level} ${atkM.name}</strong>
+          <span style="color:#f87171">⚔️ ATK: ${opts.atkVal}${tribeBadge}</span>
         </div>
         <div class="vs-sword">⚡⚔️</div>
         <div class="combatant-col">
           <div class="c-art">${defM.svg}</div>
-          <strong>${defM.name}</strong>
+          <strong>Lv.${defM.level} ${defM.name}</strong>
           <span style="color:#4ade80">❤️ HP: ${defender.hp} · 🛡️ DEF: ${opts.defVal}</span>
         </div>
       `;
@@ -1539,6 +1946,7 @@
     engine.endTurn();
     if (engine.mode === 'online') {
       online.send({ type: 'END_TURN' });
+      resetOnlineTurnTimer();
     }
     renderAll();
 
@@ -1590,7 +1998,13 @@
 
     renderAll();
 
-    // 3. Evaluate Lord Threat to assign Home Defenders if needed!
+    // 3. AI Awakening Master Skill check (when <= 2 Hearts!)
+    if (engine.phase !== 'GAMEOVER' && ai.shouldCastMasterSkill()) {
+      await sleep(350);
+      await executeMasterSkillAction(2);
+    }
+
+    // 4. Evaluate Lord Threat to assign Home Defenders if needed!
     const threat = ai.evaluateLordThreat();
     const aiUnitsList = () => engine.units.filter(u => u.owner === 2);
 
@@ -1716,26 +2130,76 @@
   }
 
   function showGameOverModal() {
-    const winnerPlayer = engine.players[engine.winner];
+    stopOnlineTurnTimer();
+    const winnerId = engine.winner;
+    const winnerPlayer = engine.players[winnerId];
     const charObj = window.DDM_DATA.CHARACTERS[winnerPlayer.charId];
 
-    let humanWon = true;
-    if (engine.mode === 'ai') humanWon = engine.winner === 1;
-    else if (engine.mode === 'online') humanWon = engine.winner === online.myPlayerId;
+    // Record game result into Series (BO1 / BO3)
+    const alreadyRecorded = UIState.series.history.some(h => h.game === UIState.series.gameIndex);
+    if (!alreadyRecorded) {
+      if (winnerId === 1) UIState.series.p1Wins += 1;
+      else if (winnerId === 2) UIState.series.p2Wins += 1;
+      UIState.series.history.push({
+        game: UIState.series.gameIndex,
+        winnerId,
+        winnerName: winnerPlayer.name,
+        turns: engine.turnNumber
+      });
+    }
 
-    if (humanWon) {
+    const targetWins = Math.ceil(UIState.series.bestOf / 2);
+    const seriesFinished = UIState.series.p1Wins >= targetWins || UIState.series.p2Wins >= targetWins;
+    const finalChampionId = UIState.series.p1Wins >= targetWins ? 1 : 2;
+    const p1Name = engine.players[1].name;
+    const p2Name = engine.players[2].name;
+
+    let myPerspectiveId = 1;
+    if (engine.mode === 'online') myPerspectiveId = online.myPlayerId;
+    else if (engine.mode === 'pvp') myPerspectiveId = winnerId;
+
+    const wonThisGame = winnerId === myPerspectiveId;
+    const wonSeries = finalChampionId === myPerspectiveId;
+
+    if (seriesFinished ? wonSeries : wonThisGame) {
       window.SFX.victory();
-      el('gameover-icon').textContent = '🏆';
-      el('gameover-title').textContent = engine.mode === 'pvp'
-        ? `${winnerPlayer.name.toUpperCase()} CHIẾN THẮNG!`
-        : 'CHIẾN THẮNG HUY HOÀNG!';
-      el('gameover-subtitle').textContent = `Đã công phá hoàn toàn 3 Trái Tim Chúa Tể đối phương sau ${engine.turnNumber} lượt!`;
+      el('gameover-icon').textContent = seriesFinished && UIState.series.bestOf === 3 ? '👑' : '🏆';
     } else {
       window.SFX.defeat();
       el('gameover-icon').textContent = '💀';
-      el('gameover-title').textContent = 'THẤT BẠI ĐÁNG TIẾC!';
-      el('gameover-subtitle').textContent = `${winnerPlayer.name} đã đánh gục 3 Trái Tim Chúa Tể của bạn!`;
     }
+
+    const scoreBox = el('series-scoreboard');
+    scoreBox.classList.remove('hidden');
+
+    if (UIState.series.bestOf === 3) {
+      if (seriesFinished) {
+        const champPlayer = engine.players[finalChampionId];
+        el('gameover-title').textContent = `🏆 CHUNG CUỘC BO3: ${champPlayer.name.toUpperCase()} VÔ ĐỊCH!`;
+        el('gameover-subtitle').textContent = `Khép lại loạt trận BO3 với tỷ số chung cuộc ${UIState.series.p1Wins} - ${UIState.series.p2Wins}!`;
+        el('btn-rematch').textContent = '🔄 Đấu Loạt BO3 Mới';
+      } else {
+        el('gameover-title').textContent = `KẾT QUẢ VÁN ${UIState.series.gameIndex}: ${winnerPlayer.name.toUpperCase()} THẮNG!`;
+        el('gameover-subtitle').textContent = `Chuẩn bị bước vào Ván ${UIState.series.gameIndex + 1} của loạt trận BO3!`;
+        el('btn-rematch').textContent = `⚔️ Tiếp Tục Ván ${UIState.series.gameIndex + 1} (BO3)`;
+      }
+    } else {
+      el('gameover-title').textContent = (engine.mode === 'pvp')
+        ? `🏆 CHUNG CUỘC: ${winnerPlayer.name.toUpperCase()} CHIẾN THẮNG!`
+        : (wonThisGame ? '🏆 KẾT QUẢ CHUNG CUỘC: CHIẾN THẮNG!' : '💀 KẾT QUẢ CHUNG CUỘC: THẤT BẠI!');
+      el('gameover-subtitle').textContent = `${winnerPlayer.name} đã công phá 3 Trái Tim đối phương sau ${engine.turnNumber} lượt!`;
+      el('btn-rematch').textContent = '🔄 Tái Đấu Ván Mới';
+    }
+
+    const historyRows = UIState.series.history.map(
+      h => `<div>• Ván ${h.game}: <strong>${h.winnerName}</strong> thắng (${h.turns} lượt)</div>`
+    ).join('');
+
+    scoreBox.innerHTML = `
+      <div style="font-size:0.75rem; color:#94a3b8; font-weight:800">📊 BẢNG TỶ SỐ CHUNG CUỘC (${UIState.series.bestOf === 3 ? 'BO3 - Chạm 2' : 'Đấu Đơn BO1'})</div>
+      <div class="series-score-big">${p1Name} [${UIState.series.p1Wins}] — [${UIState.series.p2Wins}] ${p2Name}</div>
+      <div class="series-history-list">${historyRows}</div>
+    `;
 
     el('gameover-avatar').innerHTML = charObj.svg;
     el('gameover-quote').textContent = `“${charObj.quote}”`;
@@ -1795,9 +2259,10 @@
       <span class="mini-crest-item">${window.DDM_DATA.getCrestSVG(k, 1, 1)}${topPlayer.crests[k]}</span>
     `).join('');
 
+    const diffLabels = { easy: 'TẬP SỰ', normal: 'CAO THỦ', hard: 'VUA TRÒ CHƠI' };
     el('desk-p2-avatar').innerHTML = topChar.svg;
     el('desk-p2-badge').textContent = engine.mode === 'ai'
-      ? `AI (${UIState.aiDifficulty.toUpperCase()})`
+      ? `AI (${diffLabels[UIState.aiDifficulty] || 'VUA TRÒ CHƠI'})`
       : (engine.mode === 'online' ? 'ĐỐI THỦ ONLINE' : `NGƯỜI CHƠI ${topPlayer.id}`);
     el('desk-p2-name').textContent = topPlayer.name;
     el('desk-p2-hearts').textContent = formatHearts(topPlayer.hearts);
@@ -1808,6 +2273,25 @@
     el('hud-p1-name').textContent = engine.mode === 'pvp' ? `P${bottomPlayer.id}: ${bottomPlayer.name}` : bottomPlayer.name;
     el('hud-p1-hearts').textContent = formatHearts(bottomPlayer.hearts);
     el('hud-p1-crests').innerHTML = renderCrestChips(bottomPlayer.crests);
+
+    // Character Master Skill Button (DISABLED when conditions not met!)
+    const msBtn = el('btn-lord-master-skill');
+    const msInfo = engine.getMasterSkillInfo(bottomPlayer.id);
+    if (msInfo.skill) {
+      if (msInfo.used) {
+        msBtn.disabled = true;
+        msBtn.textContent = `👑 ${msInfo.skill.name} (Đã dùng)`;
+        msBtn.title = msInfo.skill.desc;
+      } else if (msInfo.canCast && isLocalHumanTurn()) {
+        msBtn.disabled = false;
+        msBtn.textContent = `👑 KÍCH HOẠT: ${msInfo.skill.name}!`;
+        msBtn.title = msInfo.skill.desc;
+      } else {
+        msBtn.disabled = true;
+        msBtn.textContent = `👑 ${msInfo.skill.name} (${bottomPlayer.hearts > 2 ? 'Mở khi ≤2 ❤️' : 'Chờ Pha Hành Động'})`;
+        msBtn.title = `${msInfo.skill.desc} — Điều kiện: ${msInfo.reason}`;
+      }
+    }
 
     const onlinePill = el('hud-online-pill');
     if (engine.mode === 'online') {
@@ -1851,6 +2335,14 @@
 
     el('turn-indicator').textContent = `Lượt ${engine.turnNumber} · ${p.name}`;
 
+    const seriesPill = el('series-score-pill');
+    if (UIState.series.bestOf === 3) {
+      seriesPill.classList.remove('hidden');
+      seriesPill.textContent = `🏆 BO3 · Ván ${UIState.series.gameIndex} (${UIState.series.p1Wins} - ${UIState.series.p2Wins})`;
+    } else {
+      seriesPill.classList.add('hidden');
+    }
+
     let msg = '';
     if (UIState.waitingRemote) {
       msg = '⏳ Đang chờ đối thủ chọn phản ứng Khiên / Bẫy...';
@@ -1879,6 +2371,20 @@
     el('phase-instruction').textContent = msg;
   }
 
+  function buildNetMiniPreviewHTML(netIndex, rotation, flipped) {
+    const cells = engine.getTransformedNetCells(netIndex, rotation, flipped);
+    const set = new Set(cells.map(([cx, cy]) => `${cx},${cy}`));
+    const squares = [];
+    for (let gy = -2; gy <= 2; gy++) {
+      for (let gx = -2; gx <= 2; gx++) {
+        const isAnchor = gx === 0 && gy === 0;
+        const isFilled = set.has(`${gx},${gy}`);
+        squares.push(`<span class="net-mini-cell ${isAnchor ? 'anchor' : (isFilled ? 'filled' : '')}"></span>`);
+      }
+    }
+    return `<div class="net-mini-grid">${squares.join('')}</div>`;
+  }
+
   function renderDimensionToolbar() {
     const bar = el('dimension-toolbar');
     if (engine.phase !== 'SUMMON' || !UIState.placingDieUid || !isLocalHumanTurn()) {
@@ -1892,8 +2398,25 @@
     const m = dieObj ? window.DDM_DATA.MONSTER_DB[dieObj.monsterId] : null;
     const net = window.DDM_DATA.CUBE_NETS[UIState.netIndex];
 
-    el('dim-monster-name').textContent = m ? `🧩 Triệu hồi: ${m.name} (${net.name})` : 'Triệu hồi';
-    el('btn-net-shape').textContent = `🧩 Hình (${UIState.netIndex + 1}/${window.DDM_DATA.CUBE_NETS.length})`;
+    el('dim-monster-name').textContent = m ? `🧩 Triệu hồi Lv.${m.level} ${m.name} — Mẫu: ${net.name}` : 'Triệu hồi';
+
+    // Render all 8 Cube Net Shape Visual Previews (reflecting current Rotate & Flip!)
+    const picker = el('net-shape-picker');
+    picker.innerHTML = window.DDM_DATA.CUBE_NETS.map((nObj, idx) => `
+      <button type="button" class="net-preview-btn ${idx === UIState.netIndex ? 'active' : ''}" data-net="${idx}" title="${nObj.name}">
+        ${buildNetMiniPreviewHTML(idx, UIState.netRotation, UIState.netFlipped)}
+        <span class="net-preview-lbl">${idx + 1}. ${nObj.name.split(' ').slice(0, 2).join(' ')}</span>
+      </button>
+    `).join('');
+
+    picker.querySelectorAll('.net-preview-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        window.SFX.click();
+        UIState.netIndex = Number(btn.dataset.net);
+        renderDimensionToolbar();
+        renderBoard();
+      });
+    });
 
     let canConfirm = false;
     if (UIState.previewAnchor) {
@@ -1929,11 +2452,12 @@
 
     const m = window.DDM_DATA.MONSTER_DB[u.monsterId];
     const mInfo = engine.getMagicInfo(u.id);
+    const ownerCrests = engine.players[u.owner].crests;
 
     if (window.innerWidth < 960) {
       strip.classList.remove('hidden');
       strip.innerHTML = `
-        <span><strong>${m.name}</strong> · ❤️${u.hp}/${u.maxHp} · ⚔️${engine.getUnitAtk(u)} · 🛡️${u.def}</span>
+        <span><strong>Lv.${m.level} ${m.name}</strong> · ❤️${u.hp}/${u.maxHp} · ⚔️${engine.getUnitAtk(u)} · 🛡️${u.def}</span>
         <button type="button" class="btn btn-xs btn-outline" id="btn-strip-detail">🔍 Chi Tiết</button>
       `;
       el('btn-strip-detail').onclick = () => {
@@ -1946,25 +2470,24 @@
 
     const buttons = [];
     if (m.magic) {
-      const costBadge = window.DDM_DATA.formatSkillCostsText(m.magic.costs);
+      const costIconsHTML = window.DDM_DATA.formatSkillCostsHTML(m.magic.costs, ownerCrests);
       const isSkillView = UIState.actionSubMode === 'MAGIC';
       const cdLabel = u.cooldownLeft > 0 ? ` [⏳${u.cooldownLeft}]` : '';
 
-      // Button 1: Toggle Skill Range View OR Target Mode (ALWAYS clickable so user can inspect castable range anytime!)
+      // Button 1: Dedicated Range Preview Toggle (always available so player can inspect castable range!)
       buttons.push(`
-        <button type="button" class="btn btn-sm ${isSkillView ? 'btn-gold' : 'btn-cyber'}" id="btn-act-magic">
-          🎯 ${m.magic.name} (${costBadge})${cdLabel}
+        <button type="button" class="btn btn-sm ${isSkillView ? 'btn-gold' : 'btn-outline'}" id="btn-act-range" title="Hiển thị vùng phạm vi tung chiêu trên bàn cờ">
+          📐 ${isSkillView ? 'Ẩn Tầm' : 'Xem Tầm'}
         </button>
       `);
 
-      // If it's a SELF skill (Buff / Blast Orb) and ready to cast while viewing range, provide instant Fire button!
-      if (mInfo.selfCast && mInfo.canCast) {
-        buttons.push(`
-          <button type="button" class="btn btn-sm btn-gold" id="btn-act-self-fire">
-            ⚡ Kích Hoạt Ngay!
-          </button>
-        `);
-      }
+      // Button 2: Actual Skill Activation Button — DISABLED when conditions/crests/targets are NOT met!
+      buttons.push(`
+        <button type="button" class="btn btn-sm ${mInfo.canCast ? 'btn-gold' : 'btn-cyber'} btn-skill-cast" id="btn-act-magic" ${mInfo.canCast ? '' : 'disabled'}>
+          <span>⚡ ${m.magic.name}${cdLabel}</span>
+          <span class="cost-crest-group">${costIconsHTML}</span>
+        </button>
+      `);
     }
 
     buttons.push(`
@@ -1977,34 +2500,44 @@
       ? '⛓️ Đang bị Trói Chân (không thể di chuyển lượt này)'
       : (u.attackedThisTurn ? 'Đã tấn công lượt này' : 'Chạm ô xanh để đi · Chạm ô đỏ để chém');
 
-    if (UIState.actionSubMode === 'MAGIC' && m.magic) {
-      subHint = mInfo.canCast
-        ? (mInfo.selfCast ? 'Bấm [⚡ Kích Hoạt Ngay] để tung tuyệt kỹ!' : 'Chạm vào mục tiêu sáng rực trong vùng nét đứt để khai hỏa!')
-        : `Chưa thể tung chiêu: ${mInfo.missingReasons.length ? mInfo.missingReasons.join(', ') : 'Chưa có mục tiêu hợp lệ trong vùng tầm chiêu'}`;
+    if (m.magic && !mInfo.canCast) {
+      const reasonTxt = mInfo.missingReasons.length ? mInfo.missingReasons.join(', ') : 'Chưa có mục tiêu hợp lệ trong tầm chiêu';
+      subHint += ` · 🔒 Skill khóa (${reasonTxt})`;
+    } else if (UIState.actionSubMode === 'MAGIC' && m.magic && mInfo.canCast) {
+      subHint = mInfo.selfCast
+        ? 'Bấm nút Kỹ Năng sáng vàng để kích hoạt ngay!'
+        : '🎯 Chạm vào ô mục tiêu sáng rực trong vùng nét đứt để tung chiêu!';
     }
 
     bar.innerHTML = `
       <div class="toolbar-info">
-        <span>⚔️ ${m.name} (ATK ${engine.getUnitAtk(u)} / DEF ${u.def})</span>
+        <span>⚔️ Lv.${m.level} ${m.name} (ATK ${engine.getUnitAtk(u)} / DEF ${u.def})</span>
         <small>${subHint}</small>
       </div>
       <div class="toolbar-buttons">${buttons.join('')}</div>
     `;
     bar.classList.remove('hidden');
 
-    const magicBtn = el('btn-act-magic');
-    if (magicBtn) {
-      magicBtn.onclick = () => {
+    const rangeBtn = el('btn-act-range');
+    if (rangeBtn) {
+      rangeBtn.onclick = () => {
         window.SFX.click();
         UIState.actionSubMode = UIState.actionSubMode === 'MAGIC' ? 'DEFAULT' : 'MAGIC';
         renderAll();
       };
     }
 
-    const selfFireBtn = el('btn-act-self-fire');
-    if (selfFireBtn) {
-      selfFireBtn.onclick = async () => {
-        await executeMagicAction(u.id, u.x, u.y);
+    const magicBtn = el('btn-act-magic');
+    if (magicBtn) {
+      magicBtn.onclick = async () => {
+        if (!mInfo.canCast) return;
+        window.SFX.click();
+        if (mInfo.selfCast) {
+          await executeMagicAction(u.id, u.x, u.y);
+        } else {
+          UIState.actionSubMode = 'MAGIC';
+          renderAll();
+        }
       };
     }
 
@@ -2024,6 +2557,7 @@
     if (entity.type === 'LORD') {
       const p = engine.players[entity.playerId];
       const c = window.DDM_DATA.CHARACTERS[p.charId];
+      const ms = c.masterSkill;
       return `
         <div class="inspect-wrap">
           <div class="inspect-top">
@@ -2035,12 +2569,14 @@
             </div>
           </div>
           <div class="skill-box">Chúa Tể Ngục Tối: Mất 1 Trái Tim ❤️ mỗi khi bị quái thú đối phương đứng cạnh chém trực diện!</div>
+          ${ms ? `<div class="skill-box trap-box"><strong>👑 Thức Tỉnh — ${ms.name} ${p.masterUsed ? '(Đã dùng)' : ''}:</strong> ${ms.desc}</div>` : ''}
         </div>
       `;
     }
 
     const u = engine.getUnitById(entity.data.id) || entity.data;
     const m = window.DDM_DATA.MONSTER_DB[u.monsterId];
+    const ownerCrests = engine.players[u.owner] ? engine.players[u.owner].crests : null;
     const facesHtml = m.faces.map(f => `<div class="face-mini">${window.DDM_DATA.getCrestSVG(f.type, f.mult, m.level)}</div>`).join('');
 
     const statusTags = [];
@@ -2048,7 +2584,8 @@
     if (u.stunned) statusTags.push(`⛓️ Trói Chân`);
     if (u.cooldownLeft > 0) statusTags.push(`⏳ Hồi chiêu: ${u.cooldownLeft} lượt`);
 
-    const costLabel = m.magic ? window.DDM_DATA.formatSkillCostsText(m.magic.costs) : '';
+    const costIconsHTML = m.magic ? window.DDM_DATA.formatSkillCostsHTML(m.magic.costs, ownerCrests) : '';
+    const trapIconsHTML = m.trap ? window.DDM_DATA.formatSkillCostsHTML({ TRAP: m.trap.cost }, ownerCrests) : '';
 
     return `
       <div class="inspect-wrap">
@@ -2057,7 +2594,7 @@
           <div>
             <strong>${m.name}</strong>
             <div style="font-size:0.74rem; color:#fbbf24">⭐ Cấp ${m.level} · ${m.tribe} ${u.flying ? '· 🪽Bay' : ''}</div>
-            <div style="font-size:0.72rem; color:#94a3b8">Chủ sở hữu: ${engine.players[u.owner].name}</div>
+            <div style="font-size:0.72rem; color:#94a3b8">Phe: ${u.owner === 1 ? '🔵 P1' : '🔴 P2'} (${engine.players[u.owner].name})</div>
           </div>
         </div>
         <div class="inspect-stats">
@@ -2067,8 +2604,8 @@
         </div>
         ${statusTags.length ? `<div style="font-size:0.74rem; color:#fda4af; font-weight:700">${statusTags.join(' · ')}</div>` : ''}
         ${m.passiveDesc ? `<div style="font-size:0.75rem; color:#bae6fd">🔹 ${m.passiveDesc}</div>` : ''}
-        ${m.magic ? `<div class="skill-box"><strong>✨ ${m.magic.name} [${costLabel}]:</strong> ${m.magic.desc}</div>` : ''}
-        ${m.trap ? `<div class="skill-box trap-box"><strong>⚡ ${m.trap.name} [${m.trap.cost}⚡]:</strong> ${m.trap.desc}</div>` : ''}
+        ${m.magic ? `<div class="skill-box"><div style="margin-bottom:4px"><strong>✨ ${m.magic.name}:</strong> <span class="cost-crest-group">${costIconsHTML}</span></div>${m.magic.desc}</div>` : ''}
+        ${m.trap ? `<div class="skill-box trap-box"><div style="margin-bottom:4px"><strong>⚡ ${m.trap.name}:</strong> <span class="cost-crest-group">${trapIconsHTML}</span></div>${m.trap.desc}</div>` : ''}
         <div class="faces-preview">${facesHtml}</div>
       </div>
     `;
@@ -2162,6 +2699,18 @@
         if (atkHighlights.has(key)) classes.push('hl-attack');
 
         const unit = engine.getUnitAt(x, y);
+        const relic = engine.getRelicAt(x, y);
+        const isCurrentTurnSkillReady = !!(
+          unit &&
+          engine.phase === 'ACTION' &&
+          isLocalHumanTurn() &&
+          unit.owner === engine.currentPlayer &&
+          engine.getMagicInfo(unit.id).canCast
+        );
+
+        if (isCurrentTurnSkillReady) {
+          classes.push('unit-skill-ready');
+        }
         if (unit && unit.id === UIState.selectedUnitId) {
           classes.push('selected-unit');
         }
@@ -2172,6 +2721,7 @@
           const lc = window.DDM_DATA.CHARACTERS[lp.charId];
           inner = `
             <div class="board-entity ${gCell.isLord === 1 ? 'p1-unit' : 'p2-unit'}">
+              <div class="unit-owner-ring"></div>
               <span class="lord-tile-crown">👑</span>
               ${lc.svg}
             </div>
@@ -2181,8 +2731,10 @@
           const hpPct = Math.max(0, Math.round((unit.hp / unit.maxHp) * 100));
           const statusIcons = `${unit.burnDmg > 0 ? '🔥' : ''}${unit.stunned ? '⛓️' : ''}`;
           inner = `
-            <div class="board-entity ${unit.owner === 1 ? 'p1-unit' : 'p2-unit'}">
+            <div class="board-entity ${unit.owner === 1 ? 'p1-unit' : 'p2-unit'} ${isCurrentTurnSkillReady ? 'skill-ready-entity' : ''}">
               <div class="unit-owner-ring"></div>
+              <span class="unit-lv-badge">Lv.${m.level}</span>
+              <span class="unit-faction-pip">${unit.owner === 1 ? 'P1' : 'P2'}</span>
               ${m.svg}
               ${statusIcons ? `<span class="unit-status-badges">${statusIcons}</span>` : ''}
               ${unit.flying ? '<span class="unit-fly-badge">🪽</span>' : ''}
@@ -2191,6 +2743,8 @@
               </div>
             </div>
           `;
+        } else if (relic) {
+          inner = `<div class="relic-entity" title="${relic.name}: ${relic.desc}">💎</div>`;
         }
 
         cellsHtml.push(`

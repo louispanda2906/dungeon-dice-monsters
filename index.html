@@ -46,12 +46,19 @@
           </div>
 
           <div class="option-group" id="ai-diff-group">
-            <label class="group-label">Độ khó AI (Biết rút quân phòng thủ Chúa Tể):</label>
+            <label class="group-label">Độ khó AI (Phân cấp đồng đều · Vua Trò Chơi là đỉnh cao toàn diện nhất):</label>
             <div class="segmented-control" id="diff-select">
-              <button type="button" class="seg-btn" data-diff="easy">Tập Sự</button>
-              <button type="button" class="seg-btn" data-diff="normal">Cao Thủ</button>
-              <button type="button" class="seg-btn active" data-diff="hard">Vua Trò Chơi</button>
-              <button type="button" class="seg-btn" data-diff="godlike">Thần Chiến Thuật</button>
+              <button type="button" class="seg-btn" data-diff="easy">🌱 Tập Sự</button>
+              <button type="button" class="seg-btn" data-diff="normal">⚔️ Cao Thủ</button>
+              <button type="button" class="seg-btn active" data-diff="hard">👑 Vua Trò Chơi</button>
+            </div>
+          </div>
+
+          <div class="option-group">
+            <label class="group-label">Thể thức thi đấu:</label>
+            <div class="segmented-control" id="series-select">
+              <button type="button" class="seg-btn active" data-bo="1">⚡ Đấu Đơn (BO1)</button>
+              <button type="button" class="seg-btn" data-bo="3">🏆 Chung Kết BO3 (Chạm 2)</button>
             </div>
           </div>
 
@@ -143,7 +150,9 @@
       <section class="board-stage">
         <div class="phase-banner" id="phase-banner">
           <span class="turn-pill" id="turn-indicator">Lượt 1</span>
+          <span class="series-pill hidden" id="series-score-pill">BO3 · Ván 1 (0 - 0)</span>
           <span class="phase-text" id="phase-instruction">Hãy chọn 3 viên xúc xắc và bấm ĐỔ XÚC XẮC!</span>
+          <span class="timer-pill hidden" id="turn-timer-pill">⏱️ 60s</span>
         </div>
 
         <!-- Mobile Selected Unit Quick Strip -->
@@ -155,19 +164,21 @@
           <div id="vfx-layer" class="vfx-layer"></div>
         </div>
 
-        <!-- Contextual Dimension Unfolding Toolbar -->
-        <div id="dimension-toolbar" class="context-toolbar hidden">
-          <div class="toolbar-info">
-            <span id="dim-monster-name">Triệu hồi</span>
-            <small>Chạm bàn cờ để ướm vị trí · Bấm Đặt Đường để xác nhận</small>
+        <!-- Contextual Dimension Unfolding Toolbar with Visual Shape Previews -->
+        <div id="dimension-toolbar" class="context-toolbar dimension-bar-v3 hidden">
+          <div class="dim-header-row">
+            <div class="toolbar-info">
+              <span id="dim-monster-name">Triệu hồi</span>
+              <small>Chọn mẫu hình bên dưới · Chạm bàn cờ để ướm vị trí · Bấm Đặt Đường để xác nhận</small>
+            </div>
+            <div class="toolbar-buttons">
+              <button id="btn-net-rotate" class="btn btn-sm btn-cyber" type="button">↻ Xoay 90°</button>
+              <button id="btn-net-flip" class="btn btn-sm btn-cyber" type="button">⇄ Lật</button>
+              <button id="btn-net-confirm" class="btn btn-sm btn-gold" type="button" disabled>✅ Đặt Đường</button>
+              <button id="btn-net-skip" class="btn btn-sm btn-danger" type="button">✖ Bỏ Qua</button>
+            </div>
           </div>
-          <div class="toolbar-buttons">
-            <button id="btn-net-shape" class="btn btn-sm btn-cyber" type="button">🧩 Hình (1/8)</button>
-            <button id="btn-net-rotate" class="btn btn-sm btn-cyber" type="button">↻ Xoay 90°</button>
-            <button id="btn-net-flip" class="btn btn-sm btn-cyber" type="button">⇄ Lật</button>
-            <button id="btn-net-confirm" class="btn btn-sm btn-gold" type="button" disabled>✅ Đặt Đường</button>
-            <button id="btn-net-skip" class="btn btn-sm btn-danger" type="button">✖ Bỏ Qua</button>
-          </div>
+          <div id="net-shape-picker" class="net-shape-picker"></div>
         </div>
 
         <!-- Unit Action Floating Bar (Skill + Range Preview + Cancel) -->
@@ -190,6 +201,11 @@
 
           <!-- Active Player 5 Crests Counter -->
           <div class="crest-pool-grid active-crests" id="hud-p1-crests"></div>
+
+          <!-- Monster Lord Awakening Master Skill Button -->
+          <button id="btn-lord-master-skill" class="btn btn-sm btn-master-skill" type="button" disabled>
+            👑 Kỹ Năng Chúa Tể (Mở khi ≤2 ❤️)
+          </button>
 
           <!-- Selected 3 Dice Slots (Desktop) -->
           <div class="dice-hand-section" id="dice-hand-section">
@@ -231,33 +247,98 @@
     </div>
   </div>
 
-  <!-- ======================== ONLINE P2P LOBBY MODAL ======================== -->
+  <!-- ======================== ONLINE P2P LOBBY MODAL (SEPARATE HOST & JOIN TABS) ======================== -->
   <div id="online-modal" class="modal-backdrop hidden">
-    <div class="modal-box">
+    <div class="modal-box online-modal-v3">
       <div class="modal-header">
-        <h3>🌐 Phòng Đấu Online Trực Tiếp (Miễn Phí)</h3>
+        <h3>🌐 Đấu Trường Online Trực Tiếp</h3>
         <button id="btn-close-online" class="icon-btn" type="button">✖</button>
       </div>
-      <p class="modal-hint">Chơi trực tiếp giữa 2 điện thoại hoặc máy tính qua Internet (Wi-Fi / 4G / 5G). Tạo mã phòng hoặc nhập mã từ bạn bè:</p>
 
-      <div class="online-tabs">
-        <button id="btn-host-room" class="btn btn-gold" type="button" style="flex:1">🏠 Tạo Phòng Mới</button>
+      <!-- Separate 2 Tabs: Create Room vs Join Room -->
+      <div class="segmented-control" id="online-mode-tabs">
+        <button type="button" class="seg-btn active" data-otab="host">🏠 Tạo Phòng Đấu</button>
+        <button type="button" class="seg-btn" data-otab="join">🔑 Vào Phòng Bằng Mã</button>
       </div>
 
-      <div id="host-room-panel" class="online-room-box hidden">
-        <div class="room-code-label">MÃ PHÒNG CỦA BẠN:</div>
-        <div class="room-code-big" id="online-room-code">------</div>
-        <button id="btn-copy-invite" class="btn btn-cyber btn-sm" type="button">📋 Sao Chép Link Mời Bạn Bè</button>
+      <!-- TAB 1: HOST / CREATE ROOM -->
+      <div id="online-panel-host" class="online-subpanel">
+        <div class="option-group">
+          <label class="group-label" for="input-host-username">Tên hiển thị (Username của Chủ Phòng):</label>
+          <input id="input-host-username" class="text-input" type="text" maxlength="18" placeholder="Nhập biệt danh của bạn (VD: YugiKing)" />
+        </div>
+
+        <div class="option-group">
+          <label class="group-label">Thể thức giải đấu Online:</label>
+          <div class="segmented-control" id="online-bo-select">
+            <button type="button" class="seg-btn active" data-bo="1">⚡ 1 Trận (BO1)</button>
+            <button type="button" class="seg-btn" data-bo="3">🏆 Đấu BO3 (Chạm 2 thắng)</button>
+          </div>
+        </div>
+
+        <button id="btn-host-room" class="btn btn-gold" type="button" style="width:100%">
+          🏠 TẠO PHÒNG MỚI
+        </button>
+
+        <div id="host-room-panel" class="online-room-box hidden">
+          <div class="room-code-header">
+            <div>
+              <div class="room-code-label">MÃ PHÒNG CỦA BẠN:</div>
+              <div class="room-code-big" id="online-room-code">------</div>
+            </div>
+            <button id="btn-copy-invite" class="btn btn-cyber btn-sm" type="button">📋 Sao Chép Mã / Link</button>
+          </div>
+
+          <div class="participants-box">
+            <div class="participants-title">👥 Danh sách người tham gia (<span id="host-player-count">1/2</span>):</div>
+            <div id="host-participants-list" class="participants-list"></div>
+          </div>
+
+          <button id="btn-host-start-match" class="btn btn-gold btn-lg" type="button" style="width:100%" disabled>
+            ⏳ Đang chờ người chơi thứ 2 vào phòng...
+          </button>
+        </div>
       </div>
 
-      <div class="online-divider">— HOẶC VÀO PHÒNG BẠN BÈ —</div>
+      <!-- TAB 2: GUEST / JOIN ROOM -->
+      <div id="online-panel-join" class="online-subpanel hidden">
+        <div class="option-group">
+          <label class="group-label" for="input-join-username">Tên hiển thị (Username của bạn):</label>
+          <input id="input-join-username" class="text-input" type="text" maxlength="18" placeholder="Nhập biệt danh của bạn (VD: KaibaPro)" />
+        </div>
 
-      <div class="join-room-row">
-        <input id="input-join-code" class="room-input" type="text" maxlength="8" placeholder="Nhập mã 6 ký tự (VD: YUGI88)" />
-        <button id="btn-join-room" class="btn btn-gold" type="button">Vào Phòng</button>
+        <div class="option-group">
+          <label class="group-label" for="input-join-code">Nhập Mã Phòng 6 ký tự từ Chủ Phòng:</label>
+          <input id="input-join-code" class="room-input" type="text" maxlength="8" placeholder="VD: YUGI88" />
+        </div>
+
+        <button id="btn-join-room" class="btn btn-gold" type="button" style="width:100%">
+          🔑 VÀO PHÒNG NGAY
+        </button>
+
+        <div id="guest-lobby-panel" class="online-room-box hidden">
+          <div class="participants-box" style="width:100%">
+            <div class="participants-title">👥 Đã vào phòng! Danh sách người tham gia:</div>
+            <div id="guest-participants-list" class="participants-list"></div>
+          </div>
+          <div class="guest-wait-badge">⏳ Đang chờ Chủ Phòng bấm Bắt Đầu Trận Đấu...</div>
+        </div>
       </div>
 
-      <div id="online-status-msg" class="online-status-msg">Chưa kết nối.</div>
+      <div id="online-status-msg" class="online-status-msg">Sẵn sàng kết nối trực tuyến đa thiết bị (Wi-Fi / 4G / 5G).</div>
+    </div>
+  </div>
+
+  <!-- ======================== SKIP SUMMON WARNING CONFIRMATION MODAL ======================== -->
+  <div id="confirm-skip-modal" class="modal-backdrop hidden">
+    <div class="modal-box confirm-skip-box">
+      <div class="reaction-alert">⚠️ XÁC NHẬN BỎ QUA TRIỆU HỒI?</div>
+      <h3>Bạn đang có cơ hội Khai Mở Xúc Xắc gọi Quái Thú!</h3>
+      <p class="modal-hint">Nếu bỏ qua ngay bây giờ, bạn sẽ <strong>mất lượt triệu hồi quái thú và lát 6 ô đường hầm</strong> quý giá trong lượt này. Bạn có chắc chắn muốn bỏ qua không?</p>
+      <div class="modal-footer" style="justify-content:center">
+        <button id="btn-cancel-skip" class="btn btn-gold" type="button">🔙 Quay Lại Triệu Hồi</button>
+        <button id="btn-confirm-skip-yes" class="btn btn-danger" type="button">✖ Vẫn Bỏ Qua</button>
+      </div>
     </div>
   </div>
 
@@ -360,10 +441,12 @@
         </div>
 
         <div class="rule-block">
-          <h4>⚔️ 4. Giao Tranh Công - Thủ, Phản Đòn &amp; Trạng Thái</h4>
+          <h4>💎 4. Tương Khắc Tộc Hệ, Thánh Tích Pha Lê &amp; Thức Tỉnh Chúa Tể (Mới v3.0!)</h4>
           <ul>
-            <li><strong>Bật Khiên (tốn 1🛡️):</strong> Sát thương nhận giảm còn <code>ATK địch - DEF bản thân</code>. Nếu <code>DEF &gt; ATK địch</code>, kẻ chém bị <strong>PHẢN ĐÒN</strong> mất máu!</li>
-            <li><strong>Hiệu ứng Trạng Thái:</strong> 🔥 <strong>Bỏng</strong> gây mất máu cuối lượt; ⛓️ <strong>Trói Chân</strong> khóa di chuyển 1 lượt.</li>
+            <li><strong>Vòng Tương Khắc (+10 ATK):</strong> <em>Chiến Binh / Nhẫn Giả</em> khắc <em>Phù Thủy / Huyết Kế</em> ➔ khắc <em>Rồng / Vĩ Thú / Bò Sát</em> ➔ khắc <em>Ác Quỷ / Thông Linh</em> ➔ khắc lại <em>Chiến Binh / Nhẫn Giả</em>!</li>
+            <li><strong>Thánh Tích Pha Lê Ngàn Năm 💎:</strong> 3 viên Pha Lê xuất hiện ở trung tâm bản đồ. Quái thú nào dẫm lên trước sẽ thu thập ngay rương Ấn Ký và hồi phục!</li>
+            <li><strong>Kỹ Năng Thức Tỉnh Chúa Tể 👑:</strong> Khi Chúa Tể mất máu (còn ≤2 ❤️), nút Kỹ Năng Chúa Tể mở khóa cho phép lật kèo 1 lần duy nhất mỗi ván!</li>
+            <li><strong>Bật Khiên (1🛡️) &amp; Trạng Thái:</strong> Giảm sát thương bằng DEF (nếu <code>DEF &gt; ATK địch</code> sẽ <strong>PHẢN ĐÒN</strong>). Hiệu ứng 🔥 <strong>Bỏng</strong> mất máu cuối lượt, ⛓️ <strong>Trói Chân</strong> khóa di chuyển.</li>
           </ul>
         </div>
       </div>
@@ -376,6 +459,7 @@
       <div class="gameover-crown" id="gameover-icon">🏆</div>
       <h2 id="gameover-title">CHIẾN THẮNG HUY HOÀNG!</h2>
       <p id="gameover-subtitle">Bạn đã chinh phục đấu trường Dungeon Dice Monsters!</p>
+      <div id="series-scoreboard" class="series-scoreboard hidden"></div>
       <div class="gameover-lord" id="gameover-avatar"></div>
       <blockquote id="gameover-quote"></blockquote>
       <div class="gameover-actions">

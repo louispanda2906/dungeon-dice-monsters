@@ -9,7 +9,7 @@ class DDMEngine {
     this.cols = 11;
     this.rows = 15;
     this.mode = 'ai'; // 'ai' | 'pvp' | 'online'
-    this.aiDifficulty = 'hard'; // 'easy' | 'normal' | 'hard' | 'godlike'
+    this.aiDifficulty = 'hard'; // 'easy' (Tập Sự) | 'normal' (Cao Thủ) | 'hard' (Vua Trò Chơi)
     this.turnNumber = 1;
     this.currentPlayer = 1;
     this.phase = 'ROLL'; // 'ROLL' | 'SUMMON' | 'ACTION' | 'GAMEOVER'
@@ -17,6 +17,7 @@ class DDMEngine {
 
     this.grid = [];
     this.units = [];
+    this.relics = [];
     this.nextUnitId = 1;
 
     this.players = { 1: null, 2: null };
@@ -30,11 +31,14 @@ class DDMEngine {
     boardType = 'compact',
     p1Char = 'yugi',
     p2Char = 'duke',
+    p1Name = '',
+    p2Name = '',
     p1Deck = null,
-    p2Deck = null
+    p2Deck = null,
+    relicSeed = null
   }) {
     this.mode = mode;
-    this.aiDifficulty = aiDifficulty;
+    this.aiDifficulty = aiDifficulty === 'godlike' ? 'hard' : aiDifficulty;
     if (boardType === 'classic') {
       this.cols = 13;
       this.rows = 19;
@@ -48,11 +52,13 @@ class DDMEngine {
     this.phase = 'ROLL';
     this.winner = null;
     this.units = [];
+    this.relics = [];
     this.nextUnitId = 1;
     this.lastRoll = null;
     this.logs = [];
 
     const midX = Math.floor(this.cols / 2);
+    const midY = Math.floor(this.rows / 2);
 
     this.grid = [];
     for (let y = 0; y < this.rows; y++) {
@@ -67,14 +73,24 @@ class DDMEngine {
     this.grid[0][midX] = { tileOwner: 2, isLord: 2 };
     this.grid[this.rows - 1][midX] = { tileOwner: 1, isLord: 1 };
 
+    // Spawn 3 Symmetrical Millennium Crystal Relics across the center contested zone!
+    const offset = relicSeed ? (relicSeed % 2) : 0;
+    const leftX = Math.max(1, 2 + offset);
+    const rightX = Math.min(this.cols - 2, this.cols - 1 - leftX);
+    this.relics = [
+      { id: 'relic_mid', x: midX, y: midY, type: 'OMNI_CREST', name: 'Pha Lê Ngàn Năm Trung Tâm', desc: 'Nhặt được nhận +1⚔️ Kiếm, +1✨ Phép & +1👟 Bước Chân!' },
+      { id: 'relic_west', x: leftX, y: midY, type: 'HEAL_SHIELD', name: 'Thánh Tích Hộ Mệnh Tây', desc: 'Nhặt được nhận +2🛡️ Khiên, +1✨ Phép & hồi +10 HP cho người nhặt!' },
+      { id: 'relic_east', x: rightX, y: midY, type: 'WAR_CHEST', name: 'Rương Chiến Thần Đông', desc: 'Nhặt được nhận +2⚔️ Kiếm & +1⚡ Bẫy!' }
+    ];
+
     const c1 = window.DDM_DATA.CHARACTERS[p1Char] || window.DDM_DATA.CHARACTERS.yugi;
     const c2 = window.DDM_DATA.CHARACTERS[p2Char] || window.DDM_DATA.CHARACTERS.duke;
 
     const deck1Ids = (p1Deck && p1Deck.length === 12) ? [...p1Deck] : [...c1.defaultDeck];
     const deck2Ids = (p2Deck && p2Deck.length === 12) ? [...p2Deck] : [...c2.defaultDeck];
 
-    this.players[1] = this.createPlayerState(1, c1, deck1Ids, midX, this.rows - 1);
-    this.players[2] = this.createPlayerState(2, c2, deck2Ids, midX, 0);
+    this.players[1] = this.createPlayerState(1, c1, deck1Ids, midX, this.rows - 1, p1Name);
+    this.players[2] = this.createPlayerState(2, c2, deck2Ids, midX, 0, p2Name);
 
     // Going-second balance: P2 starts with 1 DEF crest
     this.players[2].crests.DEF = 1;
@@ -82,10 +98,10 @@ class DDMEngine {
     this.autoSelectThreeDice(1);
     this.autoSelectThreeDice(2);
 
-    this.addLog(`⚡ Khai cuộc! ${c1.name} đối đầu ${c2.name}!`, 'alert');
+    this.addLog(`⚡ Khai cuộc! ${this.players[1].name} đối đầu ${this.players[2].name}! (3 Thánh Tích Pha Lê đã xuất hiện giữa chiến trường)`, 'alert');
   }
 
-  createPlayerState(id, charData, deckIds, lordX, lordY) {
+  createPlayerState(id, charData, deckIds, lordX, lordY, customName = '') {
     const pool = deckIds.map((mId, idx) => ({
       uid: `p${id}_d${idx + 1}`,
       monsterId: mId,
@@ -95,14 +111,185 @@ class DDMEngine {
     return {
       id,
       charId: charData.id,
-      name: charData.name,
+      name: customName ? String(customName).trim() : charData.name,
+      charTitle: charData.name,
       hearts: 3,
       lordX,
       lordY,
+      masterUsed: false,
       crests: { MOVE: 0, ATK: 0, DEF: 0, MAGIC: 0, TRAP: 0 },
       pool,
       selectedDiceUids: []
     };
+  }
+
+  getRelicAt(x, y) {
+    return this.relics.find(r => r.x === x && r.y === y) || null;
+  }
+
+  checkRelicPickup(unit) {
+    if (!unit || unit.isItem) return null;
+    const idx = this.relics.findIndex(r => r.x === unit.x && r.y === unit.y);
+    if (idx === -1) return null;
+
+    const relic = this.relics.splice(idx, 1)[0];
+    const p = this.players[unit.owner];
+    const m = window.DDM_DATA.MONSTER_DB[unit.monsterId];
+    let bonusText = '';
+
+    if (relic.type === 'OMNI_CREST') {
+      p.crests.ATK = Math.min(99, p.crests.ATK + 1);
+      p.crests.MAGIC = Math.min(99, p.crests.MAGIC + 1);
+      p.crests.MOVE = Math.min(99, p.crests.MOVE + 1);
+      bonusText = '+1⚔️ +1✨ +1👟';
+    } else if (relic.type === 'HEAL_SHIELD') {
+      p.crests.DEF = Math.min(99, p.crests.DEF + 2);
+      p.crests.MAGIC = Math.min(99, p.crests.MAGIC + 1);
+      unit.hp = Math.min(unit.maxHp, unit.hp + 10);
+      bonusText = '+2🛡️ +1✨ & Hồi +10 HP';
+    } else {
+      p.crests.ATK = Math.min(99, p.crests.ATK + 2);
+      p.crests.TRAP = Math.min(99, p.crests.TRAP + 1);
+      bonusText = '+2⚔️ +1⚡';
+    }
+
+    this.addLog(`💎 [${m.name}] thu thập [${relic.name}] nhận ngay (${bonusText})!`, 'alert');
+    return { relic, bonusText, x: unit.x, y: unit.y };
+  }
+
+  /**
+   * Monster Lord Awakening Master Skill (1x per Duel when Lord has <= 2 Hearts!)
+   */
+  getMasterSkillInfo(playerId) {
+    const p = this.players[playerId];
+    if (!p) return { canCast: false, reason: 'Không hợp lệ' };
+    const charObj = window.DDM_DATA.CHARACTERS[p.charId];
+    const skill = charObj.masterSkill;
+    if (!skill) return { canCast: false, reason: 'Không có kỹ năng' };
+
+    const missing = [];
+    if (p.masterUsed) {
+      missing.push('Đã dùng trong trận này');
+    } else if (p.hearts > 2) {
+      missing.push('Mở khóa khi mất ≥1 ❤️ (còn ≤2 ❤️)');
+    } else if (this.currentPlayer !== playerId || this.phase !== 'ACTION') {
+      missing.push('Chỉ kích hoạt ở Pha Hành Động lượt bạn');
+    }
+
+    return {
+      canCast: missing.length === 0,
+      used: p.masterUsed,
+      unlocked: p.hearts <= 2,
+      skill,
+      reason: missing.join(' · ')
+    };
+  }
+
+  castMasterSkill(playerId) {
+    const info = this.getMasterSkillInfo(playerId);
+    if (!info.canCast) return { ok: false, reason: info.reason };
+
+    const p = this.players[playerId];
+    const enemyOwner = playerId === 1 ? 2 : 1;
+    const charObj = window.DDM_DATA.CHARACTERS[p.charId];
+    p.masterUsed = true;
+
+    const hits = [];
+    const casualties = [];
+    let summaryText = '';
+
+    switch (p.charId) {
+      case 'yugi':
+        p.crests.MAGIC = Math.min(99, p.crests.MAGIC + 2);
+        p.crests.DEF = Math.min(99, p.crests.DEF + 2);
+        p.crests.ATK = Math.min(99, p.crests.ATK + 1);
+        this.units.filter(u => u.owner === playerId).forEach(u => {
+          u.hp = Math.min(u.maxHp, u.hp + 10);
+        });
+        summaryText = 'Nhận +2✨ +2🛡️ +1⚔️ & Hồi +10 HP cho toàn quân!';
+        break;
+
+      case 'duke':
+        p.crests.MOVE = Math.min(99, p.crests.MOVE + 2);
+        p.crests.ATK = Math.min(99, p.crests.ATK + 2);
+        p.crests.TRAP = Math.min(99, p.crests.TRAP + 2);
+        this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
+          u.baseAtk += 10;
+        });
+        summaryText = 'Nhận +2👟 +2⚔️ +2⚡ & Tăng vĩnh viễn +10 ATK toàn quân!';
+        break;
+
+      case 'kaiba':
+        p.crests.ATK = Math.min(99, p.crests.ATK + 3);
+        p.crests.MAGIC = Math.min(99, p.crests.MAGIC + 2);
+        for (const eu of [...this.units.filter(u => u.owner === enemyOwner)]) {
+          eu.hp = Math.max(0, eu.hp - 15);
+          hits.push({ x: eu.x, y: eu.y, dmg: 15 });
+          if (eu.hp <= 0) {
+            casualties.push({ ...eu });
+            this.removeUnitWithDeathEffects(eu, hits, casualties);
+          }
+        }
+        summaryText = `Nhận +3⚔️ +2✨ & Chấn động -15 HP toàn bộ quái địch!`;
+        break;
+
+      case 'naruto':
+        p.crests.MOVE = Math.min(99, p.crests.MOVE + 2);
+        p.crests.MAGIC = Math.min(99, p.crests.MAGIC + 2);
+        this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
+          u.hp = u.maxHp;
+          u.tempAtk += 10;
+        });
+        summaryText = 'Nhận +2👟 +2✨, Hồi đầy 100% HP & +10 ATK toàn đội!';
+        break;
+
+      case 'sasuke':
+      default: {
+        p.crests.MAGIC = Math.min(99, p.crests.MAGIC + 2);
+        p.crests.TRAP = Math.min(99, p.crests.TRAP + 2);
+        const enemies = this.units
+          .filter(u => u.owner === enemyOwner)
+          .sort((a, b) => (Math.abs(a.x - p.lordX) + Math.abs(a.y - p.lordY)) - (Math.abs(b.x - p.lordX) + Math.abs(b.y - p.lordY)));
+        if (enemies.length > 0) {
+          const v = enemies[0];
+          v.hp = Math.max(0, v.hp - 15);
+          v.stunned = true;
+          hits.push({ x: v.x, y: v.y, dmg: 15 });
+          if (v.hp <= 0) {
+            casualties.push({ ...v });
+            this.removeUnitWithDeathEffects(v, hits, casualties);
+          }
+        }
+        summaryText = 'Nhận +2✨ +2⚡ & Giáng sét Kirin -15 HP + Trói Chân kẻ địch áp sát nhất!';
+        break;
+      }
+    }
+
+    this.addLog(`👑 THỨC TỈNH CHÚA TỂ! ${p.name} kích hoạt [${info.skill.name}]: ${summaryText}`, 'alert');
+    return {
+      ok: true,
+      playerId,
+      charId: charObj.id,
+      lordName: p.name,
+      skillName: info.skill.name,
+      fxStyle: info.skill.fxStyle || 'LIGHT_BEAM',
+      summaryText,
+      hits,
+      casualties
+    };
+  }
+
+  /**
+   * Helper: Can this unit perform ANY valid action right now in ACTION phase?
+   */
+  canUnitActNow(unitId) {
+    if (this.phase !== 'ACTION') return false;
+    const u = this.getUnitById(unitId);
+    if (!u || u.owner !== this.currentPlayer) return false;
+    if (this.getAttackTargets(u.id).length > 0) return true;
+    if (this.getMagicInfo(u.id).canCast) return true;
+    if (this.getReachableCells(u.id).size > 0) return true;
+    return false;
   }
 
   addLog(text, type = 'normal') {
@@ -346,6 +533,8 @@ class DDMEngine {
       p.crests[ct] = Math.min(99, p.crests[ct] + amt);
     }
 
+    const relicPickup = this.checkRelicPickup(unit);
+
     this.autoSelectThreeDice(playerId);
     this.phase = 'ACTION';
     this.addLog(
@@ -353,7 +542,7 @@ class DDMEngine {
       playerId === 1 ? 'p1' : 'p2'
     );
 
-    return { ok: true, unit, coords: check.coords };
+    return { ok: true, unit, coords: check.coords, relicPickup };
   }
 
   skipSummon() {
@@ -455,7 +644,8 @@ class DDMEngine {
       unit.owner === 1 ? 'p1' : 'p2'
     );
 
-    return { ok: true, path: dest.path, crestCost: dest.crestCost };
+    const relicPickup = this.checkRelicPickup(unit);
+    return { ok: true, path: dest.path, crestCost: dest.crestCost, relicPickup };
   }
 
   getAttackTargets(unitId) {
@@ -529,12 +719,14 @@ class DDMEngine {
     if (!attacker || !defender) return { canDefend: false, canTrap: false };
 
     const defPlayer = this.players[defender.owner];
+    const atkMonster = window.DDM_DATA.MONSTER_DB[attacker.monsterId];
     const defMonster = window.DDM_DATA.MONSTER_DB[defender.monsterId];
 
     const canDefend = defPlayer.crests.DEF >= 1;
     const canTrap = !!(defMonster.trap && defPlayer.crests.TRAP >= defMonster.trap.cost);
 
-    const atkVal = this.getUnitAtk(attacker);
+    const tribeBonus = window.DDM_DATA.getTribeAdvantageBonus(atkMonster.tribe, defMonster.tribe);
+    const atkVal = this.getUnitAtk(attacker) + tribeBonus;
     const dmgIfNone = atkVal;
     const dmgIfDef = Math.max(0, atkVal - defender.def);
     const reflectIfDef = Math.max(0, defender.def - atkVal);
@@ -543,6 +735,7 @@ class DDMEngine {
       canDefend,
       canTrap,
       trapInfo: defMonster.trap || null,
+      tribeBonus,
       atkVal,
       defVal: defender.def,
       dmgIfNone,
@@ -560,14 +753,24 @@ class DDMEngine {
     const defPlayer = this.players[defender.owner];
     if (atkPlayer.crests.ATK < 1) return { ok: false };
 
-    const attackerSnapshot = { ...attacker, currentAtk: this.getUnitAtk(attacker) };
-    const defenderSnapshot = { ...defender };
+    const atkM = window.DDM_DATA.MONSTER_DB[attacker.monsterId];
+    const defM = window.DDM_DATA.MONSTER_DB[defender.monsterId];
+    const tribeBonus = window.DDM_DATA.getTribeAdvantageBonus(atkM.tribe, defM.tribe);
+
+    const attackerSnapshot = {
+      ...attacker,
+      currentAtk: this.getUnitAtk(attacker) + tribeBonus,
+      tribeBonus,
+      hpBefore: attacker.hp
+    };
+    const defenderSnapshot = {
+      ...defender,
+      hpBefore: defender.hp
+    };
 
     atkPlayer.crests.ATK -= 1;
     attacker.attackedThisTurn = true;
 
-    const atkM = window.DDM_DATA.MONSTER_DB[attacker.monsterId];
-    const defM = window.DDM_DATA.MONSTER_DB[defender.monsterId];
     const atkVal = attackerSnapshot.currentAtk;
 
     let defenderDmg = atkVal;
@@ -602,10 +805,14 @@ class DDMEngine {
       attacker.hp = Math.max(0, attacker.hp - attackerReflectDmg);
     }
 
+    const defenderHpAfter = defender.hp;
+    const attackerHpAfter = attacker.hp;
+
     if (reactionUsed !== 'TRAP') {
       const shieldTxt = reactionUsed === 'DEF' ? ' (Đã bật Khiên 🛡️)' : '';
+      const tribeTxt = tribeBonus > 0 ? ` [Khắc Tộc +${tribeBonus}⚔️]` : '';
       this.addLog(
-        `⚔️ [${atkM.name}] giao chiến [${defM.name}]${shieldTxt}: gây ${defenderDmg} sát thương${attackerReflectDmg > 0 ? `, bị PHẢN ĐÒN ${attackerReflectDmg}!` : '.'}`,
+        `⚔️ [${atkM.name}]${tribeTxt} giao chiến [${defM.name}]${shieldTxt}: gây ${defenderDmg} sát thương${attackerReflectDmg > 0 ? `, bị PHẢN ĐÒN ${attackerReflectDmg}!` : '.'}`,
         attacker.owner === 1 ? 'p1' : 'p2'
       );
     }
@@ -624,8 +831,9 @@ class DDMEngine {
 
     return {
       ok: true,
-      attackerSnapshot,
-      defenderSnapshot,
+      attackerSnapshot: { ...attackerSnapshot, hpAfter: attackerHpAfter },
+      defenderSnapshot: { ...defenderSnapshot, hpAfter: defenderHpAfter },
+      tribeBonus,
       reactionUsed,
       trapType,
       defenderDmg,
@@ -918,6 +1126,8 @@ class DDMEngine {
       unit.x = targetX;
       unit.y = targetY;
 
+      const relicPickup = this.checkRelicPickup(unit);
+
       if (skill.buffAtk) {
         unit.tempAtk += skill.buffAtk;
       }
@@ -954,6 +1164,7 @@ class DDMEngine {
         oldPos,
         casterPos: { x: targetX, y: targetY },
         buff: skill.buffAtk || 0,
+        relicPickup,
         hits,
         casualties
       };
@@ -999,6 +1210,7 @@ class DDMEngine {
       const targetSnapshot = { ...ally };
       ally.x = targetMatch.landing.x;
       ally.y = targetMatch.landing.y;
+      const relicPickup = this.checkRelicPickup(ally);
 
       const am = window.DDM_DATA.MONSTER_DB[ally.monsterId];
       this.addLog(`🌀 Cổng Warp kéo [${am.name}] dịch chuyển tức thời tới (${ally.x + 1}, ${ally.y + 1})!`, 'alert');
@@ -1011,6 +1223,7 @@ class DDMEngine {
         casterSnapshot,
         targetSnapshot,
         casterPos: { x: ally.x, y: ally.y },
+        relicPickup,
         hits,
         casualties
       };
@@ -1021,8 +1234,9 @@ class DDMEngine {
     if (!targetMatch || !targetMatch.unit) return { ok: false };
 
     const target = targetMatch.unit;
-    const targetSnapshot = { ...target };
+    const targetSnapshot = { ...target, hpBefore: target.hp };
     target.hp = Math.max(0, target.hp - skill.value);
+    targetSnapshot.hpAfter = target.hp;
     hits.push({ x: target.x, y: target.y, dmg: skill.value });
 
     let statusNote = '';

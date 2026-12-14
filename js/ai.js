@@ -1,10 +1,14 @@
 /**
- * Dungeon Dice Monsters - Advanced Tactical AI v2.0
- * Features:
- * - Lord Threat Radar & Defensive Recall (rut quan ve bao ve Chua Te!)
- * - Choke-point Bodyblocking & Invader Interception
- * - Teleport / Blink / Rinnegan Swap / Warp Vortex tactical execution
- * - Multi-Crest Conservation & Optimal Dice Pairing
+ * Dungeon Dice Monsters v3.0 - Balanced 3-Tier Tactical AI
+ * Tiers:
+ * - 'easy' (Tập Sự): Nhập môn dễ thở, ngẫu nhiên vừa phải, ít phòng ngự gắt.
+ * - 'normal' (Cao Thủ): Chiến thuật cân bằng, biết rút 1 quân về bọc lót & tranh Thánh Tích.
+ * - 'hard' (Vua Trò Chơi): Đỉnh cao AI toàn diện nhất! Kết hợp tối ưu Mọi Chiến Thuật:
+ *   + Lord Threat Radar & Defensive Recall (điều 1–2 quân bọc lót Chúa Tể)
+ *   + Tranh chấp Thánh Tích Pha Lê Ngàn Năm giữa sân (Relic Control)
+ *   + Kích hoạt Thức Tỉnh Chúa Tể (Master Ability) đúng thời điểm nguy cấp / tổng tấn công
+ *   + Tính toán Tương Khắc Tộc Hệ (+10 ATK) & Phản Đòn Khiên / Cạm Bẫy
+ *   + Dịch Chuyển / Tốc Biến / Hoán Vị Rinnegan / Cổng Warp Vortex
  */
 
 class DDM_AI {
@@ -106,25 +110,33 @@ class DDM_AI {
     const myCombatUnits = this.engine.units.filter(u => u.owner === 2 && !u.isItem).length;
 
     let lvOrder;
-    if (threat.critical && myCombatUnits < 2) {
-      // Need an emergency defender RIGHT NOW -> high probability Lv1 or Lv2 summon!
+    if (diff === 'easy') {
+      // Tập Sự: thích gọi quái nhỏ mở đường, đôi khi chọn ngẫu nhiên không tối ưu
+      if (Math.random() < 0.35) {
+        const shuffled = [...unused].sort(() => Math.random() - 0.5);
+        p.selectedDiceUids = shuffled.slice(0, 3).map(d => d.uid);
+        return;
+      }
+      lvOrder = [1, 2, 3, 4];
+    } else if (threat.critical && myCombatUnits < 2) {
+      // Need an emergency defender RIGHT NOW -> high probability Lv2 or Lv1 summon!
       lvOrder = [2, 1, 3, 4];
     } else if (!connected || this.engine.countOwnedTiles(2) < 13) {
       // Fast path expansion early game
       lvOrder = [1, 2, 3, 4];
-    } else if (diff === 'godlike' || diff === 'hard') {
-      // Mid-late game: prioritize Lv2/Lv3 elites (2-3 summon stars = reliable!) and mix Lv4 when crests needed
+    } else if (diff === 'hard') {
+      // Vua Trò Chơi: Mid-late game: prioritize Lv3/Lv2 elites and mix Lv4 boss dice when crests needed
       lvOrder = [3, 2, 1, 4];
-      // 30% chance in late game when field is established to roll Lv4 boss dice for massive x2/x3 crests or boss summon!
-      if (myCombatUnits >= 3 && byLv[4].length >= 1 && Math.random() < 0.35) {
+      if (myCombatUnits >= 2 && byLv[4].length >= 1 && Math.random() < 0.42) {
         const bossDie = byLv[4][0];
-        const pairLv = byLv[2].length >= 2 ? 2 : (byLv[3].length >= 2 ? 3 : 1);
+        const pairLv = byLv[3].length >= 2 ? 3 : (byLv[2].length >= 2 ? 2 : 1);
         if (byLv[pairLv].length >= 2) {
           p.selectedDiceUids = [byLv[pairLv][0].uid, byLv[pairLv][1].uid, bossDie.uid];
           return;
         }
       }
     } else {
+      // Cao Thủ
       lvOrder = [2, 3, 1, 4];
     }
 
@@ -261,17 +273,30 @@ class DDM_AI {
                 const anchorDistToLord = Math.abs(x - p1.lordX) + Math.abs(y - p1.lordY);
                 score += (40 - minTileDistToEnemyLord) * 13 + (40 - anchorDistToLord) * 6;
                 if (touchesP1Tile) score += 32;
-                if (anchorDistToLord === 1 && !mData.isItem) score += 160; // Spawn right beside P1 Lord!
+                if (anchorDistToLord === 1 && !mData.isItem) score += 185; // Spawn right beside P1 Lord!
+
+                // Vua Trò Chơi & Cao Thủ: Contested Millennium Relic capture bonus!
+                if (diff !== 'easy' && this.engine.relics && this.engine.relics.length > 0) {
+                  for (const rel of this.engine.relics) {
+                    if (x === rel.x && y === rel.y && !mData.isItem) {
+                      score += (diff === 'hard' ? 75 : 40); // Instant Relic capture on summon!
+                    } else if (check.coords.some(([tx, ty]) => tx === rel.x && ty === rel.y)) {
+                      score += (diff === 'hard' ? 28 : 15);
+                    }
+                  }
+                }
               }
 
-              // Adjacent enemy unit tactics
+              // Adjacent enemy unit tactics (with Tribe Affinity awareness in Hard mode!)
               for (const [dx, dy] of dirs) {
                 const occ = this.engine.getUnitAt(x + dx, y + dy);
                 if (occ && occ.owner === 1) {
+                  const occM = window.DDM_DATA.MONSTER_DB[occ.monsterId];
+                  const tBonus = diff === 'hard' ? window.DDM_DATA.getTribeAdvantageBonus(mData.tribe, occM.tribe) : 0;
                   if (mData.id === 'blast_orb') {
                     score += 65; // Plant bomb right next to enemy!
-                  } else if (!mData.isItem && mData.atk >= occ.hp && this.engine.players[2].crests.ATK >= 1) {
-                    score += 45;
+                  } else if (!mData.isItem && (mData.atk + tBonus) >= occ.hp && this.engine.players[2].crests.ATK >= 1) {
+                    score += 55;
                   } else if (!mData.isItem && this.engine.getUnitAtk(occ) >= mData.hp && !threat.critical) {
                     score -= 24;
                   }
@@ -279,9 +304,9 @@ class DDM_AI {
               }
 
               if (diff === 'easy') {
-                score += (Math.random() - 0.5) * 40;
+                score += (Math.random() - 0.5) * 65;
               } else if (diff === 'normal') {
-                score += (Math.random() - 0.5) * 8;
+                score += (Math.random() - 0.5) * 18;
               }
 
               candidates.push({ x, y, netIdx, rot, flip, score });
@@ -374,6 +399,26 @@ class DDM_AI {
   computeGoalDistanceMap() {
     const p1 = this.engine.players[1];
     return this.computeDistanceMapTo(p1.lordX, p1.lordY);
+  }
+
+  /**
+   * Decide whether AI should unleash its 1x-per-match Monster Lord Awakening Master Skill!
+   */
+  shouldCastMasterSkill() {
+    const info = this.engine.getMasterSkillInfo(2);
+    if (!info.canCast) return false;
+    const diff = this.engine.aiDifficulty;
+    if (diff === 'easy') return this.engine.players[2].hearts === 1 && Math.random() < 0.5;
+
+    const myUnits = this.engine.units.filter(u => u.owner === 2 && !u.isItem);
+    const enemyUnits = this.engine.units.filter(u => u.owner === 1 && !u.isItem);
+    const threat = this.evaluateLordThreat();
+
+    // Vua Trò Chơi & Cao Thủ: fire immediately when down to 1 heart, OR when >=2 units are on field ready to benefit!
+    if (this.engine.players[2].hearts === 1) return true;
+    if (threat.critical && (myUnits.length >= 1 || enemyUnits.length >= 1)) return true;
+    if (myUnits.length >= 2 || enemyUnits.length >= 2) return true;
+    return false;
   }
 
   /**
@@ -563,9 +608,10 @@ class DDM_AI {
     const distMap = this.computeGoalDistanceMap();
     const curDist = distMap.has(`${unit.x},${unit.y}`) ? distMap.get(`${unit.x},${unit.y}`) : 999;
 
-    // Preserve MOVE crests if needed for an imminent deadly skill
+    // Preserve MOVE crests if needed for an imminent deadly skill (King of Games / Vua Trò Chơi)
     const mData = window.DDM_DATA.MONSTER_DB[unit.monsterId];
-    const keepMoveReserve = (this.engine.aiDifficulty === 'godlike' && p2.crests.MOVE <= 2 && curDist > 6) ? 1 : 0;
+    const diff = this.engine.aiDifficulty;
+    const keepMoveReserve = (diff === 'hard' && p2.crests.MOVE <= 2 && curDist > 6) ? 1 : 0;
 
     let bestDest = null;
     let bestScore = 2;
@@ -582,15 +628,27 @@ class DDM_AI {
       );
 
       let sc = (curDist - dGoal) * 20 - dest.crestCost * 1.4;
-      if (adjLord) sc += 250;
+      if (adjLord) sc += 260;
+
+      // Step onto Millennium Crystal Relic for instant free crests!
+      if (diff !== 'easy' && this.engine.getRelicAt(dest.x, dest.y)) {
+        sc += (diff === 'hard' ? 85 : 48);
+      }
+
       if (adjEnemy && p2.crests.ATK >= 1) {
-        if (this.engine.getUnitAtk(unit) >= adjEnemy.hp) sc += 55;
-        else sc += 25;
+        const enemyM = window.DDM_DATA.MONSTER_DB[adjEnemy.monsterId];
+        const tBonus = diff === 'hard' ? window.DDM_DATA.getTribeAdvantageBonus(mData.tribe, enemyM.tribe) : 0;
+        if ((this.engine.getUnitAtk(unit) + tBonus) >= adjEnemy.hp) sc += 65;
+        else sc += 25 + (tBonus > 0 ? 15 : 0);
       }
 
       // Avoid moving if monster has a stationary ultimate ready next check unless reaching Lord
       if (mData.magic && mData.magic.mustNotMoved && !adjLord && unit.cooldownLeft === 0 && p2.crests.MAGIC >= 3) {
-        sc -= 40;
+        sc -= 45;
+      }
+
+      if (diff === 'easy') {
+        sc += (Math.random() - 0.5) * 28;
       }
 
       if (sc > bestScore) {
