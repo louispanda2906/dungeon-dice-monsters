@@ -1,25 +1,21 @@
-# 🎲 Dungeon Dice Monsters v3.0 (Yu-Gi-Oh! × Naruto Online Arena)
+# 🎲 Dungeon Dice Monsters v3.1 (Đa Vũ Trụ · Cốt Truyện Leo Tháp · Shop Gacha · Đấu Online)
 
-Web Game chiến thuật đổ xúc xắc **Kiếm · Khiên · Phép · Trải Đường Hầm · Dịch Chuyển Không Gian · Thánh Tích Pha Lê · Thức Tỉnh Chúa Tể** chơi miễn phí trên Điện Thoại & Máy Tính, tích hợp sẵn **3 Cấp Độ AI (Tập Sự · Cao Thủ · Vua Trò Chơi)** và **Đấu Trường Online Thời Gian Thực (BO1 / BO3)**.
-
----
-
-## ✨ Điểm Mới Nổi Bật Ở Bản v3.0
-- **🌐 Kết Nối Online Đa Cụm WSS Bền Bỉ (Không lỗi Socket/Tường lửa):** Tự động chuyển tiếp qua cụm máy chủ WSS cổng 443 (`EMQX` → `HiveMQ` → `Mosquitto`) kèm kênh nội bộ trình duyệt, chạy mượt kể cả khi mở file trực tiếp hoặc qua mạng 4G/5G!
-- **🏠 Tách Biệt Tạo Phòng & Vào Phòng + Biệt Danh (Username) + Đấu BO1 / BO3:** Chủ phòng thấy danh sách người tham gia trực tiếp, chọn thể thức Đấu Đơn (BO1) hoặc Chung Kết BO3 (chạm 2 thắng) kèm Bảng Tỷ Số Chung Cuộc sau trận.
-- **💎 Mục 10 Nâng Cấp Chiều Sâu Chiến Thuật:**
-  - **Vòng Tương Khắc Tộc Hệ (+10 ATK):** *Chiến Binh/Nhẫn Giả > Phù Thủy/Huyết Kế > Rồng/Vĩ Thú > Ác Quỷ/Thông Linh > Chiến Binh/Nhẫn Giả*.
-  - **3 Thánh Tích Pha Lê Ngàn Năm Giữa Bản Đồ:** Tranh chấp khu vực trung tâm để thu thập rương Ấn Ký & hồi máu.
-  - **Kỹ Năng Thức Tỉnh Độc Quyền Của 5 Chúa Tể (1 lần/ván khi ≤2 ❤️)** & **Đồng hồ đếm ngược lượt Online (60s)**.
-- **🎨 Trực Quan Hóa Toàn Diện Sân Đấu:** Hiển thị `Lv` ngay trên quái thú, đế màu `P1/P2` rõ nét, hào quang `✨` báo hiệu quái thú đủ điều kiện tung chiêu, Preview 8 mẫu hình mở xúc xắc trực quan, thanh máu tụt mượt từ từ khi giao tranh, cảnh báo xác nhận trước khi bỏ qua triệu hồi, và khóa (`disabled`) nút kỹ năng khi chưa đủ điều kiện.
+Web Game chiến thuật đổ xúc xắc **Kiếm · Khiên · Phép · Trải Đường Hầm · Dịch Chuyển Không Gian · Cốt Truyện Leo Tháp · Quay Gacha** chơi miễn phí trên Điện Thoại & Máy Tính, tự động lưu Save Game vĩnh viễn trên trình duyệt.
 
 ---
 
-## 🚀 Cách lấy Link URL Miễn Phí trên GitHub Pages trong 60 giây
-
-1. Truy cập **https://github.com/new** (đăng nhập tài khoản GitHub miễn phí của bạn).
-2. Đặt **Repository name** là: `dungeon-dice-monsters` → Chọn **Public** → Bấm nút xanh **Create repository**.
-3. Bấm vào dòng chữ **uploading an existing file**.
-4. Giải nén `dungeon-dice-monsters-v3.0.zip`, mở thư mục bên trong, **chọn toàn bộ các tệp và thư mục** (`index.html`, `manifest.json`, `.nojekyll`, `css`, `js`, `.github`) rồi **kéo-thả** vào trình duyệt GitHub → Bấm **Commit changes**.
-5. Vào **Settings > Pages** → Chọn **GitHub Actions** (hoặc nhánh `main` / `/ (root)`). Sau ~30 giây bạn sẽ có ngay link chơi trên mọi điện thoại:
-   👉 **`https://<ten-tai-khoan-cua-ban>.github.io/dungeon-dice-monsters/`**
+## ✨ Điểm Mới Nổi Bật Ở Bản v3.1
+1. **📱 Tối ưu Hiển thị Bản Đồ Mobile & Cuộn Mượt 4 Chiều:** Giao diện siêu gọn nhẹ, thanh công cụ nổi không làm giật hay che bản đồ khi chọn quái thú; có nút chuyển đổi `🗺️ Xem Toàn Map` / `🔎 Phóng To Kéo Bản Đồ`.
+2. **🔍 Xem Chi Tiết Quái Thú Đối Thủ & Màu Level Theo Phe:** Chạm vào bất kỳ quái thú đối phương nào để mở bảng xem đầy đủ Máu, Công, Thủ, 6 Mặt Xúc Xắc và Kỹ Năng. Chữ `Lv` trên đầu quái thú mang màu **Xanh (`P1`)** và **Đỏ (`P2`)** rõ ràng.
+3. **🏰 Cốt Truyện Leo Tháp 10 Ải & Mở Khóa Đa Vũ Trụ + Lưu Save Tự Động:**
+   - Khởi đầu với Túi xúc xắc cơ bản trong Vũ trụ **Yu-Gi-Oh!**.
+   - Lần lượt đánh bại **Joey → Mai → Duke Devlin → Kaiba → Yami Marik (Ải 5)** để mở khóa toàn bộ Cốt truyện Đa Vũ Trụ (**Naruto · Dragon Ball · One Piece · Bleach**) và chinh phục tiếp **Sasuke → Naruto → Luffy → Ichigo → Son Goku (Ải 10)**!
+   - Thắng trận thưởng **🪙 Vàng** để vào **🎰 Shop Gacha** quay mở gói xúc xắc hiếm (tích hợp lưu Save tự động trên thiết bị).
+4. **🌱⚔️👑 Phân Tầng Độ Khó Kèm Luật Chơi Đồng Đều:**
+   - **Tập Sự:** Luật đơn giản dễ làm quen, kỹ năng quái chỉ tốn 1 loại Ấn cơ bản, không hồi chiêu, không hiệu ứng phức tạp.
+   - **Cao Thủ:** Thêm đa Ấn Ký, Hồi chiêu, hiệu ứng Bỏng/Trói Chân và 3 Thánh Tích Pha Lê 💎.
+   - **Vua Trò Chơi:** Toàn bộ luật đầy đủ nhất (tụ khí đứng yên, Vòng Khắc Tộc +10⚔️, Thánh Tích 💎 & Thức Tỉnh Chúa Tể 👑).
+5. **⚖️ Chuẩn Hóa Tỷ Lệ Xúc Xắc Cấp 1–4 & Giới Hạn Tối Đa 10 Ấn Ký:**
+   - Kho Ấn Ký giới hạn tối đa **10 biểu tượng** mỗi loại.
+   - Chuẩn tỷ lệ gốc: `Lv.1` (4 mặt ⭐, 2 mặt Ấn x1), `Lv.2` (3 mặt ⭐, 3 mặt Ấn x1–x2), `Lv.3` (2 mặt ⭐, 4 mặt Ấn x1–x2), `Lv.4` (1 mặt ⭐, 5 mặt Ấn khủng x2–x3), và chỉ những viên thực sự quay ra mặt ⭐ mới được chọn Khai Mở.
+6. **🔐 Nhập Mã Code Admin:** Bấm nút `🔐 Nhập Mã Code` ở màn hình chính và nhập `ADMIN` (hoặc `VUA777` / `UNLOCKALL`) để mở khóa ngay lập tức toàn bộ 5 Vũ Trụ, 11 Chúa Tể, x3 mọi viên Xúc Xắc và +99,999 Vàng!

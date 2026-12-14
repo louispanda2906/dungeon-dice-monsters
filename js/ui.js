@@ -13,26 +13,98 @@
   const ai = new window.DDM_AI(engine);
   const online = window.DDMOnline;
 
+  const SAVE_STORAGE_KEY = 'ddm_v31_player_save';
+
+  function createDefaultProfile() {
+    const ownedDice = {};
+    window.DDM_DATA.STARTER_BASIC_DECK.forEach(mid => {
+      ownedDice[mid] = (ownedDice[mid] || 0) + 1;
+    });
+    return {
+      version: 31,
+      gold: 200,
+      clearedStage: 0,
+      unlockedUniverses: ['yugioh'],
+      unlockedChars: ['yugi'],
+      ownedDice,
+      savedDeck: [...window.DDM_DATA.STARTER_BASIC_DECK],
+      adminUnlocked: false
+    };
+  }
+
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+      if (!raw) return createDefaultProfile();
+      const parsed = JSON.parse(raw);
+      const base = createDefaultProfile();
+      return {
+        ...base,
+        ...parsed,
+        unlockedUniverses: Array.isArray(parsed.unlockedUniverses) && parsed.unlockedUniverses.length
+          ? parsed.unlockedUniverses
+          : ['yugioh'],
+        unlockedChars: Array.isArray(parsed.unlockedChars) && parsed.unlockedChars.length
+          ? parsed.unlockedChars
+          : ['yugi'],
+        ownedDice: parsed.ownedDice && typeof parsed.ownedDice === 'object'
+          ? parsed.ownedDice
+          : base.ownedDice,
+        savedDeck: Array.isArray(parsed.savedDeck) && parsed.savedDeck.length === 12
+          ? parsed.savedDeck
+          : base.savedDeck
+      };
+    } catch (_) {
+      return createDefaultProfile();
+    }
+  }
+
+  let Profile = loadProfile();
+
+  function saveProfile(flashLabel = '') {
+    try {
+      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(Profile));
+    } catch (_) {}
+    const pill = document.getElementById('save-status-pill');
+    if (pill) {
+      pill.textContent = flashLabel || '💾 Đã lưu Save!';
+      setTimeout(() => {
+        if (document.getElementById('save-status-pill')) {
+          document.getElementById('save-status-pill').textContent = '💾 Tự động lưu';
+        }
+      }, 2200);
+    }
+    syncProfileHeaderUI();
+  }
+
+  function syncProfileHeaderUI() {
+    const goldEl = document.getElementById('profile-gold-val');
+    if (goldEl) goldEl.textContent = Profile.gold.toLocaleString();
+    const gachaGold = document.getElementById('gacha-gold-val');
+    if (gachaGold) gachaGold.textContent = Profile.gold.toLocaleString();
+  }
+
   const UIState = {
     p1Universe: 'yugioh',
     p2Universe: 'yugioh',
     deckFilterUni: 'all',
 
     p1Char: 'yugi',
-    p2Char: 'duke',
-    mode: 'ai',          // 'ai' | 'pvp' | 'online'
+    p2Char: 'joey',
+    mode: 'campaign',     // 'campaign' | 'ai' | 'pvp' | 'online'
+    campaignStage: Math.min(window.DDM_DATA.CAMPAIGN_STAGES.length, (Profile.clearedStage || 0) + 1),
     aiDifficulty: 'hard',
     boardType: 'compact',
-    bestOf: 1,           // 1 (BO1) | 3 (BO3)
+    bestOf: 1,            // 1 (BO1) | 3 (BO3)
     series: {
       bestOf: 1,
       gameIndex: 1,
       p1Wins: 0,
       p2Wins: 0,
-      history: []        // [{ game: 1, winnerId: 1, winnerName, turns }]
+      history: []         // [{ game: 1, winnerId: 1, winnerName, turns }]
     },
-    onlineTab: 'host',   // 'host' | 'join'
-    customDeck: [...window.DDM_DATA.CHARACTERS.yugi.defaultDeck],
+    onlineTab: 'host',    // 'host' | 'join'
+    customDeck: [...Profile.savedDeck],
     tempDeck: [],
     tempPoolSelection: [],
 
@@ -75,17 +147,47 @@
   // Helper: who is allowed to control the board on THIS device right now?
   function isLocalHumanTurn() {
     if (UIState.aiBusy || UIState.waitingRemote || engine.phase === 'GAMEOVER') return false;
-    if (engine.mode === 'ai') return engine.currentPlayer === 1;
+    if (engine.mode === 'ai' || engine.mode === 'campaign') return engine.currentPlayer === 1;
     if (engine.mode === 'online') return engine.currentPlayer === online.myPlayerId;
     return true; // local 2P PvP
   }
 
+  function updateRuleTierHint() {
+    const hints = {
+      easy: '🌱 Tập Sự: Luật tối giản dễ làm quen! Kỹ năng quái thú chỉ tốn 1 loại Ấn cơ bản, không hồi chiêu, không hiệu ứng phức tạp.',
+      normal: '⚔️ Cao Thủ: Mở khóa tổ hợp đa Ấn Ký, Hồi chiêu, hiệu ứng Bỏng/Trói Chân và 3 Thánh Tích Pha Lê 💎 giữa sân!',
+      hard: '👑 Vua Trò Chơi: Toàn bộ luật đầy đủ nhất (tụ khí đứng yên, Vòng Khắc Tộc +10⚔️, Thánh Tích 💎 & Thức Tỉnh Chúa Tể 👑)!'
+    };
+    const hintEl = el('rule-tier-hint');
+    if (hintEl) hintEl.textContent = hints[UIState.aiDifficulty] || hints.hard;
+  }
+
+  function syncModePanels() {
+    el('campaign-tower-group').classList.toggle('hidden', UIState.mode !== 'campaign');
+    el('ai-diff-group').classList.toggle('hidden', UIState.mode !== 'ai');
+    el('opponent-picker-wrap').classList.toggle('hidden', UIState.mode === 'online' || UIState.mode === 'campaign');
+    if (UIState.mode === 'online') {
+      el('btn-start-game').textContent = '🌐 MỞ PHÒNG ĐẤU ONLINE!';
+    } else if (UIState.mode === 'campaign') {
+      const st = window.DDM_DATA.CAMPAIGN_STAGES.find(s => s.stage === UIState.campaignStage);
+      el('btn-start-game').textContent = st ? `🏰 KHIÊU CHIẾN ẢI ${st.stage}: ${window.DDM_DATA.CHARACTERS[st.opponentId].name.toUpperCase()}!` : '🏰 KHIÊU CHIẾN CỐT TRUYỆN!';
+    } else {
+      el('btn-start-game').textContent = '⚔️ KHAI MỞ ĐẤU TRƯỜNG!';
+    }
+  }
+
   // ==================== INITIALIZATION ====================
   function initSetupScreen() {
+    syncProfileHeaderUI();
     renderUniverseTabs();
     renderCharacterSelectors();
+    renderCampaignStages();
     populateRulesCrestList();
     setupOnlineHandlers();
+    setupGachaAndAdminHandlers();
+    updateRuleTierHint();
+    syncModePanels();
+    el('p1-deck-label').textContent = `Túi Xúc Xắc: ${UIState.customDeck.length}/12 viên (Đã lưu)`;
 
     // Mode buttons
     document.querySelectorAll('#mode-select .seg-btn').forEach(btn => {
@@ -93,20 +195,17 @@
         window.SFX.click();
         UIState.mode = btn.dataset.mode;
         document.querySelectorAll('#mode-select .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
-        el('ai-diff-group').classList.toggle('hidden', UIState.mode !== 'ai');
-        el('opponent-picker-wrap').classList.toggle('hidden', UIState.mode === 'online');
-        el('btn-start-game').textContent = UIState.mode === 'online'
-          ? '🌐 MỞ PHÒNG ĐẤU ONLINE!'
-          : '⚔️ KHAI MỞ ĐẤU TRƯỜNG!';
+        syncModePanels();
       });
     });
 
-    // AI Difficulty buttons (3 balanced tiers: Tập Sự, Cao Thủ, Vua Trò Chơi)
+    // AI Difficulty & Rule Tier buttons (3 balanced tiers: Tập Sự, Cao Thủ, Vua Trò Chơi)
     document.querySelectorAll('#diff-select .seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         window.SFX.click();
         UIState.aiDifficulty = btn.dataset.diff;
         document.querySelectorAll('#diff-select .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        updateRuleTierHint();
       });
     });
 
@@ -140,14 +239,30 @@
     el('btn-close-deck').addEventListener('click', () => el('deck-modal').classList.add('hidden'));
     el('btn-reset-deck').addEventListener('click', () => {
       window.SFX.click();
-      UIState.tempDeck = [...window.DDM_DATA.CHARACTERS[UIState.p1Char].defaultDeck];
+      const charDef = window.DDM_DATA.CHARACTERS[UIState.p1Char].defaultDeck;
+      // Only include owned dice unless Admin/full collection owns them
+      const availableDefault = [];
+      const tempCounts = {};
+      charDef.forEach(mid => {
+        const owned = Profile.ownedDice[mid] || 0;
+        const used = tempCounts[mid] || 0;
+        if (used < owned) {
+          availableDefault.push(mid);
+          tempCounts[mid] = used + 1;
+        }
+      });
+      UIState.tempDeck = availableDefault.length === 12
+        ? availableDefault
+        : [...window.DDM_DATA.STARTER_BASIC_DECK];
       renderDeckBuilder();
     });
     el('btn-save-deck').addEventListener('click', () => {
       if (UIState.tempDeck.length !== 12) return;
       window.SFX.click();
       UIState.customDeck = [...UIState.tempDeck];
-      el('p1-deck-label').textContent = `Túi Xúc Xắc: 12/12 viên (Đã tùy chỉnh)`;
+      Profile.savedDeck = [...UIState.customDeck];
+      saveProfile('💾 Đã lưu Túi 12 Viên!');
+      el('p1-deck-label').textContent = `Túi Xúc Xắc: 12/12 viên (Đã lưu)`;
       el('deck-modal').classList.add('hidden');
     });
 
@@ -208,6 +323,7 @@
     el('btn-zoom-toggle').addEventListener('click', () => {
       window.SFX.click();
       UIState.zoomedIn = !UIState.zoomedIn;
+      el('btn-zoom-toggle').textContent = UIState.zoomedIn ? '🔎' : '🗺️';
       updateBoardCellSize();
     });
 
@@ -373,9 +489,7 @@
       document.querySelectorAll('#mode-select .seg-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.mode === 'online');
       });
-      el('ai-diff-group').classList.add('hidden');
-      el('opponent-picker-wrap').classList.add('hidden');
-      el('btn-start-game').textContent = '🌐 MỞ PHÒNG ĐẤU ONLINE!';
+      syncModePanels();
       switchOnlineTab('join');
       el('input-join-code').value = roomParam.toUpperCase();
       el('online-modal').classList.remove('hidden');
@@ -398,31 +512,258 @@
     el('confirm-skip-modal').classList.remove('hidden');
   }
 
+  // ==================== CAMPAIGN TOWER, GACHA SHOP, ADMIN CODE & UNIVERSE LOCKS ====================
+  function isUniverseUnlocked(uniId) {
+    return Profile.adminUnlocked || Profile.unlockedUniverses.includes(uniId);
+  }
+
+  function isCharUnlocked(charId) {
+    return Profile.adminUnlocked || Profile.unlockedChars.includes(charId);
+  }
+
+  function renderCampaignStages() {
+    const listEl = el('campaign-stage-list');
+    if (!listEl) return;
+    const maxUnlockedStage = Profile.adminUnlocked
+      ? window.DDM_DATA.CAMPAIGN_STAGES.length
+      : Math.min(window.DDM_DATA.CAMPAIGN_STAGES.length, (Profile.clearedStage || 0) + 1);
+
+    if (UIState.campaignStage > maxUnlockedStage) {
+      UIState.campaignStage = maxUnlockedStage;
+    }
+
+    const diffBadge = { easy: '🌱 Tập Sự', normal: '⚔️ Cao Thủ', hard: '👑 Vua Trò Chơi' };
+
+    listEl.innerHTML = window.DDM_DATA.CAMPAIGN_STAGES.map(st => {
+      const opp = window.DDM_DATA.CHARACTERS[st.opponentId];
+      const locked = st.stage > maxUnlockedStage;
+      const cleared = st.stage <= (Profile.clearedStage || 0);
+      const selected = st.stage === UIState.campaignStage;
+      return `
+        <div class="stage-item ${selected ? 'selected' : ''} ${locked ? 'locked' : ''}" data-stage="${st.stage}">
+          <div class="stage-left">
+            <div class="stage-avatar">${opp.svg}</div>
+            <div class="stage-meta">
+              <strong>${locked ? '🔒 ' : (cleared ? '✅ ' : '🔥 ')}${st.name}</strong>
+              <small>${diffBadge[st.diff]} · ${st.desc}</small>
+            </div>
+          </div>
+          <span class="stage-reward">🪙 +${st.rewardGold}</span>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('.stage-item:not(.locked)').forEach(item => {
+      item.addEventListener('click', () => {
+        window.SFX.click();
+        UIState.campaignStage = Number(item.dataset.stage);
+        renderCampaignStages();
+        syncModePanels();
+      });
+    });
+  }
+
+  function setupGachaAndAdminHandlers() {
+    // Gacha Shop
+    el('btn-open-gacha').addEventListener('click', () => {
+      window.SFX.click();
+      el('gacha-pull-result').classList.add('hidden');
+      renderGachaShop();
+      el('gacha-modal').classList.remove('hidden');
+    });
+    el('btn-close-gacha').addEventListener('click', () => el('gacha-modal').classList.add('hidden'));
+
+    // Admin Code Modal
+    el('btn-open-admin').addEventListener('click', () => {
+      window.SFX.click();
+      el('input-admin-code').value = '';
+      el('admin-code-msg').textContent = 'Nhập mã Admin Code để mở khóa toàn bộ 5 Vũ Trụ, 11 Chúa Tể & Kho Xúc Xắc!';
+      el('admin-modal').classList.remove('hidden');
+    });
+    el('btn-close-admin').addEventListener('click', () => el('admin-modal').classList.add('hidden'));
+
+    el('btn-submit-admin').addEventListener('click', () => {
+      const code = el('input-admin-code').value.trim().toUpperCase();
+      if (!code) return;
+      if (window.DDM_DATA.ADMIN_CODES.includes(code)) {
+        window.SFX.victory();
+        Profile.adminUnlocked = true;
+        Profile.gold += 99999;
+        Profile.clearedStage = window.DDM_DATA.CAMPAIGN_STAGES.length;
+        Profile.unlockedUniverses = Object.keys(window.DDM_DATA.UNIVERSES);
+        Profile.unlockedChars = Object.keys(window.DDM_DATA.CHARACTERS);
+        Object.keys(window.DDM_DATA.MONSTER_DB).forEach(mid => {
+          Profile.ownedDice[mid] = 3;
+        });
+        saveProfile('👑 Đã mở khóa Toàn Bộ Admin!');
+        el('admin-code-msg').innerHTML = '🎉 <strong style="color:#fde047">KÍCH HOẠT THÀNH CÔNG!</strong> Đã mở khóa toàn bộ 5 Vũ Trụ (Yu-Gi-Oh, Naruto, Dragon Ball, One Piece, Bleach), 11 Chúa Tể, x3 mọi Xúc Xắc và +99,999 Vàng!';
+        renderUniverseTabs();
+        renderCharacterSelectors();
+        renderCampaignStages();
+        syncModePanels();
+      } else if (code === 'GOLD500') {
+        window.SFX.diceLock(true);
+        Profile.gold += 500;
+        saveProfile('🪙 +500 Vàng!');
+        el('admin-code-msg').textContent = '✅ Nhận quà +500 Vàng thành công!';
+      } else {
+        window.SFX.trapTrigger();
+        el('admin-code-msg').textContent = '❌ Mã code không chính xác! Vui lòng kiểm tra lại.';
+      }
+    });
+
+    el('btn-reset-save').addEventListener('click', () => {
+      if (!confirm('Bạn có chắc chắn muốn xóa toàn bộ Save Game và chơi lại từ đầu (chỉ giữ Yu-Gi-Oh! cơ bản)?')) return;
+      Profile = createDefaultProfile();
+      UIState.p1Universe = 'yugioh';
+      UIState.p1Char = 'yugi';
+      UIState.customDeck = [...Profile.savedDeck];
+      UIState.campaignStage = 1;
+      saveProfile('🔄 Đã đặt lại Save!');
+      renderUniverseTabs();
+      renderCharacterSelectors();
+      renderCampaignStages();
+      syncModePanels();
+      el('admin-modal').classList.add('hidden');
+    });
+  }
+
+  function renderGachaShop() {
+    syncProfileHeaderUI();
+    const totalTypes = Object.keys(window.DDM_DATA.MONSTER_DB).length;
+    const ownedTypes = Object.keys(Profile.ownedDice).filter(k => (Profile.ownedDice[k] || 0) > 0 && window.DDM_DATA.MONSTER_DB[k]).length;
+    el('gacha-collection-stat').textContent = `Bộ sưu tập đã mở: ${ownedTypes}/${totalTypes} loại xúc xắc`;
+
+    el('gacha-packs-grid').innerHTML = window.DDM_DATA.GACHA_PACKS.map(pack => {
+      const canBuy = Profile.gold >= pack.cost;
+      return `
+        <div class="gacha-pack-card">
+          <div>
+            <h4>${pack.name}</h4>
+            <p style="margin-top:4px">${pack.desc}</p>
+          </div>
+          <button type="button" class="btn ${canBuy ? 'btn-gold' : 'btn-outline'} btn-pull-pack" data-pid="${pack.id}" ${canBuy ? '' : 'disabled'}>
+            🎰 Quay Ngay (🪙 ${pack.cost} Vàng)
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    el('gacha-packs-grid').querySelectorAll('.btn-pull-pack').forEach(btn => {
+      btn.addEventListener('click', () => {
+        executeGachaPull(btn.dataset.pid);
+      });
+    });
+  }
+
+  function rollOneGachaMonster(poolMonsters, minLevel = 1) {
+    // Weighted rarity: Lv.1 (40%), Lv.2 (32%), Lv.3 (20%), Lv.4 (8%)
+    let targetLv = 1;
+    if (minLevel >= 3) {
+      targetLv = Math.random() < 0.72 ? 3 : 4;
+    } else {
+      const r = Math.random() * 100;
+      if (r < 40) targetLv = 1;
+      else if (r < 72) targetLv = 2;
+      else if (r < 92) targetLv = 3;
+      else targetLv = 4;
+    }
+    let bucket = poolMonsters.filter(m => m.level === targetLv);
+    if (bucket.length === 0) bucket = poolMonsters;
+    return bucket[Math.floor(Math.random() * bucket.length)];
+  }
+
+  function executeGachaPull(packId) {
+    const pack = window.DDM_DATA.GACHA_PACKS.find(p => p.id === packId);
+    if (!pack || Profile.gold < pack.cost) return;
+
+    Profile.gold -= pack.cost;
+    window.SFX.dimensionUnfold();
+
+    const allMons = Object.values(window.DDM_DATA.MONSTER_DB);
+    const pool = pack.allUniversesPool
+      ? allMons
+      : allMons.filter(m => isUniverseUnlocked(m.universe));
+
+    const wonList = [];
+    let refundGold = 0;
+
+    for (let i = 0; i < pack.count; i++) {
+      const minLv = (pack.guaranteedMinLv && i === pack.count - 1) ? pack.guaranteedMinLv : 1;
+      const mon = rollOneGachaMonster(pool.length ? pool : allMons, minLv);
+      const curOwned = Profile.ownedDice[mon.id] || 0;
+      let isMaxDup = false;
+      if (curOwned >= 3) {
+        isMaxDup = true;
+        refundGold += 35; // Duplicate conversion!
+      } else {
+        Profile.ownedDice[mon.id] = curOwned + 1;
+      }
+      wonList.push({ mon, countAfter: Profile.ownedDice[mon.id], isMaxDup });
+    }
+
+    if (refundGold > 0) {
+      Profile.gold += refundGold;
+    }
+
+    saveProfile('🎰 Đã lưu xúc xắc mới!');
+    renderGachaShop();
+
+    const resBox = el('gacha-pull-result');
+    resBox.classList.remove('hidden');
+    resBox.innerHTML = `
+      <div style="font-weight:900; color:#fde047">✨ KẾT QUẢ MỞ GÓI XÚC XẮC ✨</div>
+      <div class="gacha-cards-row">
+        ${wonList.map(w => `
+          <div class="gacha-won-card">
+            <div class="gw-art">${w.mon.svg}</div>
+            <strong style="font-size:0.78rem">${w.mon.name}</strong>
+            <small style="color:#fbbf24">⭐ Lv.${w.mon.level} · ${window.DDM_DATA.UNIVERSES[w.mon.universe].name}</small>
+            <span class="badge-tag" style="background:rgba(56,189,248,0.2); color:#bae6fd">
+              ${w.isMaxDup ? 'Đã đủ 3/3 (+35🪙)' : `Sở hữu: ${w.countAfter}/3`}
+            </span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
   // ==================== STORY UNIVERSE TABS & CHARACTER SELECTORS ====================
   function renderUniverseTabs() {
     const unis = Object.values(window.DDM_DATA.UNIVERSES);
 
-    el('p1-universe-tabs').innerHTML = unis.map(u => `
-      <button type="button" class="uni-tab ${UIState.p1Universe === u.id ? 'active' : ''}" data-uni="${u.id}">
-        ${u.name}
-      </button>
-    `).join('');
+    el('p1-universe-tabs').innerHTML = unis.map(u => {
+      const unlocked = isUniverseUnlocked(u.id);
+      return `
+        <button type="button" class="uni-tab ${UIState.p1Universe === u.id ? 'active' : ''} ${unlocked ? '' : 'locked-uni'}" data-uni="${u.id}">
+          ${unlocked ? '' : '🔒 '}${u.name}
+        </button>
+      `;
+    }).join('');
 
-    el('p2-universe-tabs').innerHTML = unis.map(u => `
-      <button type="button" class="uni-tab ${UIState.p2Universe === u.id ? 'active' : ''}" data-uni="${u.id}">
-        ${u.name}
-      </button>
-    `).join('');
+    el('p2-universe-tabs').innerHTML = unis.map(u => {
+      const unlocked = isUniverseUnlocked(u.id);
+      return `
+        <button type="button" class="uni-tab ${UIState.p2Universe === u.id ? 'active' : ''} ${unlocked ? '' : 'locked-uni'}" data-uni="${u.id}">
+          ${unlocked ? '' : '🔒 '}${u.name}
+        </button>
+      `;
+    }).join('');
 
     el('p1-universe-tabs').querySelectorAll('.uni-tab').forEach(btn => {
       btn.addEventListener('click', () => {
+        const uid = btn.dataset.uni;
+        if (!isUniverseUnlocked(uid)) {
+          window.SFX.trapTrigger();
+          alert('🔒 Vũ trụ này đang khóa! Hãy vượt qua Ải 5 Cốt Truyện Yugi (đánh bại Yami Marik) để mở khóa Đa Vũ Trụ, hoặc nhập Mã Code Admin!');
+          return;
+        }
         window.SFX.click();
-        UIState.p1Universe = btn.dataset.uni;
-        const firstChar = Object.values(window.DDM_DATA.CHARACTERS).find(c => c.universe === UIState.p1Universe);
+        UIState.p1Universe = uid;
+        const firstChar = Object.values(window.DDM_DATA.CHARACTERS).find(c => c.universe === uid && isCharUnlocked(c.id));
         if (firstChar) {
           UIState.p1Char = firstChar.id;
-          UIState.customDeck = [...firstChar.defaultDeck];
-          el('p1-deck-label').textContent = `Túi Xúc Xắc: 12/12 viên (${firstChar.name})`;
+          applyCharacterDeckIfOwned(firstChar);
         }
         renderUniverseTabs();
         renderCharacterSelectors();
@@ -431,9 +772,15 @@
 
     el('p2-universe-tabs').querySelectorAll('.uni-tab').forEach(btn => {
       btn.addEventListener('click', () => {
+        const uid = btn.dataset.uni;
+        if (!isUniverseUnlocked(uid)) {
+          window.SFX.trapTrigger();
+          alert('🔒 Hoàn thành Cốt Truyện Yugi (Ải 5) để mở khóa đối thủ thuộc Vũ Trụ này!');
+          return;
+        }
         window.SFX.click();
-        UIState.p2Universe = btn.dataset.uni;
-        const firstChar = Object.values(window.DDM_DATA.CHARACTERS).find(c => c.universe === UIState.p2Universe);
+        UIState.p2Universe = uid;
+        const firstChar = Object.values(window.DDM_DATA.CHARACTERS).find(c => c.universe === uid);
         if (firstChar) {
           UIState.p2Char = firstChar.id;
         }
@@ -443,20 +790,32 @@
     });
   }
 
+  function applyCharacterDeckIfOwned(charObj) {
+    if (Profile.adminUnlocked) {
+      UIState.customDeck = [...charObj.defaultDeck];
+      Profile.savedDeck = [...UIState.customDeck];
+      saveProfile();
+      el('p1-deck-label').textContent = `Túi Xúc Xắc: 12/12 viên (${charObj.name})`;
+    }
+  }
+
   function renderCharacterSelectors() {
     const p1Chars = Object.values(window.DDM_DATA.CHARACTERS).filter(c => c.universe === UIState.p1Universe);
     const p2Chars = Object.values(window.DDM_DATA.CHARACTERS).filter(c => c.universe === UIState.p2Universe);
 
-    el('p1-char-list').style.gridTemplateColumns = `repeat(${Math.max(2, p1Chars.length)}, 1fr)`;
-    el('p2-char-list').style.gridTemplateColumns = `repeat(${Math.max(2, p2Chars.length)}, 1fr)`;
+    el('p1-char-list').style.gridTemplateColumns = `repeat(${Math.min(3, Math.max(2, p1Chars.length))}, 1fr)`;
+    el('p2-char-list').style.gridTemplateColumns = `repeat(${Math.min(3, Math.max(2, p2Chars.length))}, 1fr)`;
 
-    el('p1-char-list').innerHTML = p1Chars.map(c => `
-      <div class="char-option ${UIState.p1Char === c.id ? 'selected' : ''}" data-char="${c.id}">
-        <div class="char-svg-wrap">${c.svg}</div>
-        <strong>${c.name}</strong>
-        <small>${c.title}</small>
-      </div>
-    `).join('');
+    el('p1-char-list').innerHTML = p1Chars.map(c => {
+      const unlocked = isCharUnlocked(c.id);
+      return `
+        <div class="char-option ${UIState.p1Char === c.id ? 'selected' : ''} ${unlocked ? '' : 'locked-char'}" data-char="${c.id}">
+          <div class="char-svg-wrap">${c.svg}</div>
+          <strong>${unlocked ? '' : '🔒 '}${c.name}</strong>
+          <small>${unlocked ? c.title : 'Vượt Cốt Truyện để mở'}</small>
+        </div>
+      `;
+    }).join('');
 
     el('p2-char-list').innerHTML = p2Chars.map(c => `
       <div class="char-option ${UIState.p2Char === c.id ? 'selected' : ''}" data-char="${c.id}">
@@ -467,10 +826,15 @@
 
     el('p1-char-list').querySelectorAll('.char-option').forEach(node => {
       node.addEventListener('click', () => {
+        const cid = node.dataset.char;
+        if (!isCharUnlocked(cid)) {
+          window.SFX.trapTrigger();
+          alert('🔒 Nhân vật này chưa mở khóa! Hãy chiến thắng nhân vật này trong Chế Độ Cốt Truyện Leo Tháp (hoặc nhập Mã Code Admin) để mở khóa!');
+          return;
+        }
         window.SFX.click();
-        UIState.p1Char = node.dataset.char;
-        UIState.customDeck = [...window.DDM_DATA.CHARACTERS[UIState.p1Char].defaultDeck];
-        el('p1-deck-label').textContent = `Túi Xúc Xắc: 12/12 viên (${window.DDM_DATA.CHARACTERS[UIState.p1Char].name})`;
+        UIState.p1Char = cid;
+        applyCharacterDeckIfOwned(window.DDM_DATA.CHARACTERS[cid]);
         renderCharacterSelectors();
       });
     });
@@ -493,10 +857,10 @@
     `).join('');
   }
 
-  // ==================== DECK BUILDER (WITH UNIVERSE FILTER) ====================
+  // ==================== DECK BUILDER (RESPECTS OWNED GACHA DICE COLLECTION!) ====================
   function openDeckBuilder() {
     UIState.tempDeck = [...UIState.customDeck];
-    UIState.deckFilterUni = UIState.p1Universe;
+    UIState.deckFilterUni = 'all';
     renderDeckBuilder();
     el('deck-modal').classList.remove('hidden');
   }
@@ -531,9 +895,8 @@
 
     // Universe Filter Tabs inside Deck Builder
     const filterOpts = [
-      { id: 'all', name: '🌟 Tất Cả Vũ Trụ' },
-      { id: 'yugioh', name: '🎴 Yu-Gi-Oh!' },
-      { id: 'naruto', name: '🍥 Naruto' }
+      { id: 'all', name: '🌟 Đã Sở Hữu' },
+      ...Object.values(window.DDM_DATA.UNIVERSES).map(u => ({ id: u.id, name: u.name }))
     ];
     el('deck-filter-tabs').innerHTML = filterOpts.map(f => `
       <button type="button" class="uni-tab ${UIState.deckFilterUni === f.id ? 'active' : ''}" data-f="${f.id}">${f.name}</button>
@@ -546,24 +909,27 @@
       });
     });
 
-    const monsters = Object.values(window.DDM_DATA.MONSTER_DB).filter(
-      m => UIState.deckFilterUni === 'all' || m.universe === UIState.deckFilterUni
-    );
+    const monsters = Object.values(window.DDM_DATA.MONSTER_DB).filter(m => {
+      const owned = Profile.adminUnlocked ? 3 : (Profile.ownedDice[m.id] || 0);
+      if (UIState.deckFilterUni === 'all') return owned > 0;
+      return m.universe === UIState.deckFilterUni;
+    });
 
     el('catalog-grid').innerHTML = monsters.map(m => {
+      const ownedMax = Profile.adminUnlocked ? 3 : (Profile.ownedDice[m.id] || 0);
       const countInDeck = UIState.tempDeck.filter(id => id === m.id).length;
-      const maxed = countInDeck >= 3 || UIState.tempDeck.length >= 12;
+      const maxed = ownedMax === 0 || countInDeck >= Math.min(3, ownedMax) || UIState.tempDeck.length >= 12;
       const costStr = m.magic ? ` · ${window.DDM_DATA.formatSkillCostsText(m.magic.costs)}` : '';
       return `
         <div class="pool-item ${maxed ? 'used' : ''}" data-mid="${m.id}">
           <div class="pool-item-top">
             <div class="pool-item-art">${m.svg}</div>
             <div class="pool-item-meta">
-              <strong>${m.name}</strong>
-              <small>⭐ Lv.${m.level} (${countInDeck}/3)${costStr}</small>
+              <strong>${ownedMax === 0 ? '🔒 ' : ''}${m.name}</strong>
+              <small>⭐ Lv.${m.level} (${countInDeck}/${ownedMax})${costStr}</small>
             </div>
           </div>
-          <div class="pool-item-stats">❤️${m.hp} ⚔️${m.atk} 🛡️${m.def}${m.flying ? ' 🪽' : ''}</div>
+          <div class="pool-item-stats">❤️${m.hp} ⚔️${m.atk} 🛡️${m.def}${m.flying ? ' 🪽' : ''} ${ownedMax === 0 ? '· Quay Gacha để mở' : ''}</div>
         </div>
       `;
     }).join('');
@@ -571,8 +937,9 @@
     el('catalog-grid').querySelectorAll('.pool-item').forEach(card => {
       card.addEventListener('click', () => {
         const mid = card.dataset.mid;
+        const ownedMax = Profile.adminUnlocked ? 3 : (Profile.ownedDice[mid] || 0);
         const count = UIState.tempDeck.filter(id => id === mid).length;
-        if (count >= 3 || UIState.tempDeck.length >= 12) return;
+        if (ownedMax <= 0 || count >= Math.min(3, ownedMax) || UIState.tempDeck.length >= 12) return;
         window.SFX.click();
         UIState.tempDeck.push(mid);
         renderDeckBuilder();
@@ -978,11 +1345,27 @@
   // ==================== START & LAUNCH ARENA ====================
   function startLocalMatch(freshSeries = true) {
     if (freshSeries) {
-      resetSeriesState(UIState.bestOf);
+      resetSeriesState(UIState.mode === 'campaign' ? 1 : UIState.bestOf);
     }
+
+    if (UIState.mode === 'campaign') {
+      const stageObj = window.DDM_DATA.CAMPAIGN_STAGES.find(s => s.stage === UIState.campaignStage) || window.DDM_DATA.CAMPAIGN_STAGES[0];
+      launchArenaWithConfig({
+        mode: 'campaign',
+        aiDifficulty: stageObj.diff,
+        ruleTier: stageObj.diff,
+        boardType: UIState.boardType,
+        p1Char: UIState.p1Char,
+        p2Char: stageObj.opponentId,
+        p1Deck: UIState.customDeck
+      });
+      return;
+    }
+
     launchArenaWithConfig({
       mode: UIState.mode,
       aiDifficulty: UIState.aiDifficulty,
+      ruleTier: UIState.mode === 'ai' ? UIState.aiDifficulty : 'hard',
       boardType: UIState.boardType,
       p1Char: UIState.p1Char,
       p2Char: UIState.p2Char,
@@ -1028,25 +1411,37 @@
     }
     el('game-screen').classList.remove('active');
     el('setup-screen').classList.add('active');
+    renderUniverseTabs();
+    renderCharacterSelectors();
+    renderCampaignStages();
+    syncModePanels();
   }
 
   function updateBoardCellSize() {
     const viewport = el('board-viewport');
     if (!viewport) return;
 
+    const isMobile = window.innerWidth < 960;
+
     if (UIState.zoomedIn) {
-      document.documentElement.style.setProperty('--cell-size', '42px');
+      // Zoomed Pan Mode: crisp large tiles that can be smoothly dragged in all 4 directions!
+      document.documentElement.style.setProperty('--cell-size', isMobile ? '36px' : '42px');
       return;
     }
 
-    const vw = viewport.clientWidth - 22;
-    const vh = viewport.clientHeight - 22;
-    const gapTotalX = (engine.cols - 1) * 2 + 16;
-    const gapTotalY = (engine.rows - 1) * 2 + 16;
+    // Fit Full Map Mode: allow cells down to 14px so even 13x19 Classic Board fits 100% on small phone screens!
+    const padAllowance = isMobile ? 12 : 22;
+    const vw = viewport.clientWidth - padAllowance;
+    const vh = viewport.clientHeight - padAllowance;
+    const gapPx = isMobile ? 1.5 : 2;
+    const boardPad = isMobile ? 8 : 14;
+    const gapTotalX = (engine.cols - 1) * gapPx + boardPad;
+    const gapTotalY = (engine.rows - 1) * gapPx + boardPad;
 
     const maxCellW = Math.floor((vw - gapTotalX) / engine.cols);
     const maxCellH = Math.floor((vh - gapTotalY) / engine.rows);
-    const optimal = Math.max(21, Math.min(44, Math.min(maxCellW, maxCellH)));
+    const minCell = isMobile ? 14 : 20;
+    const optimal = Math.max(minCell, Math.min(44, Math.min(maxCellW, maxCellH)));
 
     document.documentElement.style.setProperty('--cell-size', `${optimal}px`);
   }
@@ -1661,19 +2056,29 @@
   }
 
   // ==================== BOARD TAP / CLICK HANDLER ====================
+  function openMobileInspectModal(entity) {
+    if (!entity) return;
+    el('inspect-modal-body').innerHTML = buildInspectorMarkup(entity);
+    el('inspect-modal').classList.remove('hidden');
+  }
+
   async function handleCellTap(x, y) {
     if (engine.phase === 'GAMEOVER') return;
 
-    // Allow inspecting units even when not our turn!
+    // Allow inspecting ANY unit (ally or opponent!) or Lord even when not our turn!
     if (!isLocalHumanTurn()) {
       const u = engine.getUnitAt(x, y);
       const g = engine.grid[y][x];
       if (u) {
         UIState.inspectedEntity = { type: 'UNIT', data: u };
         renderInspector();
+        renderMobileInspectStrip();
+        if (window.innerWidth < 960) openMobileInspectModal(UIState.inspectedEntity);
       } else if (g.isLord !== 0) {
         UIState.inspectedEntity = { type: 'LORD', playerId: g.isLord };
         renderInspector();
+        renderMobileInspectStrip();
+        if (window.innerWidth < 960) openMobileInspectModal(UIState.inspectedEntity);
       }
       return;
     }
@@ -1748,7 +2153,7 @@
       }
     }
 
-    // 3. Select / Inspect entity
+    // 3. Select / Inspect entity (Friendly OR Enemy Monster / Lord!)
     UIState.actionSubMode = 'DEFAULT';
     if (clickedUnit) {
       window.SFX.click();
@@ -1757,15 +2162,23 @@
         UIState.selectedUnitId = clickedUnit.id;
       } else {
         UIState.selectedUnitId = null;
+        // Tapping an Opponent Monster on Mobile opens quick strip + detail view!
+        if (window.innerWidth < 960) {
+          openMobileInspectModal(UIState.inspectedEntity);
+        }
       }
       renderAll();
     } else if (cellObj.isLord !== 0) {
       window.SFX.click();
       UIState.selectedUnitId = null;
       UIState.inspectedEntity = { type: 'LORD', playerId: cellObj.isLord };
+      if (window.innerWidth < 960) {
+        openMobileInspectModal(UIState.inspectedEntity);
+      }
       renderAll();
     } else {
       UIState.selectedUnitId = null;
+      UIState.inspectedEntity = null;
       renderAll();
     }
   }
@@ -1898,7 +2311,7 @@
     }
 
     let reaction = 'NONE';
-    if (engine.mode === 'ai' && defender.owner === 2) {
+    if ((engine.mode === 'ai' || engine.mode === 'campaign') && defender.owner === 2) {
       reaction = ai.decideDefenseReaction(attacker.id, defender.id);
     } else {
       reaction = await promptHumanDefenseReaction(attacker, defender);
@@ -1950,7 +2363,7 @@
     }
     renderAll();
 
-    if (engine.mode === 'ai' && engine.currentPlayer === 2 && engine.phase !== 'GAMEOVER') {
+    if ((engine.mode === 'ai' || engine.mode === 'campaign') && engine.currentPlayer === 2 && engine.phase !== 'GAMEOVER') {
       await runAITurnSequence();
     }
   }
@@ -2161,6 +2574,55 @@
     const wonThisGame = winnerId === myPerspectiveId;
     const wonSeries = finalChampionId === myPerspectiveId;
 
+    // Grant Gold & Campaign Progression Rewards!
+    let rewardNotice = '';
+    if (wonThisGame && engine.mode !== 'pvp') {
+      if (engine.mode === 'campaign') {
+        const st = window.DDM_DATA.CAMPAIGN_STAGES.find(s => s.stage === UIState.campaignStage);
+        if (st) {
+          const isFirstClear = st.stage > (Profile.clearedStage || 0);
+          const goldGain = isFirstClear ? st.rewardGold : Math.floor(st.rewardGold * 0.4);
+          Profile.gold += goldGain;
+          const notices = [`+${goldGain} 🪙 Vàng`];
+
+          if (isFirstClear) {
+            Profile.clearedStage = st.stage;
+          }
+          if (st.unlockChar && !Profile.unlockedChars.includes(st.unlockChar)) {
+            Profile.unlockedChars.push(st.unlockChar);
+            notices.push(`Mở khóa Chúa Tể [${window.DDM_DATA.CHARACTERS[st.unlockChar].name}]`);
+          }
+          if (st.unlockMultiverse) {
+            const allUnis = Object.keys(window.DDM_DATA.UNIVERSES);
+            let newlyUnlockedMulti = false;
+            allUnis.forEach(u => {
+              if (!Profile.unlockedUniverses.includes(u)) {
+                Profile.unlockedUniverses.push(u);
+                newlyUnlockedMulti = true;
+              }
+            });
+            if (newlyUnlockedMulti) {
+              notices.push(`🌌 MỞ KHÓA TOÀN BỘ VŨ TRỤ MỚI (Naruto · Dragon Ball · One Piece · Bleach)!`);
+            }
+          }
+          if (UIState.campaignStage < window.DDM_DATA.CAMPAIGN_STAGES.length) {
+            UIState.campaignStage = Math.min(window.DDM_DATA.CAMPAIGN_STAGES.length, Profile.clearedStage + 1);
+          }
+          saveProfile('🏆 Đã lưu tiến độ Cốt Truyện!');
+          rewardNotice = `🎁 Phần thưởng: ${notices.join(' · ')}`;
+        }
+      } else {
+        const diffGold = engine.aiDifficulty === 'hard' ? 120 : (engine.aiDifficulty === 'normal' ? 80 : 50);
+        Profile.gold += diffGold;
+        saveProfile(`🪙 +${diffGold} Vàng!`);
+        rewardNotice = `🎁 Thưởng chiến thắng: +${diffGold} 🪙 Vàng (Dùng quay Gacha ở màn hình chính!)`;
+      }
+    } else if (!wonThisGame && (engine.mode === 'ai' || engine.mode === 'campaign')) {
+      Profile.gold += 20;
+      saveProfile('🪙 +20 Vàng!');
+      rewardNotice = `🎁 Thưởng khích lệ: +20 🪙 Vàng`;
+    }
+
     if (seriesFinished ? wonSeries : wonThisGame) {
       window.SFX.victory();
       el('gameover-icon').textContent = seriesFinished && UIState.series.bestOf === 3 ? '👑' : '🏆';
@@ -2199,7 +2661,12 @@
       <div style="font-size:0.75rem; color:#94a3b8; font-weight:800">📊 BẢNG TỶ SỐ CHUNG CUỘC (${UIState.series.bestOf === 3 ? 'BO3 - Chạm 2' : 'Đấu Đơn BO1'})</div>
       <div class="series-score-big">${p1Name} [${UIState.series.p1Wins}] — [${UIState.series.p2Wins}] ${p2Name}</div>
       <div class="series-history-list">${historyRows}</div>
+      ${rewardNotice ? `<div style="margin-top:4px; padding-top:5px; border-top:1px dashed rgba(251,191,36,0.35); color:#fde047; font-size:0.78rem; font-weight:800">${rewardNotice}</div>` : ''}
     `;
+
+    if (engine.mode === 'campaign' && wonThisGame) {
+      el('btn-rematch').textContent = `🏰 Tiến Lên Ải ${UIState.campaignStage} Tiếp Theo!`;
+    }
 
     el('gameover-avatar').innerHTML = charObj.svg;
     el('gameover-quote').textContent = `“${charObj.quote}”`;
@@ -2211,6 +2678,7 @@
     renderHUDs();
     renderPhaseBanner();
     renderDimensionToolbar();
+    renderMobileInspectStrip();
     renderUnitActionToolbar();
     renderInspector();
     renderBattleLog();
@@ -2223,13 +2691,18 @@
 
   function renderCrestChips(crestsObj) {
     const order = ['MOVE', 'ATK', 'DEF', 'MAGIC', 'TRAP'];
-    return order.map(k => `
-      <div class="crest-chip" title="Ấn ${window.DDM_DATA.CRESTS[k].name}">
-        ${window.DDM_DATA.getCrestSVG(k, 1, 1)}
-        <span class="crest-val">${crestsObj[k]}</span>
-        <span class="crest-lbl">${window.DDM_DATA.CRESTS[k].short}</span>
-      </div>
-    `).join('');
+    const cap = window.DDM_DATA.MAX_CREST_CAP || 10;
+    return order.map(k => {
+      const val = crestsObj[k] || 0;
+      const isMax = val >= cap;
+      return `
+        <div class="crest-chip" title="Ấn ${window.DDM_DATA.CRESTS[k].name} (Tối đa ${cap})">
+          ${window.DDM_DATA.getCrestSVG(k, 1, 1)}
+          <span class="crest-val" ${isMax ? 'style="color:#fde047"' : ''}>${val}${isMax ? '<small style="font-size:0.55em;opacity:0.8">/10</small>' : ''}</span>
+          <span class="crest-lbl">${window.DDM_DATA.CRESTS[k].short}</span>
+        </div>
+      `;
+    }).join('');
   }
 
   function renderHUDs() {
@@ -2261,8 +2734,8 @@
 
     const diffLabels = { easy: 'TẬP SỰ', normal: 'CAO THỦ', hard: 'VUA TRÒ CHƠI' };
     el('desk-p2-avatar').innerHTML = topChar.svg;
-    el('desk-p2-badge').textContent = engine.mode === 'ai'
-      ? `AI (${diffLabels[UIState.aiDifficulty] || 'VUA TRÒ CHƠI'})`
+    el('desk-p2-badge').textContent = (engine.mode === 'ai' || engine.mode === 'campaign')
+      ? `${engine.mode === 'campaign' ? `ẢI ${UIState.campaignStage} · ` : ''}${diffLabels[engine.aiDifficulty] || 'VUA TRÒ CHƠI'}`
       : (engine.mode === 'online' ? 'ĐỐI THỦ ONLINE' : `NGƯỜI CHƠI ${topPlayer.id}`);
     el('desk-p2-name').textContent = topPlayer.name;
     el('desk-p2-hearts').textContent = formatHearts(topPlayer.hearts);
@@ -2274,10 +2747,13 @@
     el('hud-p1-hearts').textContent = formatHearts(bottomPlayer.hearts);
     el('hud-p1-crests').innerHTML = renderCrestChips(bottomPlayer.crests);
 
-    // Character Master Skill Button (DISABLED when conditions not met!)
+    // Character Master Skill Button (Hidden in easy/normal beginner rules, DISABLED when conditions not met!)
     const msBtn = el('btn-lord-master-skill');
     const msInfo = engine.getMasterSkillInfo(bottomPlayer.id);
-    if (msInfo.skill) {
+    if (!msInfo.enabledInRules) {
+      msBtn.classList.add('hidden');
+    } else if (msInfo.skill) {
+      msBtn.classList.remove('hidden');
       if (msInfo.used) {
         msBtn.disabled = true;
         msBtn.textContent = `👑 ${msInfo.skill.name} (Đã dùng)`;
@@ -2433,46 +2909,67 @@
     el('btn-net-confirm').disabled = !canConfirm;
   }
 
+  function renderMobileInspectStrip() {
+    const strip = el('mobile-unit-strip');
+    if (window.innerWidth >= 960 || !UIState.inspectedEntity) {
+      strip.classList.add('hidden');
+      return;
+    }
+
+    if (UIState.inspectedEntity.type === 'LORD') {
+      const p = engine.players[UIState.inspectedEntity.playerId];
+      if (!p) {
+        strip.classList.add('hidden');
+        return;
+      }
+      strip.classList.remove('hidden');
+      strip.innerHTML = `
+        <span>👑 <strong>${p.name}</strong> · ${formatHearts(p.hearts)}</span>
+        <button type="button" class="btn btn-xs btn-outline" id="btn-strip-detail">🔍 Xem Chúa Tể</button>
+      `;
+      el('btn-strip-detail').onclick = () => openMobileInspectModal(UIState.inspectedEntity);
+      return;
+    }
+
+    const u = engine.getUnitById(UIState.inspectedEntity.data.id) || UIState.inspectedEntity.data;
+    if (!u) {
+      strip.classList.add('hidden');
+      return;
+    }
+    const m = window.DDM_DATA.MONSTER_DB[u.monsterId];
+    const sideBadge = u.owner === 1 ? '🔵' : '🔴';
+    strip.classList.remove('hidden');
+    strip.innerHTML = `
+      <span>${sideBadge} <strong>Lv.${m.level} ${m.name}</strong> · ❤️${u.hp}/${u.maxHp} · ⚔️${engine.getUnitAtk(u)} · 🛡️${u.def}</span>
+      <button type="button" class="btn btn-xs btn-outline" id="btn-strip-detail">🔍 Chi Tiết</button>
+    `;
+    el('btn-strip-detail').onclick = () => openMobileInspectModal({ type: 'UNIT', data: u });
+  }
+
   function renderUnitActionToolbar() {
     const bar = el('unit-action-bar');
-    const strip = el('mobile-unit-strip');
 
     if (engine.phase !== 'ACTION' || !UIState.selectedUnitId || !isLocalHumanTurn()) {
       bar.classList.add('hidden');
-      strip.classList.add('hidden');
       return;
     }
 
     const u = engine.getUnitById(UIState.selectedUnitId);
     if (!u || u.owner !== engine.currentPlayer) {
       bar.classList.add('hidden');
-      strip.classList.add('hidden');
       return;
     }
 
     const m = window.DDM_DATA.MONSTER_DB[u.monsterId];
     const mInfo = engine.getMagicInfo(u.id);
     const ownerCrests = engine.players[u.owner].crests;
-
-    if (window.innerWidth < 960) {
-      strip.classList.remove('hidden');
-      strip.innerHTML = `
-        <span><strong>Lv.${m.level} ${m.name}</strong> · ❤️${u.hp}/${u.maxHp} · ⚔️${engine.getUnitAtk(u)} · 🛡️${u.def}</span>
-        <button type="button" class="btn btn-xs btn-outline" id="btn-strip-detail">🔍 Chi Tiết</button>
-      `;
-      el('btn-strip-detail').onclick = () => {
-        el('inspect-modal-body').innerHTML = buildInspectorMarkup({ type: 'UNIT', data: u });
-        el('inspect-modal').classList.remove('hidden');
-      };
-    } else {
-      strip.classList.add('hidden');
-    }
+    const effectiveCosts = engine.getEffectiveSkillCosts(m.magic ? m.magic.costs : null);
 
     const buttons = [];
     if (m.magic) {
-      const costIconsHTML = window.DDM_DATA.formatSkillCostsHTML(m.magic.costs, ownerCrests);
+      const costIconsHTML = window.DDM_DATA.formatSkillCostsHTML(effectiveCosts, ownerCrests);
       const isSkillView = UIState.actionSubMode === 'MAGIC';
-      const cdLabel = u.cooldownLeft > 0 ? ` [⏳${u.cooldownLeft}]` : '';
+      const cdLabel = (engine.ruleTier !== 'easy' && u.cooldownLeft > 0) ? ` [⏳${u.cooldownLeft}]` : '';
 
       // Button 1: Dedicated Range Preview Toggle (always available so player can inspect castable range!)
       buttons.push(`
@@ -2584,8 +3081,10 @@
     if (u.stunned) statusTags.push(`⛓️ Trói Chân`);
     if (u.cooldownLeft > 0) statusTags.push(`⏳ Hồi chiêu: ${u.cooldownLeft} lượt`);
 
-    const costIconsHTML = m.magic ? window.DDM_DATA.formatSkillCostsHTML(m.magic.costs, ownerCrests) : '';
+    const effectiveCosts = m.magic ? engine.getEffectiveSkillCosts(m.magic.costs) : null;
+    const costIconsHTML = m.magic ? window.DDM_DATA.formatSkillCostsHTML(effectiveCosts, ownerCrests) : '';
     const trapIconsHTML = m.trap ? window.DDM_DATA.formatSkillCostsHTML({ TRAP: m.trap.cost }, ownerCrests) : '';
+    const probInfo = window.DDM_DATA.DICE_LV_PROBABILITY[m.level];
 
     return `
       <div class="inspect-wrap">
@@ -2606,6 +3105,7 @@
         ${m.passiveDesc ? `<div style="font-size:0.75rem; color:#bae6fd">🔹 ${m.passiveDesc}</div>` : ''}
         ${m.magic ? `<div class="skill-box"><div style="margin-bottom:4px"><strong>✨ ${m.magic.name}:</strong> <span class="cost-crest-group">${costIconsHTML}</span></div>${m.magic.desc}</div>` : ''}
         ${m.trap ? `<div class="skill-box trap-box"><div style="margin-bottom:4px"><strong>⚡ ${m.trap.name}:</strong> <span class="cost-crest-group">${trapIconsHTML}</span></div>${m.trap.desc}</div>` : ''}
+        <div style="font-size:0.68rem; color:#94a3b8">${probInfo ? `🎲 ${probInfo.label}` : ''}</div>
         <div class="faces-preview">${facesHtml}</div>
       </div>
     `;

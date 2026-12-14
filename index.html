@@ -16,9 +16,15 @@
     <div class="setup-bg-decor"></div>
     <div class="setup-container">
       <header class="hero-header">
-        <div class="millennium-badge">🎲 ĐẤU TRƯỜNG XÚC XẮC ĐA VŨ TRỤ 🎲</div>
+        <div class="millennium-badge">🎲 ĐẤU TRƯỜNG XÚC XẮC ĐA VŨ TRỤ v3.1 🎲</div>
         <h1 class="game-title">DUNGEON DICE<span>MONSTERS</span></h1>
-        <p class="game-subtitle">Đổ Xúc Xắc Kiếm · Khiên · Phép · Dịch Chuyển Không Gian · Đấu AI &amp; Online</p>
+        <p class="game-subtitle">Cốt Truyện Leo Tháp · Shop Quay Gacha · Tự Động Lưu Save · Đấu AI &amp; Online</p>
+        <div class="profile-status-bar">
+          <div class="gold-pill" title="Vàng thưởng khi thắng trận để quay Gacha mở xúc xắc mới">🪙 Vàng: <strong id="profile-gold-val">200</strong></div>
+          <div class="save-pill" id="save-status-pill">💾 Tự động lưu</div>
+          <button id="btn-open-gacha" class="btn btn-gold btn-xs" type="button">🎰 Shop Gacha Xúc Xắc</button>
+          <button id="btn-open-admin" class="btn btn-outline btn-xs" type="button">🔐 Nhập Mã Code</button>
+        </div>
       </header>
 
       <div class="setup-grid">
@@ -39,19 +45,27 @@
           <div class="option-group">
             <label class="group-label">Chế độ đấu:</label>
             <div class="segmented-control" id="mode-select">
-              <button type="button" class="seg-btn active" data-mode="ai">🤖 Đấu AI</button>
-              <button type="button" class="seg-btn" data-mode="pvp">⚔️ 2 Người (1 Máy)</button>
-              <button type="button" class="seg-btn" data-mode="online">🌐 Đấu Online</button>
+              <button type="button" class="seg-btn active" data-mode="campaign">🏰 Cốt Truyện</button>
+              <button type="button" class="seg-btn" data-mode="ai">🤖 Đấu Tự Do</button>
+              <button type="button" class="seg-btn" data-mode="pvp">⚔️ 2 Người</button>
+              <button type="button" class="seg-btn" data-mode="online">🌐 Online</button>
             </div>
           </div>
 
-          <div class="option-group" id="ai-diff-group">
-            <label class="group-label">Độ khó AI (Phân cấp đồng đều · Vua Trò Chơi là đỉnh cao toàn diện nhất):</label>
+          <!-- Campaign Story Tower Selector -->
+          <div class="option-group" id="campaign-tower-group">
+            <label class="group-label">Tháp Cốt Truyện (Hoàn thành 5 ải Yugi để mở khóa Đa Vũ Trụ!):</label>
+            <div id="campaign-stage-list" class="campaign-stage-list"></div>
+          </div>
+
+          <div class="option-group hidden" id="ai-diff-group">
+            <label class="group-label">Chế độ &amp; Độ phức tạp Luật chơi:</label>
             <div class="segmented-control" id="diff-select">
               <button type="button" class="seg-btn" data-diff="easy">🌱 Tập Sự</button>
               <button type="button" class="seg-btn" data-diff="normal">⚔️ Cao Thủ</button>
               <button type="button" class="seg-btn active" data-diff="hard">👑 Vua Trò Chơi</button>
             </div>
+            <div class="rule-tier-hint" id="rule-tier-hint">👑 Luật đầy đủ: Tổ hợp đa Ấn Ký, Hồi chiêu, Đứng yên tụ khí, Khắc Tộc +10⚔️, Thánh Tích 💎 &amp; Thức Tỉnh Chúa Tể!</div>
           </div>
 
           <div class="option-group">
@@ -70,7 +84,7 @@
             </div>
           </div>
 
-          <div id="opponent-picker-wrap" class="option-group">
+          <div id="opponent-picker-wrap" class="option-group hidden">
             <label class="group-label">Chọn Cốt Truyện &amp; Đối Thủ:</label>
             <div class="universe-tabs compact-tabs" id="p2-universe-tabs"></div>
             <div id="p2-char-list" class="char-selector compact"></div>
@@ -107,7 +121,7 @@
       <div class="arena-top-controls">
         <button id="btn-bgm-toggle" class="icon-btn" type="button" title="Bật/Tắt Nhạc Nền">🎵</button>
         <button id="btn-sound-toggle" class="icon-btn" type="button" title="Bật/Tắt Hiệu Ứng Âm Thanh">🔊</button>
-        <button id="btn-zoom-toggle" class="icon-btn" type="button" title="Thu phóng bàn cờ">🔍</button>
+        <button id="btn-zoom-toggle" class="icon-btn" type="button" title="Chuyển đổi Toàn Bản Đồ / Phóng To để kéo xem">🗺️</button>
         <button id="btn-open-rules" class="icon-btn" type="button" title="Luật chơi">📖</button>
         <button id="btn-exit-home" class="icon-btn" type="button" title="Về màn hình chính">🏠</button>
       </div>
@@ -401,6 +415,42 @@
     </div>
   </div>
 
+  <!-- ======================== GACHA / DICE SHOP MODAL ======================== -->
+  <div id="gacha-modal" class="modal-backdrop hidden">
+    <div class="modal-box wide-modal">
+      <div class="modal-header">
+        <h3>🎰 Cửa Hàng Quay Gacha Xúc Xắc Đa Vũ Trụ</h3>
+        <button id="btn-close-gacha" class="icon-btn" type="button">✖</button>
+      </div>
+      <div class="gacha-top-wallet">
+        <span>Ví của bạn: <strong style="color:#fde047">🪙 <span id="gacha-gold-val">200</span> Vàng</strong></span>
+        <small id="gacha-collection-stat">Bộ sưu tập: 8/55 loại xúc xắc</small>
+      </div>
+      <div id="gacha-packs-grid" class="gacha-packs-grid"></div>
+      <div id="gacha-pull-result" class="gacha-pull-result hidden"></div>
+    </div>
+  </div>
+
+  <!-- ======================== ADMIN / PROMO CODE MODAL ======================== -->
+  <div id="admin-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🔐 Nhập Mã Code Mở Khóa / Quà Tặng</h3>
+        <button id="btn-close-admin" class="icon-btn" type="button">✖</button>
+      </div>
+      <p class="modal-hint">Nhập mã quyền quản trị (Admin Code) để mở khóa toàn bộ 5 Vũ Trụ, 11 Chúa Tể, sở hữu đủ x3 mọi viên Xúc Xắc Huyền Thoại và +99,999 Vàng!</p>
+      <div class="join-room-row">
+        <input id="input-admin-code" class="room-input" type="text" maxlength="20" placeholder="Nhập mã Code..." />
+        <button id="btn-submit-admin" class="btn btn-gold" type="button">Kích Hoạt</button>
+      </div>
+      <div id="admin-code-msg" class="online-status-msg">Lưu ý: Mọi dữ liệu mở khóa sẽ được tự động lưu vĩnh viễn trên thiết bị.</div>
+      <div class="modal-footer" style="justify-content:space-between; border-top:1px solid rgba(148,163,184,0.2); padding-top:10px">
+        <button id="btn-reset-save" class="btn btn-danger btn-xs" type="button">🗑️ Xóa Save Chơi Lại Từ Đầu</button>
+        <span style="font-size:0.72rem; color:#94a3b8">Phiên bản v3.1</span>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================== UNIT DETAIL MODAL (Mobile Tap Inspect) ======================== -->
   <div id="inspect-modal" class="modal-backdrop hidden">
     <div class="modal-box">
@@ -426,9 +476,24 @@
         </div>
 
         <div class="rule-block">
-          <h4>🎲 2. Đổ 3 Xúc Xắc &amp; Xác Suất Triệu Hồi Cân Bằng</h4>
-          <p>Mỗi lượt bạn chọn <strong>3 viên xúc xắc</strong> để gieo. Muốn triệu hồi quái thú, phải quay ra <strong>từ 2 mặt Ngôi Sao ⭐ CÙNG CẤP ĐỘ trở lên</strong> (Lv.1 có 4 mặt ⭐ dễ mở đường; Lv.2 có 3 mặt ⭐; Lv.3 có 2 mặt ⭐; Lv.4 chỉ có 1 mặt ⭐ nhưng nhiều ấn nhân đôi/nhân ba):</p>
+          <h4>🎲 2. Tỷ Lệ Xúc Xắc Chuẩn Cấp Độ &amp; Giới Hạn Tối Đa 10 Ấn Ký</h4>
+          <p>Mỗi kho Ấn Ký chỉ lưu trữ tối đa <strong>10 biểu tượng</strong> mỗi loại (tránh tích trữ vô hạn). Mỗi cấp độ xúc xắc có tỷ lệ mặt xuất hiện riêng biệt đúng chuẩn gốc:</p>
+          <ul>
+            <li><strong>Xúc xắc Cấp 1 (Lv.1):</strong> 4 mặt ⭐ Triệu hồi (66.7%) · 2 mặt Ấn đơn (x1). Dễ mở đường đầu trận!</li>
+            <li><strong>Xúc xắc Cấp 2 (Lv.2):</strong> 3 mặt ⭐ Triệu hồi (50.0%) · 3 mặt Ấn (có mặt nhân x2).</li>
+            <li><strong>Xúc xắc Cấp 3 (Lv.3):</strong> 2 mặt ⭐ Triệu hồi (33.3%) · 4 mặt Ấn dồi dào (nhiều x2).</li>
+            <li><strong>Xúc xắc Cấp 4 (Lv.4 Boss):</strong> Chỉ 1 mặt ⭐ Triệu hồi (16.7%) nhưng tới 5 mặt Ấn cực mạnh (x2, x3)!</li>
+          </ul>
           <ul class="crest-guide-list" id="rules-crest-list"></ul>
+        </div>
+
+        <div class="rule-block">
+          <h4>🌱⚔️👑 3. Phân Tầng Luật Chơi Theo 3 Cấp Độ</h4>
+          <ul>
+            <li><strong>🌱 Tập Sự:</strong> Luật tối giản dễ làm quen! Kỹ năng quái thú chỉ tốn 1 loại Ấn cơ bản, không hồi chiêu, không đòi đứng yên, không hiệu ứng Bỏng/Trói phức tạp.</li>
+            <li><strong>⚔️ Cao Thủ:</strong> Bổ sung yêu cầu đa Ấn Ký, Hồi chiêu, hiệu ứng Bỏng/Trói và tranh chấp 3 Thánh Tích Pha Lê 💎 giữa bản đồ!</li>
+            <li><strong>👑 Vua Trò Chơi:</strong> Toàn bộ luật đầy đủ nhất (tụ khí đứng yên, Vòng Khắc Tộc +10 ATK, Thánh Tích 💎 và Thức Tỉnh Chúa Tể 👑)!</li>
+          </ul>
         </div>
 
         <div class="rule-block">

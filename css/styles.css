@@ -874,9 +874,12 @@ button:disabled {
   width: 100%;
   min-height: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  /* IMPORTANT: Do NOT use align-items:center / justify-content:center here!
+     Using margin:auto on child .dungeon-board centers when smaller than viewport
+     AND preserves full top/left scrollability when zoomed/larger on Mobile! */
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   position: relative;
   border-radius: 14px;
   background:
@@ -887,14 +890,17 @@ button:disabled {
 }
 
 .dungeon-board {
+  margin: auto;
+  flex-shrink: 0;
   display: grid;
   gap: 2px;
-  padding: 8px;
+  padding: 6px;
   background: rgba(6, 10, 22, 0.9);
   border: 2px solid rgba(251, 191, 36, 0.35);
   border-radius: 10px;
   position: relative;
   box-shadow: 0 0 30px rgba(0, 0, 0, 0.75);
+  touch-action: pan-x pan-y;
 }
 
 .cell {
@@ -1961,21 +1967,31 @@ button:disabled {
   border: 1px solid #fda4af;
 }
 
-/* 2. On-board Monster Level Badge */
+/* 2. On-board Monster Level Badge — Color-coded by Player Faction! */
 .unit-lv-badge {
   position: absolute;
   top: -3px;
   left: -3px;
   z-index: 4;
-  background: linear-gradient(135deg, #1e1b4b, #0f172a);
-  color: #fde047;
-  border: 1px solid rgba(251, 191, 36, 0.85);
+  background: rgba(7, 10, 22, 0.94);
   border-radius: 4px;
   padding: 0 3px;
   font-size: 0.52rem;
   font-weight: 900;
   line-height: 1.25;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+.p1-unit .unit-lv-badge {
+  color: #38bdf8;
+  border: 1px solid #38bdf8;
+  text-shadow: 0 0 4px rgba(56, 189, 248, 0.6);
+}
+
+.p2-unit .unit-lv-badge {
+  color: #fb7185;
+  border: 1px solid #f43f5e;
+  text-shadow: 0 0 4px rgba(244, 63, 94, 0.6);
 }
 
 /* Push status icons slightly so they don't overlap Lv badge */
@@ -2372,7 +2388,225 @@ button:disabled {
 }
 
 /* ==========================================================================
-   MOBILE & TABLET RESPONSIVE ADAPTATION (< 960px)
+   V3.1 CAMPAIGN TOWER, GACHA SHOP, PROFILE BAR & LOCKED STATES
+   ========================================================================== */
+.profile-status-bar {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gold-pill {
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: rgba(66, 32, 6, 0.85);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  color: #fef08a;
+  font-size: 0.8rem;
+}
+
+.save-pill {
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.uni-tab.locked-uni {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.char-option.locked-char {
+  opacity: 0.48;
+  filter: grayscale(0.75);
+}
+
+.universe-tabs {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.uni-tab {
+  flex: 1 1 auto;
+  min-width: 92px;
+}
+
+.rule-tier-hint {
+  font-size: 0.72rem;
+  color: #bae6fd;
+  background: rgba(7, 9, 19, 0.65);
+  border-left: 3px solid var(--gold);
+  padding: 5px 8px;
+  border-radius: 6px;
+  line-height: 1.35;
+}
+
+.campaign-stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 235px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.stage-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(11, 17, 32, 0.88);
+  border: 1.5px solid rgba(148, 163, 184, 0.25);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.stage-item:hover:not(.locked) {
+  border-color: rgba(251, 191, 36, 0.6);
+}
+
+.stage-item.selected {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(88, 28, 135, 0.32));
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.25);
+}
+
+.stage-item.locked {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.7);
+}
+
+.stage-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stage-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #070913;
+  border: 1.5px solid var(--gold);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.stage-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stage-meta strong {
+  font-size: 0.8rem;
+  color: #f8fafc;
+}
+
+.stage-meta small {
+  font-size: 0.68rem;
+  color: #94a3b8;
+}
+
+.stage-reward {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fde047;
+  white-space: nowrap;
+}
+
+/* Gacha Shop */
+.gacha-top-wallet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(7, 9, 19, 0.8);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+.gacha-packs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.gacha-pack-card {
+  background: linear-gradient(180deg, rgba(30, 27, 75, 0.85), rgba(15, 23, 42, 0.95));
+  border: 1.5px solid rgba(192, 132, 252, 0.5);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gacha-pack-card h4 {
+  color: var(--gold-bright);
+  font-size: 0.95rem;
+}
+
+.gacha-pack-card p {
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.gacha-pull-result {
+  background: rgba(7, 9, 19, 0.92);
+  border: 1.5px solid var(--gold);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  animation: cutinPop 0.25s ease-out;
+}
+
+.gacha-cards-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.gacha-won-card {
+  width: 140px;
+  background: linear-gradient(180deg, rgba(88, 28, 135, 0.55), rgba(15, 23, 42, 0.95));
+  border: 1.5px solid var(--gold-bright);
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+
+.gacha-won-card .gw-art {
+  width: 52px;
+  height: 52px;
+}
+
+/* ==========================================================================
+   ULTRA-MINIMALIST MOBILE ADAPTATION (< 960px) — MAXIMIZE FULL MAP VIEWPORT!
    ========================================================================== */
 @media (max-width: 959px) {
   .setup-grid {
@@ -2381,6 +2615,43 @@ button:disabled {
 
   .arena-topbar {
     display: flex;
+    padding: 3px 6px;
+    gap: 4px;
+  }
+
+  .lord-avatar-sm {
+    width: 28px;
+    height: 28px;
+  }
+
+  .lord-name-row {
+    font-size: 0.74rem;
+    gap: 4px;
+  }
+
+  .hearts-row {
+    font-size: 0.72rem;
+  }
+
+  .mini-crests {
+    gap: 3px;
+    font-size: 0.65rem;
+  }
+
+  .mini-crest-item {
+    padding: 0 3px;
+  }
+
+  .mini-crest-item svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .icon-btn {
+    width: 29px;
+    height: 29px;
+    font-size: 0.88rem;
+    border-radius: 7px;
   }
 
   .left-panel {
@@ -2390,18 +2661,59 @@ button:disabled {
   .arena-main {
     display: flex;
     flex-direction: column;
-    padding: 4px 6px 6px;
-    gap: 5px;
+    padding: 2px 4px 4px;
+    gap: 3px;
   }
 
   .board-stage {
     flex: 1;
     min-height: 0;
+    gap: 3px;
   }
 
   .phase-banner {
-    padding: 4px 8px;
-    font-size: 0.76rem;
+    padding: 2px 7px;
+    font-size: 0.68rem;
+    border-radius: 7px;
+    gap: 5px;
+  }
+
+  .turn-pill, .series-pill, .timer-pill {
+    font-size: 0.62rem;
+    padding: 1px 6px;
+  }
+
+  .mobile-unit-strip {
+    padding: 2px 7px;
+    font-size: 0.68rem;
+    border-radius: 6px;
+  }
+
+  /* Float context toolbars compactly at the bottom of board-stage so selecting a unit NEVER shrinks or jumps the map! */
+  .context-toolbar {
+    position: absolute;
+    bottom: 3px;
+    left: 3px;
+    right: 3px;
+    width: auto;
+    padding: 4px 6px;
+    gap: 4px;
+    border-radius: 9px;
+    background: rgba(10, 15, 30, 0.94);
+    backdrop-filter: blur(4px);
+  }
+
+  .toolbar-info span {
+    font-size: 0.73rem;
+  }
+
+  .toolbar-info small {
+    display: none;
+  }
+
+  .context-toolbar .btn-sm {
+    padding: 4px 7px;
+    font-size: 0.7rem;
   }
 
   .right-panel {
@@ -2409,30 +2721,45 @@ button:disabled {
   }
 
   .player-card {
-    padding: 8px 10px;
-    gap: 6px;
-    border-radius: 12px;
+    padding: 5px 7px;
+    gap: 4px;
+    border-radius: 10px;
   }
 
   .lord-avatar-md {
-    width: 36px;
-    height: 36px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .crest-pool-grid {
+    gap: 3px;
   }
 
   .crest-chip {
     flex-direction: row;
     justify-content: center;
-    padding: 3px 4px;
-    gap: 4px;
+    padding: 2px 3px;
+    gap: 3px;
+    border-radius: 6px;
   }
 
   .crest-chip svg {
-    width: 16px;
-    height: 16px;
+    width: 13px;
+    height: 13px;
+  }
+
+  .crest-chip .crest-val {
+    font-size: 0.76rem;
   }
 
   .crest-chip .crest-lbl {
     display: none;
+  }
+
+  .btn-master-skill {
+    padding: 3px 6px;
+    font-size: 0.68rem;
+    border-radius: 6px;
   }
 
   .dice-hand-section {
@@ -2441,32 +2768,40 @@ button:disabled {
 
   .primary-actions {
     flex-direction: row;
-    gap: 6px;
+    gap: 4px;
   }
 
   .mobile-only-btn {
     display: inline-flex;
-    padding: 10px 8px;
-    font-size: 0.78rem;
+    padding: 7px 6px;
+    font-size: 0.72rem;
   }
 
   .btn-action-main {
     flex: 2;
-    padding: 10px 8px;
-    font-size: 0.88rem;
+    padding: 7px 6px;
+    font-size: 0.8rem;
   }
 
   .btn-action-sub {
     flex: 1;
-    padding: 10px 6px;
-    font-size: 0.8rem;
+    padding: 7px 5px;
+    font-size: 0.72rem;
   }
 
-  .context-toolbar {
-    padding: 6px 8px;
+  .dungeon-board {
+    padding: 4px;
+    gap: 1.5px;
   }
 
-  .toolbar-info small {
+  .unit-lv-badge {
+    font-size: 0.44rem;
+    padding: 0 2px;
+    top: -2px;
+    left: -2px;
+  }
+
+  .unit-faction-pip {
     display: none;
   }
 
@@ -2475,16 +2810,16 @@ button:disabled {
   }
 
   .dice-3d-stage {
-    gap: 16px;
-    padding: 18px 4px;
+    gap: 14px;
+    padding: 14px 4px;
   }
 
   .cutin-fighter .cf-art {
-    width: 72px;
-    height: 72px;
+    width: 68px;
+    height: 68px;
   }
 
   .cutin-stage {
-    min-height: 115px;
+    min-height: 110px;
   }
 }

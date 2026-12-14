@@ -8,8 +8,10 @@ class DDMEngine {
   constructor() {
     this.cols = 11;
     this.rows = 15;
-    this.mode = 'ai'; // 'ai' | 'pvp' | 'online'
+    this.mode = 'ai'; // 'ai' | 'campaign' | 'pvp' | 'online'
     this.aiDifficulty = 'hard'; // 'easy' (Tập Sự) | 'normal' (Cao Thủ) | 'hard' (Vua Trò Chơi)
+    this.ruleTier = 'hard';     // 'easy' | 'normal' | 'hard'
+    this.maxCrest = window.DDM_DATA ? (window.DDM_DATA.MAX_CREST_CAP || 10) : 10;
     this.turnNumber = 1;
     this.currentPlayer = 1;
     this.phase = 'ROLL'; // 'ROLL' | 'SUMMON' | 'ACTION' | 'GAMEOVER'
@@ -25,9 +27,38 @@ class DDMEngine {
     this.logs = [];
   }
 
+  addCrest(playerObj, crestType, amount) {
+    const cap = window.DDM_DATA.MAX_CREST_CAP || 10;
+    playerObj.crests[crestType] = Math.min(cap, (playerObj.crests[crestType] || 0) + amount);
+  }
+
+  /**
+   * Rule Complexity Scaling across 3 Modes:
+   * - 'easy' (Tập Sự): Simple beginner rules!
+   *     + Skill costs simplified to single primary crest (max 2), 0 cooldown, no stationary lock!
+   *     + No Burn / Stun debuffs, no Tribe Affinity math, no Relics/Master skill clutter.
+   * - 'normal' (Cao Thủ): Intermediate tactical rules!
+   *     + Multi-crest skill costs + Cooldowns + Burn/Stun statuses + 3 Millennium Relics!
+   *     + No stationary lock, Master skill & Tribe affinity reserved for King of Games.
+   * - 'hard' (Vua Trò Chơi): Complete Master Ruleset!
+   *     + Full multi-crest costs, Cooldowns, Stationary channel requirement, Tribe Affinity (+10 ATK),
+   *       3 Millennium Relics, and Lord Awakening Master Skills!
+   */
+  getEffectiveSkillCosts(rawCosts) {
+    if (!rawCosts) return {};
+    if (this.ruleTier === 'easy') {
+      const entries = Object.entries(rawCosts);
+      if (entries.length === 0) return {};
+      const [primaryKey, primaryVal] = entries[0];
+      return { [primaryKey]: Math.min(2, primaryVal) };
+    }
+    return { ...rawCosts };
+  }
+
   initGame({
     mode = 'ai',
     aiDifficulty = 'hard',
+    ruleTier = null,
     boardType = 'compact',
     p1Char = 'yugi',
     p2Char = 'duke',
@@ -39,6 +70,9 @@ class DDMEngine {
   }) {
     this.mode = mode;
     this.aiDifficulty = aiDifficulty === 'godlike' ? 'hard' : aiDifficulty;
+    this.ruleTier = ruleTier || ((mode === 'ai' || mode === 'campaign') ? this.aiDifficulty : 'hard');
+    this.maxCrest = window.DDM_DATA.MAX_CREST_CAP || 10;
+
     if (boardType === 'classic') {
       this.cols = 13;
       this.rows = 19;
@@ -73,15 +107,17 @@ class DDMEngine {
     this.grid[0][midX] = { tileOwner: 2, isLord: 2 };
     this.grid[this.rows - 1][midX] = { tileOwner: 1, isLord: 1 };
 
-    // Spawn 3 Symmetrical Millennium Crystal Relics across the center contested zone!
-    const offset = relicSeed ? (relicSeed % 2) : 0;
-    const leftX = Math.max(1, 2 + offset);
-    const rightX = Math.min(this.cols - 2, this.cols - 1 - leftX);
-    this.relics = [
-      { id: 'relic_mid', x: midX, y: midY, type: 'OMNI_CREST', name: 'Pha Lê Ngàn Năm Trung Tâm', desc: 'Nhặt được nhận +1⚔️ Kiếm, +1✨ Phép & +1👟 Bước Chân!' },
-      { id: 'relic_west', x: leftX, y: midY, type: 'HEAL_SHIELD', name: 'Thánh Tích Hộ Mệnh Tây', desc: 'Nhặt được nhận +2🛡️ Khiên, +1✨ Phép & hồi +10 HP cho người nhặt!' },
-      { id: 'relic_east', x: rightX, y: midY, type: 'WAR_CHEST', name: 'Rương Chiến Thần Đông', desc: 'Nhặt được nhận +2⚔️ Kiếm & +1⚡ Bẫy!' }
-    ];
+    // Spawn 3 Symmetrical Millennium Crystal Relics in 'normal' (Cao Thủ) & 'hard' (Vua Trò Chơi) modes!
+    if (this.ruleTier !== 'easy') {
+      const offset = relicSeed ? (relicSeed % 2) : 0;
+      const leftX = Math.max(1, 2 + offset);
+      const rightX = Math.min(this.cols - 2, this.cols - 1 - leftX);
+      this.relics = [
+        { id: 'relic_mid', x: midX, y: midY, type: 'OMNI_CREST', name: 'Pha Lê Ngàn Năm Trung Tâm', desc: 'Nhặt được nhận +1⚔️ Kiếm, +1✨ Phép & +1👟 Bước Chân!' },
+        { id: 'relic_west', x: leftX, y: midY, type: 'HEAL_SHIELD', name: 'Thánh Tích Hộ Mệnh Tây', desc: 'Nhặt được nhận +2🛡️ Khiên, +1✨ Phép & hồi +10 HP cho người nhặt!' },
+        { id: 'relic_east', x: rightX, y: midY, type: 'WAR_CHEST', name: 'Rương Chiến Thần Đông', desc: 'Nhặt được nhận +2⚔️ Kiếm & +1⚡ Bẫy!' }
+      ];
+    }
 
     const c1 = window.DDM_DATA.CHARACTERS[p1Char] || window.DDM_DATA.CHARACTERS.yugi;
     const c2 = window.DDM_DATA.CHARACTERS[p2Char] || window.DDM_DATA.CHARACTERS.duke;
@@ -92,13 +128,20 @@ class DDMEngine {
     this.players[1] = this.createPlayerState(1, c1, deck1Ids, midX, this.rows - 1, p1Name);
     this.players[2] = this.createPlayerState(2, c2, deck2Ids, midX, 0, p2Name);
 
+    // Beginner friendly bonus in Tập Sự mode: P1 starts with +1 MOVE & +1 MAGIC to learn fast!
+    if (this.ruleTier === 'easy') {
+      this.players[1].crests.MOVE = 1;
+      this.players[1].crests.MAGIC = 1;
+    }
+
     // Going-second balance: P2 starts with 1 DEF crest
     this.players[2].crests.DEF = 1;
 
     this.autoSelectThreeDice(1);
     this.autoSelectThreeDice(2);
 
-    this.addLog(`⚡ Khai cuộc! ${this.players[1].name} đối đầu ${this.players[2].name}! (3 Thánh Tích Pha Lê đã xuất hiện giữa chiến trường)`, 'alert');
+    const ruleNames = { easy: 'Luật Tập Sự (Đơn giản, dễ chơi)', normal: 'Luật Cao Thủ (Chiến thuật nâng cao)', hard: 'Luật Vua Trò Chơi (Toàn diện tối đa)' };
+    this.addLog(`⚡ Khai cuộc [${ruleNames[this.ruleTier]}]! ${this.players[1].name} đối đầu ${this.players[2].name}!`, 'alert');
   }
 
   createPlayerState(id, charData, deckIds, lordX, lordY, customName = '') {
@@ -138,18 +181,18 @@ class DDMEngine {
     let bonusText = '';
 
     if (relic.type === 'OMNI_CREST') {
-      p.crests.ATK = Math.min(99, p.crests.ATK + 1);
-      p.crests.MAGIC = Math.min(99, p.crests.MAGIC + 1);
-      p.crests.MOVE = Math.min(99, p.crests.MOVE + 1);
+      this.addCrest(p, 'ATK', 1);
+      this.addCrest(p, 'MAGIC', 1);
+      this.addCrest(p, 'MOVE', 1);
       bonusText = '+1⚔️ +1✨ +1👟';
     } else if (relic.type === 'HEAL_SHIELD') {
-      p.crests.DEF = Math.min(99, p.crests.DEF + 2);
-      p.crests.MAGIC = Math.min(99, p.crests.MAGIC + 1);
+      this.addCrest(p, 'DEF', 2);
+      this.addCrest(p, 'MAGIC', 1);
       unit.hp = Math.min(unit.maxHp, unit.hp + 10);
       bonusText = '+2🛡️ +1✨ & Hồi +10 HP';
     } else {
-      p.crests.ATK = Math.min(99, p.crests.ATK + 2);
-      p.crests.TRAP = Math.min(99, p.crests.TRAP + 1);
+      this.addCrest(p, 'ATK', 2);
+      this.addCrest(p, 'TRAP', 1);
       bonusText = '+2⚔️ +1⚡';
     }
 
@@ -168,7 +211,9 @@ class DDMEngine {
     if (!skill) return { canCast: false, reason: 'Không có kỹ năng' };
 
     const missing = [];
-    if (p.masterUsed) {
+    if (this.ruleTier !== 'hard') {
+      missing.push('Chỉ mở ở chế độ Vua Trò Chơi');
+    } else if (p.masterUsed) {
       missing.push('Đã dùng trong trận này');
     } else if (p.hearts > 2) {
       missing.push('Mở khóa khi mất ≥1 ❤️ (còn ≤2 ❤️)');
@@ -178,8 +223,9 @@ class DDMEngine {
 
     return {
       canCast: missing.length === 0,
+      enabledInRules: this.ruleTier === 'hard',
       used: p.masterUsed,
-      unlocked: p.hearts <= 2,
+      unlocked: p.hearts <= 2 && this.ruleTier === 'hard',
       skill,
       reason: missing.join(' · ')
     };
@@ -200,19 +246,38 @@ class DDMEngine {
 
     switch (p.charId) {
       case 'yugi':
-        p.crests.MAGIC = Math.min(99, p.crests.MAGIC + 2);
-        p.crests.DEF = Math.min(99, p.crests.DEF + 2);
-        p.crests.ATK = Math.min(99, p.crests.ATK + 1);
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'DEF', 2);
+        this.addCrest(p, 'ATK', 1);
         this.units.filter(u => u.owner === playerId).forEach(u => {
           u.hp = Math.min(u.maxHp, u.hp + 10);
         });
         summaryText = 'Nhận +2✨ +2🛡️ +1⚔️ & Hồi +10 HP cho toàn quân!';
         break;
 
+      case 'joey':
+        this.addCrest(p, 'ATK', 2);
+        this.addCrest(p, 'MOVE', 2);
+        this.addCrest(p, 'TRAP', 1);
+        this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
+          u.tempAtk += 10;
+        });
+        summaryText = 'Nhận +2⚔️ +2👟 +1⚡ & Tăng +10 ATK toàn quân trong lượt!';
+        break;
+
+      case 'mai':
+        this.addCrest(p, 'MOVE', 3);
+        this.addCrest(p, 'MAGIC', 2);
+        this.units.filter(u => u.owner === playerId).forEach(u => {
+          u.hp = Math.min(u.maxHp, u.hp + 10);
+        });
+        summaryText = 'Nhận +3👟 +2✨ & Hồi +10 HP toàn quân!';
+        break;
+
       case 'duke':
-        p.crests.MOVE = Math.min(99, p.crests.MOVE + 2);
-        p.crests.ATK = Math.min(99, p.crests.ATK + 2);
-        p.crests.TRAP = Math.min(99, p.crests.TRAP + 2);
+        this.addCrest(p, 'MOVE', 2);
+        this.addCrest(p, 'ATK', 2);
+        this.addCrest(p, 'TRAP', 2);
         this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
           u.baseAtk += 10;
         });
@@ -220,8 +285,8 @@ class DDMEngine {
         break;
 
       case 'kaiba':
-        p.crests.ATK = Math.min(99, p.crests.ATK + 3);
-        p.crests.MAGIC = Math.min(99, p.crests.MAGIC + 2);
+        this.addCrest(p, 'ATK', 3);
+        this.addCrest(p, 'MAGIC', 2);
         for (const eu of [...this.units.filter(u => u.owner === enemyOwner)]) {
           eu.hp = Math.max(0, eu.hp - 15);
           hits.push({ x: eu.x, y: eu.y, dmg: 15 });
@@ -233,9 +298,25 @@ class DDMEngine {
         summaryText = `Nhận +3⚔️ +2✨ & Chấn động -15 HP toàn bộ quái địch!`;
         break;
 
+      case 'marik':
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'TRAP', 2);
+        this.addCrest(p, 'ATK', 1);
+        for (const eu of [...this.units.filter(u => u.owner === enemyOwner)]) {
+          eu.hp = Math.max(0, eu.hp - 10);
+          eu.burnDmg = 5;
+          hits.push({ x: eu.x, y: eu.y, dmg: 10 });
+          if (eu.hp <= 0) {
+            casualties.push({ ...eu });
+            this.removeUnitWithDeathEffects(eu, hits, casualties);
+          }
+        }
+        summaryText = 'Nhận +2✨ +2⚡ +1⚔️ & Thiêu đốt Bóng Tối -10 HP lên mọi quái địch!';
+        break;
+
       case 'naruto':
-        p.crests.MOVE = Math.min(99, p.crests.MOVE + 2);
-        p.crests.MAGIC = Math.min(99, p.crests.MAGIC + 2);
+        this.addCrest(p, 'MOVE', 2);
+        this.addCrest(p, 'MAGIC', 2);
         this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
           u.hp = u.maxHp;
           u.tempAtk += 10;
@@ -243,10 +324,44 @@ class DDMEngine {
         summaryText = 'Nhận +2👟 +2✨, Hồi đầy 100% HP & +10 ATK toàn đội!';
         break;
 
+      case 'goku':
+        this.addCrest(p, 'MOVE', 2);
+        this.addCrest(p, 'ATK', 2);
+        this.addCrest(p, 'MAGIC', 2);
+        this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
+          u.tempAtk += 12;
+        });
+        summaryText = 'Nhận +2👟 +2⚔️ +2✨ & Bùng nổ Ki +12 ATK toàn đội!';
+        break;
+
+      case 'luffy':
+        this.addCrest(p, 'MOVE', 2);
+        this.addCrest(p, 'ATK', 2);
+        this.addCrest(p, 'DEF', 2);
+        this.units.filter(u => u.owner === playerId).forEach(u => {
+          u.hp = Math.min(u.maxHp, u.hp + 15);
+        });
+        summaryText = 'Nhận +2👟 +2⚔️ +2🛡️ & Hồi +15 HP toàn quân!';
+        break;
+
+      case 'ichigo':
+        this.addCrest(p, 'ATK', 3);
+        this.addCrest(p, 'MOVE', 2);
+        for (const eu of [...this.units.filter(u => u.owner === enemyOwner)]) {
+          eu.hp = Math.max(0, eu.hp - 12);
+          hits.push({ x: eu.x, y: eu.y, dmg: 12 });
+          if (eu.hp <= 0) {
+            casualties.push({ ...eu });
+            this.removeUnitWithDeathEffects(eu, hits, casualties);
+          }
+        }
+        summaryText = 'Nhận +3⚔️ +2👟 & Chém Getsuga -12 HP toàn quân địch!';
+        break;
+
       case 'sasuke':
       default: {
-        p.crests.MAGIC = Math.min(99, p.crests.MAGIC + 2);
-        p.crests.TRAP = Math.min(99, p.crests.TRAP + 2);
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'TRAP', 2);
         const enemies = this.units
           .filter(u => u.owner === enemyOwner)
           .sort((a, b) => (Math.abs(a.x - p.lordX) + Math.abs(a.y - p.lordY)) - (Math.abs(b.x - p.lordX) + Math.abs(b.y - p.lordY)));
@@ -395,7 +510,7 @@ class DDMEngine {
         summonByLevel[r.level].push(r);
       } else {
         gainedCrests[r.face.type] += r.face.mult;
-        p.crests[r.face.type] = Math.min(99, p.crests[r.face.type] + r.face.mult);
+        this.addCrest(p, r.face.type, r.face.mult);
       }
     });
 
@@ -403,15 +518,13 @@ class DDMEngine {
     Object.keys(summonByLevel).forEach(lvStr => {
       const lv = Number(lvStr);
       if (summonByLevel[lv].length >= 2) {
-        chosenDice.forEach(d => {
-          const m = window.DDM_DATA.MONSTER_DB[d.monsterId];
-          if (m.level === lv) {
-            summonableDice.push({
-              dieUid: d.uid,
-              monsterId: d.monsterId,
-              level: m.level
-            });
-          }
+        // Authentic DDM Rule Fix: Only dice that ACTUALLY rolled a SUMMON face of that level can be unfolded!
+        summonByLevel[lv].forEach(r => {
+          summonableDice.push({
+            dieUid: r.dieUid,
+            monsterId: r.monsterId,
+            level: r.level
+          });
         });
       }
     });
@@ -530,7 +643,7 @@ class DDMEngine {
     if (mData.onSummonCrest) {
       const ct = mData.onSummonCrest.type;
       const amt = mData.onSummonCrest.amount;
-      p.crests[ct] = Math.min(99, p.crests[ct] + amt);
+      this.addCrest(p, ct, amt);
     }
 
     const relicPickup = this.checkRelicPickup(unit);
@@ -725,7 +838,9 @@ class DDMEngine {
     const canDefend = defPlayer.crests.DEF >= 1;
     const canTrap = !!(defMonster.trap && defPlayer.crests.TRAP >= defMonster.trap.cost);
 
-    const tribeBonus = window.DDM_DATA.getTribeAdvantageBonus(atkMonster.tribe, defMonster.tribe);
+    const tribeBonus = this.ruleTier === 'hard'
+      ? window.DDM_DATA.getTribeAdvantageBonus(atkMonster.tribe, defMonster.tribe)
+      : 0;
     const atkVal = this.getUnitAtk(attacker) + tribeBonus;
     const dmgIfNone = atkVal;
     const dmgIfDef = Math.max(0, atkVal - defender.def);
@@ -755,7 +870,9 @@ class DDMEngine {
 
     const atkM = window.DDM_DATA.MONSTER_DB[attacker.monsterId];
     const defM = window.DDM_DATA.MONSTER_DB[defender.monsterId];
-    const tribeBonus = window.DDM_DATA.getTribeAdvantageBonus(atkM.tribe, defM.tribe);
+    const tribeBonus = this.ruleTier === 'hard'
+      ? window.DDM_DATA.getTribeAdvantageBonus(atkM.tribe, defM.tribe)
+      : 0;
 
     const attackerSnapshot = {
       ...attacker,
@@ -928,20 +1045,20 @@ class DDMEngine {
     if (unit.castedThisTurn) {
       missingReasons.push('Đã dùng kỹ năng lượt này');
     }
-    if (unit.cooldownLeft > 0) {
+    if (this.ruleTier !== 'easy' && unit.cooldownLeft > 0) {
       missingReasons.push(`Hồi chiêu: còn ${unit.cooldownLeft} lượt`);
     }
-    if (skill.mustNotMoved && unit.movedThisTurn) {
+    if (this.ruleTier === 'hard' && skill.mustNotMoved && unit.movedThisTurn) {
       missingReasons.push('Yêu cầu đứng yên chưa di chuyển');
     }
-    if (skill.mustNotAttacked && unit.attackedThisTurn) {
+    if (this.ruleTier === 'hard' && skill.mustNotAttacked && unit.attackedThisTurn) {
       missingReasons.push('Yêu cầu chưa tấn công lượt này');
     }
     if ((skill.targetType === 'EMPTY_TILE') && unit.stunned) {
       missingReasons.push('Đang bị trói chân không thể tốc biến');
     }
 
-    const costs = skill.costs || {};
+    const costs = this.getEffectiveSkillCosts(skill.costs);
     Object.entries(costs).forEach(([cType, reqAmt]) => {
       const have = p.crests[cType] || 0;
       if (have < reqAmt) {
@@ -1022,7 +1139,7 @@ class DDMEngine {
     });
 
     unit.castedThisTurn = true;
-    if (skill.cooldown && skill.cooldown > 0) {
+    if (this.ruleTier !== 'easy' && skill.cooldown && skill.cooldown > 0) {
       unit.cooldownLeft = skill.cooldown;
     }
 
@@ -1240,13 +1357,15 @@ class DDMEngine {
     hits.push({ x: target.x, y: target.y, dmg: skill.value });
 
     let statusNote = '';
-    if (skill.stun && target.hp > 0) {
-      target.stunned = true;
-      statusNote += ' [Trói Chân]';
-    }
-    if (skill.burn && target.hp > 0) {
-      target.burnDmg = skill.burn;
-      statusNote += ` [Bỏng -${skill.burn}]`;
+    if (this.ruleTier !== 'easy') {
+      if (skill.stun && target.hp > 0) {
+        target.stunned = true;
+        statusNote += ' [Trói Chân]';
+      }
+      if (skill.burn && target.hp > 0) {
+        target.burnDmg = skill.burn;
+        statusNote += ` [Bỏng -${skill.burn}]`;
+      }
     }
 
     const tm = window.DDM_DATA.MONSTER_DB[target.monsterId];

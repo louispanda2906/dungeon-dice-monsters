@@ -7,14 +7,43 @@
 const UNIVERSES = {
   yugioh: {
     id: 'yugioh',
-    name: '🎴 Yu-Gi-Oh! Ngục Tối',
-    subtitle: 'Vương Quốc Cờ Xúc Xắc Ngàn Năm'
+    name: '🎴 Yu-Gi-Oh!',
+    subtitle: 'Vương Quốc Cờ Xúc Xắc Ngàn Năm',
+    lockedByDefault: false
   },
   naruto: {
     id: 'naruto',
-    name: '🍥 Naruto Đại Chiến',
-    subtitle: 'Nhẫn Giới Thông Linh & Huyết Kế'
+    name: '🍥 Naruto',
+    subtitle: 'Nhẫn Giới Thông Linh & Huyết Kế',
+    lockedByDefault: true
+  },
+  dragonball: {
+    id: 'dragonball',
+    name: '🐉 Dragon Ball',
+    subtitle: 'Siêu Chiến Binh Vũ Trụ Saiyan',
+    lockedByDefault: true
+  },
+  onepiece: {
+    id: 'onepiece',
+    name: '🏴‍☠️ One Piece',
+    subtitle: 'Tân Thế Giới Đại Hải Trình',
+    lockedByDefault: true
+  },
+  bleach: {
+    id: 'bleach',
+    name: '⚔️ Bleach',
+    subtitle: 'Thi Hồn Giới & Tử Thần Bankai',
+    lockedByDefault: true
   }
+};
+
+const MAX_CREST_CAP = 10;
+
+const DICE_LV_PROBABILITY = {
+  1: { summonFaces: 4, crestFaces: 2, maxMult: 1, label: 'Lv.1: 4 mặt ⭐ (66.7%) · 2 mặt Ấn x1' },
+  2: { summonFaces: 3, crestFaces: 3, maxMult: 2, label: 'Lv.2: 3 mặt ⭐ (50.0%) · 3 mặt Ấn (x1–x2)' },
+  3: { summonFaces: 2, crestFaces: 4, maxMult: 2, label: 'Lv.3: 2 mặt ⭐ (33.3%) · 4 mặt Ấn (x1–x2)' },
+  4: { summonFaces: 1, crestFaces: 5, maxMult: 3, label: 'Lv.4: 1 mặt ⭐ (16.7%) · 5 mặt Ấn khủng (x2–x3)' }
 };
 
 const CRESTS = {
@@ -422,6 +451,197 @@ const CHARACTERS = {
           fill="#090d16" stroke="#4c1d95" stroke-width="1.8" stroke-linejoin="round"/>
       </svg>
     `
+  },
+
+  joey: {
+    id: 'joey',
+    universe: 'yugioh',
+    name: 'Joey Wheeler',
+    title: 'Chiến Binh Nhiệt Huyết',
+    quote: 'Linh hồn chiến binh không bao giờ bỏ cuộc! Bùng cháy lên đi Rồng Đen Mắt Đỏ!',
+    themeColor: '#f59e0b',
+    unlockedByDefault: true,
+    masterSkill: {
+      id: 'joey_lucky_gamble',
+      name: 'Vòng Quay May Mắn Của Joey',
+      fxStyle: 'FIRE',
+      desc: 'Kích hoạt 1 lần khi Chúa Tể mất máu (còn ≤2 ❤️): Nhận +2⚔️ +2👟 +1⚡ và tăng +10 ATK trong lượt cho toàn đội!'
+    },
+    defaultDeck: [
+      'baby_dragon', 'baby_dragon', 'karbonala', 'karbonala',
+      'imp', 'twin_swords', 'croco', 'blast_orb',
+      'strike_ninja', 'gaia', 'orgoth', 'red_eyes'
+    ],
+    svg: `
+      <svg viewBox="0 0 100 100" class="lord-svg">
+        <circle cx="50" cy="50" r="46" fill="rgba(245,158,11,0.25)"/>
+        <path d="M18 92 L28 60 L50 72 L72 60 L82 92 Z" fill="#15803d" stroke="#fde047" stroke-width="2"/>
+        <path d="M33 38 Q33 65 50 70 Q67 65 67 38 Z" fill="#fed7aa" stroke="#b45309" stroke-width="1.5"/>
+        <polygon points="22,44 24,18 38,24 50,10 64,22 78,18 76,44 64,34 50,38 36,34" fill="#facc15" stroke="#b45309" stroke-width="1.6"/>
+        <circle cx="41" cy="49" r="3" fill="#78350f"/>
+        <circle cx="59" cy="49" r="3" fill="#78350f"/>
+        <path d="M42 60 Q50 65 58 60" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    `
+  },
+
+  mai: {
+    id: 'mai',
+    universe: 'yugioh',
+    name: 'Mai Valentine',
+    title: 'Nữ Hoàng Chiến Điểu Harpie',
+    quote: 'Trên bầu trời ngục tối này, đôi cánh của ta là bất khả chiến bại!',
+    themeColor: '#ec4899',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'mai_harpie_tempest',
+      name: 'Vũ Điệu Lốc Xoáy Harpie',
+      fxStyle: 'WIND_SPIRAL',
+      desc: 'Kích hoạt 1 lần khi Chúa Tể mất máu (còn ≤2 ❤️): Nhận +3👟 Bước Chân, +2✨ Phép và hồi +10 HP toàn quân!'
+    },
+    defaultDeck: [
+      'baby_dragon', 'baby_dragon', 'kuriboh', 'warp_vortex',
+      'garuda_hawk', 'strike_ninja', 'celtic', 'thunderball',
+      'mighty_mage', 'gaia', 'red_eyes', 'blue_eyes'
+    ],
+    svg: `
+      <svg viewBox="0 0 100 100" class="lord-svg">
+        <circle cx="50" cy="50" r="46" fill="rgba(236,72,153,0.28)"/>
+        <path d="M16 90 Q10 42 32 22 Q50 8 68 22 Q90 42 84 90 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1.8"/>
+        <path d="M22 92 L32 62 L50 72 L68 62 L78 92 Z" fill="#7e22ce" stroke="#f472b6" stroke-width="2"/>
+        <path d="M34 38 Q34 64 50 69 Q66 64 66 38 Z" fill="#ffedd5" stroke="#c2410c" stroke-width="1.4"/>
+        <ellipse cx="41" cy="49" rx="3.5" ry="2.8" fill="#9333ea"/>
+        <ellipse cx="59" cy="49" rx="3.5" ry="2.8" fill="#9333ea"/>
+      </svg>
+    `
+  },
+
+  marik: {
+    id: 'marik',
+    universe: 'yugioh',
+    name: 'Yami Marik',
+    title: 'Chúa Tể Bóng Tối Ngàn Năm',
+    quote: 'Bóng tối sẽ nuốt chửng linh hồn ngươi trong biển lửa của Thần Ra!',
+    themeColor: '#eab308',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'marik_shadow_realm',
+      name: 'Trò Chơi Trừng Phạt Bóng Tối',
+      fxStyle: 'FIRE',
+      desc: 'Kích hoạt 1 lần khi Chúa Tể mất máu (còn ≤2 ❤️): Thiêu đốt -10 HP lên mọi quái địch và nhận +2✨ +2⚡ +1⚔️!'
+    },
+    defaultDeck: [
+      'imp', 'imp', 'warp_vortex', 'blast_orb',
+      'blast_orb', 'thunderball', 'strike_ninja', 'croco',
+      'skull', 'skull', 'orgoth', 'dark_magician'
+    ],
+    svg: `
+      <svg viewBox="0 0 100 100" class="lord-svg">
+        <circle cx="50" cy="50" r="46" fill="rgba(234,179,8,0.28)"/>
+        <path d="M16 92 L26 58 L50 72 L74 58 L84 92 Z" fill="#3b0764" stroke="#facc15" stroke-width="2.2"/>
+        <polygon points="18,46 12,22 28,28 34,8 48,22 54,6 64,24 78,10 74,30 88,24 82,46" fill="#fef08a" stroke="#a16207" stroke-width="1.6"/>
+        <path d="M33 38 Q33 65 50 70 Q67 65 67 38 Z" fill="#d97706" stroke="#78350f" stroke-width="1.5"/>
+        <circle cx="50" cy="36" r="3" fill="#fde047"/>
+        <polygon points="36,48 45,50 44,53 37,52" fill="#fef08a"/>
+        <polygon points="64,48 55,50 56,53 63,52" fill="#fef08a"/>
+      </svg>
+    `
+  },
+
+  goku: {
+    id: 'goku',
+    universe: 'dragonball',
+    name: 'Son Goku',
+    title: 'Siêu Saiyan Huyền Thoại',
+    quote: 'Cảm nhận Ki của ta đây! KAMEHAMEHA!!',
+    themeColor: '#f97316',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'goku_ultra_instinct',
+      name: 'Bản Năng Vô Cực Bộc Phát',
+      fxStyle: 'LIGHT_BEAM',
+      desc: 'Kích hoạt 1 lần khi Chúa Tể mất máu (còn ≤2 ❤️): Nhận +2👟 +2⚔️ +2✨ và tăng +12 ATK toàn đội trong lượt!'
+    },
+    defaultDeck: [
+      'saibaman', 'saibaman', 'krillin_ki', 'krillin_ki',
+      'piccolo_namek', 'piccolo_namek', 'vegeta_prince', 'vegeta_prince',
+      'gohan_ssj2', 'frieza_emperor', 'ssj_goku', 'shenron_dragon'
+    ],
+    svg: `
+      <svg viewBox="0 0 100 100" class="lord-svg">
+        <circle cx="50" cy="50" r="46" fill="rgba(249,115,22,0.32)"/>
+        <path d="M18 92 L28 60 L50 74 L72 60 L82 92 Z" fill="#ea580c" stroke="#1d4ed8" stroke-width="2.4"/>
+        <polygon points="16,44 8,24 28,26 24,8 44,20 52,4 62,20 80,8 74,26 92,24 84,44" fill="#fde047" stroke="#ca8a04" stroke-width="1.8"/>
+        <path d="M34 38 Q34 64 50 69 Q66 64 66 38 Z" fill="#fed7aa" stroke="#9a3412" stroke-width="1.5"/>
+        <polygon points="37,48 45,49 44,53 38,52" fill="#14b8a6"/>
+        <polygon points="63,48 55,49 56,53 62,52" fill="#14b8a6"/>
+      </svg>
+    `
+  },
+
+  luffy: {
+    id: 'luffy',
+    universe: 'onepiece',
+    name: 'Monkey D. Luffy',
+    title: 'Tứ Hoàng Mũ Rơm · Gear 5',
+    quote: 'Ta sẽ trở thành Vua Hải Tặc! Giương buồm ra khơi nào anh em!',
+    themeColor: '#ef4444',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'luffy_nika_drums',
+      name: 'Nhịp Trống Giải Phóng Gear 5',
+      fxStyle: 'LIGHTNING',
+      desc: 'Kích hoạt 1 lần khi Chúa Tể mất máu (còn ≤2 ❤️): Hồi +15 HP toàn quân và nhận +2👟 +2⚔️ +2🛡️!'
+    },
+    defaultDeck: [
+      'chopper_guard', 'chopper_guard', 'nami_zeus', 'nami_zeus',
+      'sanji_skywalk', 'sanji_skywalk', 'law_room', 'law_room',
+      'zoro_enma', 'zoro_enma', 'gear5_luffy', 'kaido_dragon'
+    ],
+    svg: `
+      <svg viewBox="0 0 100 100" class="lord-svg">
+        <circle cx="50" cy="50" r="46" fill="rgba(239,68,68,0.28)"/>
+        <path d="M18 92 L28 60 L50 74 L72 60 L82 92 Z" fill="#dc2626" stroke="#fde047" stroke-width="2.2"/>
+        <ellipse cx="50" cy="28" rx="38" ry="10" fill="#facc15" stroke="#a16207" stroke-width="2"/>
+        <path d="M26 28 Q50 6 74 28 Z" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+        <rect x="27" y="23" width="46" height="5" fill="#dc2626"/>
+        <path d="M34 38 Q34 64 50 69 Q66 64 66 38 Z" fill="#fed7aa" stroke="#9a3412" stroke-width="1.5"/>
+        <circle cx="41" cy="49" r="3" fill="#0f172a"/>
+        <circle cx="59" cy="49" r="3" fill="#0f172a"/>
+        <path d="M40 58 Q50 65 60 58" fill="none" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+    `
+  },
+
+  ichigo: {
+    id: 'ichigo',
+    universe: 'bleach',
+    name: 'Kurosaki Ichigo',
+    title: 'Tử Thần Tensa Zangetsu',
+    quote: 'Bankai! Tensa Zangetsu — Getsuga Tenshou!!',
+    themeColor: '#38bdf8',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'ichigo_hollow_mask',
+      name: 'Mặt Nạ Hollow Hắc Nguyệt',
+      fxStyle: 'DARK_MAGIC',
+      desc: 'Kích hoạt 1 lần khi Chúa Tể mất máu (còn ≤2 ❤️): Nhận +3⚔️ +2👟 và chém sóng Getsuga gây 12 sát thương toàn quân địch!'
+    },
+    defaultDeck: [
+      'kon_soul', 'kon_soul', 'rukia_ice', 'rukia_ice',
+      'yoruichi_flash', 'yoruichi_flash', 'byakuya_senbon', 'byakuya_senbon',
+      'ulquiorra_cero', 'aizen_kyoka', 'bankai_ichigo', 'bankai_ichigo'
+    ],
+    svg: `
+      <svg viewBox="0 0 100 100" class="lord-svg">
+        <circle cx="50" cy="50" r="46" fill="rgba(56,189,248,0.28)"/>
+        <path d="M18 92 L26 58 L50 72 L74 58 L82 92 Z" fill="#090d16" stroke="#f8fafc" stroke-width="2.2"/>
+        <polygon points="20,44 16,20 32,26 38,10 50,24 62,10 68,26 84,20 80,44" fill="#f97316" stroke="#c2410c" stroke-width="1.6"/>
+        <path d="M34 38 Q34 64 50 69 Q66 64 66 38 Z" fill="#ffedd5" stroke="#9a3412" stroke-width="1.5"/>
+        <polygon points="37,48 45,49 44,52 38,51" fill="#78350f"/>
+        <polygon points="63,48 55,49 56,52 62,51" fill="#78350f"/>
+      </svg>
+    `
   }
 };
 
@@ -491,7 +711,7 @@ const MONSTER_DB = {
     faces: [
       { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
       { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
-      { type: 'MOVE', mult: 2 }, { type: 'ATK', mult: 1 }
+      { type: 'MOVE', mult: 1 }, { type: 'ATK', mult: 1 }
     ],
     onSummonCrest: { type: 'MOVE', amount: 1 },
     passiveDesc: 'Xuất hiện tặng ngay +1👟 Bước Chân.',
@@ -523,7 +743,7 @@ const MONSTER_DB = {
     faces: [
       { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
       { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
-      { type: 'MOVE', mult: 2 }, { type: 'TRAP', mult: 2 }
+      { type: 'MOVE', mult: 1 }, { type: 'TRAP', mult: 1 }
     ],
     passiveDesc: 'Cổng không gian chuẩn truyện Duke Devlin: Kéo đồng minh dịch chuyển xuyên bản đồ!',
     magic: {
@@ -1166,7 +1386,7 @@ const MONSTER_DB = {
     faces: [
       { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
       { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
-      { type: 'MOVE', mult: 2 }, { type: 'TRAP', mult: 1 }
+      { type: 'MOVE', mult: 1 }, { type: 'TRAP', mult: 1 }
     ],
     passiveDesc: 'Tiên phong mở đường tốc độ cao của Làng Lá.',
     trap: {
@@ -1284,7 +1504,7 @@ const MONSTER_DB = {
     faces: [
       { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
       { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
-      { type: 'ATK', mult: 1 }, { type: 'MOVE', mult: 2 }
+      { type: 'ATK', mult: 1 }, { type: 'MOVE', mult: 1 }
     ],
     passiveDesc: 'Sức tấn công cao nhất nhóm Cấp 1 (20 ATK).',
     svg: `
@@ -1695,11 +1915,384 @@ const MONSTER_DB = {
         <line x1="12" y1="36" x2="68" y2="36" stroke="#38bdf8" stroke-width="3"/>
       </svg>
     `
+  },
+
+  // ======================= DRAGON BALL UNIVERSE =======================
+  saibaman: {
+    id: 'saibaman', universe: 'dragonball', name: 'Chiến Binh Saibaman', tribe: 'Ác Quỷ', level: 1,
+    hp: 15, atk: 15, def: 10, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'ATK', mult: 1 }, { type: 'MOVE', mult: 1 }
+    ],
+    passiveDesc: 'Lính tiên phong Saiyan mở đường tốc chiến.',
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><circle cx="40" cy="40" r="20" fill="#16a34a" stroke="#86efac" stroke-width="2.2"/><polygon points="30,36 38,39 32,42" fill="#ef4444"/><polygon points="50,36 42,39 48,42" fill="#ef4444"/><path d="M30 22 L40 12 L50 22" fill="none" stroke="#15803d" stroke-width="3"/></svg>`
+  },
+  krillin_ki: {
+    id: 'krillin_ki', universe: 'dragonball', name: 'Krillin Đĩa Hủy Diệt', tribe: 'Chiến Binh', level: 1,
+    hp: 15, atk: 15, def: 15, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 1 }, { type: 'DEF', mult: 1 }
+    ],
+    magic: { name: 'Kienzan Đĩa Khí', costs: { MAGIC: 1 }, cooldown: 0, shape: 'LINE', range: 2, targetType: 'ENEMY', type: 'DAMAGE', value: 12, fxStyle: 'LIGHT_BEAM', desc: 'Cần 1✨: Phóng đĩa Kienzan cắt thẳng 2 ô gây 12 sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M22 66 L28 42 L52 42 L58 66 Z" fill="#f97316" stroke="#1d4ed8" stroke-width="2"/><circle cx="40" cy="34" r="13" fill="#fed7aa"/><ellipse cx="62" cy="22" rx="12" ry="4" fill="#fde047" stroke="#fff" stroke-width="1.5"/></svg>`
+  },
+  piccolo_namek: {
+    id: 'piccolo_namek', universe: 'dragonball', name: 'Đại Ma Vương Piccolo', tribe: 'Phù Thủy', level: 2,
+    hp: 25, atk: 22, def: 20, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 2 }, { type: 'DEF', mult: 2 }, { type: 'MOVE', mult: 1 }
+    ],
+    magic: { name: 'Ma Quán Quang Sát Pháo', costs: { MAGIC: 1, ATK: 1 }, cooldown: 1, shape: 'LINE', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 20, fxStyle: 'LIGHTNING', desc: 'Cần 1✨ + 1⚔️ (Trục thẳng 3 ô): Bắn tia khoan xuyên giáp gây 20 sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M18 66 L26 40 L54 40 L62 66 Z" fill="#f8fafc" stroke="#7e22ce" stroke-width="2.2"/><circle cx="40" cy="34" r="13" fill="#22c55e"/><line x1="35" y1="22" x2="31" y2="12" stroke="#16a34a" stroke-width="2"/><line x1="45" y1="22" x2="49" y2="12" stroke="#16a34a" stroke-width="2"/></svg>`
+  },
+  vegeta_prince: {
+    id: 'vegeta_prince', universe: 'dragonball', name: 'Hoàng Tử Saiyan Vegeta', tribe: 'Chiến Binh', level: 2,
+    hp: 25, atk: 25, def: 18, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'ATK', mult: 2 }, { type: 'MAGIC', mult: 2 }, { type: 'MOVE', mult: 1 }
+    ],
+    magic: { name: 'Galick Gun Tím', costs: { MAGIC: 1, ATK: 1 }, cooldown: 1, shape: 'DIAMOND', range: 2, targetType: 'ENEMY', type: 'DAMAGE', value: 20, fxStyle: 'DARK_MAGIC', desc: 'Cần 1✨ + 1⚔️: Phóng chưởng Galick Gun gây 20 sát thương tầm 2 ô!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M22 66 L28 42 L52 42 L58 66 Z" fill="#1d4ed8" stroke="#facc15" stroke-width="2.2"/><polygon points="26,34 30,8 40,18 50,8 54,34" fill="#fde047"/><circle cx="40" cy="37" r="11" fill="#fed7aa"/></svg>`
+  },
+  gohan_ssj2: {
+    id: 'gohan_ssj2', universe: 'dragonball', name: 'Son Gohan SSJ2', tribe: 'Chiến Binh', level: 3,
+    hp: 32, atk: 35, def: 22, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'ATK', mult: 2 }, { type: 'MAGIC', mult: 2 }, { type: 'MOVE', mult: 2 }, { type: 'DEF', mult: 1 }
+    ],
+    magic: { name: 'Kamehameha Phụ Tử', costs: { MAGIC: 2, ATK: 1 }, cooldown: 2, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 26, fxStyle: 'LIGHT_BEAM', desc: 'Cần 2✨ + 1⚔️ (Hồi 2 lượt): Bắn chưởng Kamehameha gây 26 sát thương tầm 3 ô!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M20 66 L28 42 L52 42 L60 66 Z" fill="#6b21a8" stroke="#f87171" stroke-width="2"/><polygon points="22,34 26,10 40,6 54,10 58,34" fill="#fde047" stroke="#38bdf8" stroke-width="1.6"/><circle cx="40" cy="37" r="11" fill="#fed7aa"/></svg>`
+  },
+  frieza_emperor: {
+    id: 'frieza_emperor', universe: 'dragonball', name: 'Đại Đế Golden Frieza', tribe: 'Ác Quỷ', level: 3,
+    hp: 30, atk: 35, def: 22, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 2 }, { type: 'TRAP', mult: 2 }, { type: 'ATK', mult: 2 }, { type: 'MOVE', mult: 1 }
+    ],
+    magic: { name: 'Tia Chết Chóc Death Beam', costs: { MAGIC: 2, TRAP: 1 }, cooldown: 1, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 22, stun: true, fxStyle: 'DARK_MAGIC', desc: 'Cần 2✨ + 1⚡: Bắn tia tử thần tầm 3 ô gây 22 sát thương và Trói Chân 1 lượt!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M22 66 L28 40 L52 40 L58 66 Z" fill="#facc15" stroke="#a855f7" stroke-width="2.2"/><circle cx="40" cy="32" r="13" fill="#fde047"/><ellipse cx="40" cy="27" rx="8" ry="5" fill="#9333ea"/></svg>`
+  },
+  ssj_goku: {
+    id: 'ssj_goku', universe: 'dragonball', name: 'Siêu Saiyan Blue Goku', tribe: 'Chiến Binh', level: 4,
+    hp: 45, atk: 45, def: 30, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'ATK', mult: 3 },
+      { type: 'MAGIC', mult: 2 }, { type: 'MOVE', mult: 2 }, { type: 'ATK', mult: 2 }, { type: 'DEF', mult: 2 }
+    ],
+    magic: { name: 'Dịch Chuyển Tức Thời Kamehameha', costs: { MAGIC: 2, MOVE: 1, ATK: 1 }, cooldown: 2, shape: 'DIAMOND', range: 4, targetType: 'EMPTY_TILE', type: 'TELEPORT_SHOCK', landingShock: 22, fxStyle: 'TELEPORT', desc: 'Cần 2✨ + 1👟 + 1⚔️ (Hồi 2 lượt): Dịch chuyển tức thời tới ô trống tầm 4 ô và nổ Kamehameha 22 sát thương quanh điểm đáp!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M18 68 L28 40 L52 40 L62 68 Z" fill="#ea580c" stroke="#38bdf8" stroke-width="2.4"/><polygon points="20,34 18,12 34,20 42,6 50,20 64,12 60,34" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.8"/><circle cx="40" cy="36" r="11" fill="#fed7aa"/></svg>`
+  },
+  shenron_dragon: {
+    id: 'shenron_dragon', universe: 'dragonball', name: 'Rồng Thần Vũ Trụ Shenron', tribe: 'Rồng', level: 4,
+    hp: 45, atk: 42, def: 35, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'MAGIC', mult: 3 },
+      { type: 'MAGIC', mult: 2 }, { type: 'DEF', mult: 2 }, { type: 'ATK', mult: 2 }, { type: 'MOVE', mult: 2 }
+    ],
+    magic: { name: 'Thần Long Đại Hỏa Pháo', costs: { MAGIC: 3, ATK: 1 }, cooldown: 2, mustNotMoved: true, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 35, splash: 15, fxStyle: 'FIRE', desc: 'Cần 3✨ + 1⚔️ & Đứng yên (Hồi 2 lượt): Gây 35 sát thương + 15 nổ lan tầm 3 ô!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M18 64 Q10 40 40 42 Q68 44 44 18" fill="none" stroke="#16a34a" stroke-width="13" stroke-linecap="round"/><circle cx="44" cy="18" r="10" fill="#22c55e" stroke="#fde047" stroke-width="2"/><circle cx="41" cy="17" r="2.5" fill="#ef4444"/></svg>`
+  },
+
+  // ======================= ONE PIECE UNIVERSE =======================
+  chopper_guard: {
+    id: 'chopper_guard', universe: 'onepiece', name: 'Bác Sĩ Tuần Lộc Chopper', tribe: 'Thông Linh', level: 1,
+    hp: 15, atk: 12, def: 18, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'DEF', mult: 1 }, { type: 'TRAP', mult: 1 }
+    ],
+    trap: { name: 'Guard Point Lông Xù', cost: 1, type: 'ABSORB', value: 20, desc: 'Tốn 1⚡ khi bị đánh: Phồng lông hấp thụ giảm 20 sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><circle cx="40" cy="46" r="18" fill="#b45309"/><path d="M22 32 L58 32 L54 14 L26 14 Z" fill="#ec4899" stroke="#f9a8d4" stroke-width="1.8"/><line x1="36" y1="23" x2="44" y2="23" stroke="#fff" stroke-width="2.5"/><line x1="40" y1="19" x2="40" y2="27" stroke="#fff" stroke-width="2.5"/></svg>`
+  },
+  nami_zeus: {
+    id: 'nami_zeus', universe: 'onepiece', name: 'Hoa Tiêu Nami & Mây Zeus', tribe: 'Phù Thủy', level: 1,
+    hp: 15, atk: 15, def: 10, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 1 }, { type: 'MOVE', mult: 1 }
+    ],
+    magic: { name: 'Sét Đánh Tempo', costs: { MAGIC: 1 }, cooldown: 0, shape: 'DIAMOND', range: 2, targetType: 'ENEMY', type: 'DAMAGE', value: 12, fxStyle: 'LIGHTNING', desc: 'Cần 1✨: Gọi mây Zeus giật sét gây 12 sát thương tầm 2 ô!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M24 66 L30 42 L50 42 L56 66 Z" fill="#0284c7"/><circle cx="40" cy="34" r="12" fill="#fed7aa"/><path d="M24 32 Q40 12 56 32" fill="#f97316"/><ellipse cx="64" cy="20" rx="10" ry="7" fill="#f8fafc"/></svg>`
+  },
+  sanji_skywalk: {
+    id: 'sanji_skywalk', universe: 'onepiece', name: 'Hắc Cước Sanji Diable', tribe: 'Chiến Binh', level: 2,
+    hp: 22, atk: 24, def: 16, flying: true, speed: 2,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MOVE', mult: 2 }, { type: 'ATK', mult: 2 }, { type: 'DEF', mult: 1 }
+    ],
+    passiveDesc: 'Nguyệt Bộ Sky Walk: Vừa Bay vượt đầu vừa Thần Tốc (1👟 đi 2 ô)!',
+    magic: { name: 'Ác Ma Cước Hỏa Diễm', costs: { MAGIC: 1, ATK: 1 }, cooldown: 1, shape: 'DIAMOND', range: 1, targetType: 'ENEMY', type: 'DAMAGE', value: 18, burn: 5, fxStyle: 'FIRE', desc: 'Cần 1✨ + 1⚔️: Đá lửa cận chiến gây 18 sát thương + Bỏng -5 HP!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M22 66 L28 40 L52 40 L58 66 Z" fill="#0f172a" stroke="#fde047" stroke-width="2"/><circle cx="40" cy="34" r="11" fill="#fed7aa"/><path d="M27 24 Q42 14 54 32 L38 36 Z" fill="#facc15"/></svg>`
+  },
+  law_room: {
+    id: 'law_room', universe: 'onepiece', name: 'Bác Sĩ Tử Thần Trafalgar Law', tribe: 'Huyết Kế', level: 2,
+    hp: 22, atk: 22, def: 18, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 2 }, { type: 'TRAP', mult: 2 }, { type: 'MOVE', mult: 1 }
+    ],
+    magic: { name: 'ROOM — Shambles Hoán Vị', costs: { MAGIC: 1, TRAP: 1 }, cooldown: 1, shape: 'DIAMOND', range: 4, targetType: 'ANY_UNIT', type: 'SWAP_POS', fxStyle: 'TELEPORT', desc: 'Cần 1✨ + 1⚡: Mở lồng ROOM hoán đổi tức thời vị trí với bất kỳ quái thú nào trong tầm 4 ô!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><circle cx="40" cy="40" r="32" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="5 3"/><path d="M22 66 L28 42 L52 42 L58 66 Z" fill="#1e293b" stroke="#facc15" stroke-width="2"/><ellipse cx="40" cy="24" rx="16" ry="8" fill="#f8fafc" stroke="#0f172a" stroke-width="1.8"/><circle cx="40" cy="36" r="10" fill="#fed7aa"/></svg>`
+  },
+  zoro_enma: {
+    id: 'zoro_enma', universe: 'onepiece', name: 'Thợ Săn Hải Tặc Zoro Enma', tribe: 'Chiến Binh', level: 3,
+    hp: 34, atk: 36, def: 22, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'ATK', mult: 2 }, { type: 'ATK', mult: 2 }, { type: 'MAGIC', mult: 2 }, { type: 'DEF', mult: 1 }
+    ],
+    magic: { name: 'Tam Kiếm Phái: Luyện Ngục Quỷ Trảm', costs: { ATK: 2, MAGIC: 1 }, cooldown: 2, shape: 'LINE', range: 2, targetType: 'ENEMY', type: 'DAMAGE', value: 28, fxStyle: 'WIND_SPIRAL', desc: 'Cần 2⚔️ + 1✨ (Trục thẳng 2 ô, Hồi 2 lượt): Chém Bá Vương Enma gây 28 sát thương xuyên giáp!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M20 66 L26 40 L54 40 L60 66 Z" fill="#14532d" stroke="#dc2626" stroke-width="2.2"/><circle cx="40" cy="32" r="12" fill="#22c55e"/><line x1="10" y1="54" x2="70" y2="20" stroke="#a855f7" stroke-width="3.5"/></svg>`
+  },
+  gear5_luffy: {
+    id: 'gear5_luffy', universe: 'onepiece', name: 'Thần Mặt Trời Luffy Gear 5', tribe: 'Huyết Kế', level: 4,
+    hp: 45, atk: 45, def: 30, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'ATK', mult: 3 },
+      { type: 'MAGIC', mult: 2 }, { type: 'MOVE', mult: 2 }, { type: 'DEF', mult: 2 }, { type: 'TRAP', mult: 2 }
+    ],
+    magic: { name: 'Bajrang Gun Thần Quyền', costs: { MAGIC: 2, ATK: 2 }, cooldown: 2, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 34, splash: 12, fxStyle: 'LIGHTNING', desc: 'Cần 2✨ + 2⚔️ (Hồi 2 lượt): Nắm đấm khổng lồ quấn Haki Bá Vương gây 34 sát thương + 12 nổ lan!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><circle cx="40" cy="40" r="30" fill="none" stroke="#f8fafc" stroke-width="2.5" stroke-dasharray="6 4"/><path d="M22 66 L28 40 L52 40 L58 66 Z" fill="#f8fafc" stroke="#c084fc" stroke-width="2.2"/><polygon points="22,32 24,10 40,6 56,10 58,32" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.8"/><circle cx="40" cy="35" r="11" fill="#fed7aa"/></svg>`
+  },
+  kaido_dragon: {
+    id: 'kaido_dragon', universe: 'onepiece', name: 'Tứ Hoàng Bách Thú Kaido', tribe: 'Rồng', level: 4,
+    hp: 50, atk: 44, def: 35, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'ATK', mult: 3 },
+      { type: 'DEF', mult: 2 }, { type: 'MAGIC', mult: 2 }, { type: 'ATK', mult: 2 }, { type: 'MOVE', mult: 2 }
+    ],
+    magic: { name: 'Nhiệt Tức Bolo Breath', costs: { MAGIC: 3, ATK: 1 }, cooldown: 2, shape: 'LINE', range: 4, targetType: 'ENEMY', type: 'DAMAGE', value: 34, burn: 8, fxStyle: 'FIRE', desc: 'Cần 3✨ + 1⚔️ (Trục thẳng 4 ô, Hồi 2 lượt): Khè cột lửa hủy diệt gây 34 sát thương + Bỏng -8 HP!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M18 64 Q10 38 40 42 Q68 44 42 18" fill="none" stroke="#0284c7" stroke-width="14" stroke-linecap="round"/><polygon points="30,18 24,4 38,14 48,14 58,4 52,18" fill="#fde047"/><circle cx="42" cy="19" r="9" fill="#38bdf8"/></svg>`
+  },
+
+  // ======================= BLEACH UNIVERSE =======================
+  kon_soul: {
+    id: 'kon_soul', universe: 'bleach', name: 'Linh Hồn Nhồi Bông Kon', tribe: 'Thông Linh', level: 1,
+    hp: 15, atk: 12, def: 12, flying: false, speed: 2,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MOVE', mult: 1 }, { type: 'TRAP', mult: 1 }
+    ],
+    onSummonCrest: { type: 'MOVE', amount: 1 },
+    passiveDesc: 'Đôi chân lò xo chạy 2 ô/1👟 và tặng ngay +1👟 khi xuất hiện!',
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><circle cx="40" cy="40" r="22" fill="#f59e0b" stroke="#92400e" stroke-width="3"/><circle cx="40" cy="42" r="14" fill="#fde68a"/><circle cx="35" cy="39" r="2.5" fill="#000"/><circle cx="45" cy="39" r="2.5" fill="#000"/></svg>`
+  },
+  rukia_ice: {
+    id: 'rukia_ice', universe: 'bleach', name: 'Kuchiki Rukia Băng Tuyết', tribe: 'Phù Thủy', level: 1,
+    hp: 15, atk: 15, def: 15, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 1 }, { type: 'DEF', mult: 1 }
+    ],
+    magic: { name: 'Vũ Điệu Bạch Tuyết Sode no Shirayuki', costs: { MAGIC: 1, TRAP: 1 }, cooldown: 1, shape: 'DIAMOND', range: 2, targetType: 'ENEMY', type: 'DAMAGE', value: 10, stun: true, fxStyle: 'WATER', desc: 'Cần 1✨ + 1⚡: Đóng băng kẻ địch tầm 2 ô gây 10 sát thương & Trói Chân 1 lượt!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M22 66 L28 42 L52 42 L58 66 Z" fill="#f8fafc" stroke="#38bdf8" stroke-width="2"/><circle cx="40" cy="34" r="11" fill="#ffedd5"/><path d="M26 26 Q40 14 54 26 L56 42 L48 34 L32 34 L24 42 Z" fill="#0f172a"/></svg>`
+  },
+  yoruichi_flash: {
+    id: 'yoruichi_flash', universe: 'bleach', name: 'Thuấn Thần Yoruichi', tribe: 'Nhẫn Giả', level: 2,
+    hp: 22, atk: 25, def: 16, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MOVE', mult: 2 }, { type: 'MAGIC', mult: 2 }, { type: 'ATK', mult: 1 }
+    ],
+    magic: { name: 'Thuấn Bộ Lôi Thần Chiến Hình', costs: { MAGIC: 1, MOVE: 1 }, cooldown: 1, shape: 'DIAMOND', range: 4, targetType: 'EMPTY_TILE', type: 'TELEPORT_SHOCK', landingShock: 14, fxStyle: 'LIGHTNING', desc: 'Cần 1✨ + 1👟: Thuấn bộ dịch chuyển 4 ô và phóng sét 14 sát thương quanh điểm đáp!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M22 66 L28 42 L52 42 L58 66 Z" fill="#f97316" stroke="#fde047" stroke-width="2"/><circle cx="40" cy="35" r="11" fill="#b45309"/><path d="M24 28 Q40 10 56 28 Z" fill="#581c87"/></svg>`
+  },
+  byakuya_senbon: {
+    id: 'byakuya_senbon', universe: 'bleach', name: 'Đội Trưởng Byakuya Senbonzakura', tribe: 'Phù Thủy', level: 2,
+    hp: 24, atk: 24, def: 20, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 2 }, { type: 'DEF', mult: 2 }, { type: 'ATK', mult: 1 }
+    ],
+    magic: { name: 'Thiên Bản Anh Hoa Kageyoshi', costs: { MAGIC: 1, ATK: 1 }, cooldown: 1, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 18, fxStyle: 'WIND_SPIRAL', desc: 'Cần 1✨ + 1⚔️: Ngàn cánh hoa anh đào sắc lẻm chém 18 sát thương tầm 3 ô!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M20 66 L26 40 L54 40 L60 66 Z" fill="#f8fafc" stroke="#ec4899" stroke-width="2.2"/><circle cx="40" cy="34" r="11" fill="#ffedd5"/><path d="M26 22 L54 22 L56 44 L48 32 L32 32 L24 44 Z" fill="#090d16"/><circle cx="64" cy="24" r="4" fill="#f472b6"/></svg>`
+  },
+  ulquiorra_cero: {
+    id: 'ulquiorra_cero', universe: 'bleach', name: 'Espada Ulquiorra Segunda', tribe: 'Ác Quỷ', level: 3,
+    hp: 32, atk: 34, def: 22, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 2 }, { type: 'ATK', mult: 2 }, { type: 'MOVE', mult: 2 }, { type: 'DEF', mult: 1 }
+    ],
+    magic: { name: 'Lanza del Relampago', costs: { MAGIC: 2, ATK: 1 }, cooldown: 2, shape: 'LINE', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 27, fxStyle: 'WIND_SPIRAL', desc: 'Cần 2✨ + 1⚔️ (Trục thẳng 3 ô, Hồi 2 lượt): Phóng thương linh lực xanh lục gây 27 sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><polygon points="40,42 4,12 16,52" fill="#090d16" stroke="#10b981" stroke-width="2"/><polygon points="40,42 76,12 64,52" fill="#090d16" stroke="#10b981" stroke-width="2"/><circle cx="40" cy="34" r="12" fill="#f8fafc"/><line x1="35" y1="36" x2="35" y2="45" stroke="#10b981" stroke-width="2"/></svg>`
+  },
+  aizen_kyoka: {
+    id: 'aizen_kyoka', universe: 'bleach', name: 'Sosuke Aizen Hogyoku', tribe: 'Phù Thủy', level: 3,
+    hp: 34, atk: 32, def: 25, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 2 }, { type: 'TRAP', mult: 2 }, { type: 'DEF', mult: 2 }, { type: 'ATK', mult: 1 }
+    ],
+    trap: { name: 'Kính Hoa Thủy Nguyệt Hoàn Hảo', cost: 1, type: 'DODGE', value: 999, desc: 'Tốn 1⚡ khi bị đánh: Thôi miên hoàn toàn khiến đối thủ chém vào hư không!' },
+    magic: { name: 'Hado #90: Hắc Quan (Kurohitsugi)', costs: { MAGIC: 2, TRAP: 1 }, cooldown: 2, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 25, fxStyle: 'DARK_MAGIC', desc: 'Cần 2✨ + 1⚡ (Hồi 2 lượt): Quan tài trọng lực đen nghiền nát mục tiêu tầm 3 ô gây 25 sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M18 68 L26 40 L54 40 L62 68 Z" fill="#f8fafc" stroke="#a855f7" stroke-width="2.2"/><circle cx="40" cy="34" r="11" fill="#ffedd5"/><path d="M28 22 Q44 14 54 28" fill="#78350f"/><circle cx="40" cy="52" r="5" fill="#6366f1"/></svg>`
+  },
+  bankai_ichigo: {
+    id: 'bankai_ichigo', universe: 'bleach', name: 'Tử Thần Tối Thượng Bankai Ichigo', tribe: 'Chiến Binh', level: 4,
+    hp: 45, atk: 46, def: 30, flying: true, speed: 2,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'ATK', mult: 3 },
+      { type: 'MOVE', mult: 2 }, { type: 'ATK', mult: 2 }, { type: 'MAGIC', mult: 2 }, { type: 'TRAP', mult: 2 }
+    ],
+    passiveDesc: 'Tốc độ Bankai Tensa Zangetsu: Bay & đi 2 ô mỗi 1👟 Bước Chân!',
+    magic: { name: 'Mugetsu — Vô Nguyệt Trảm', costs: { MAGIC: 2, ATK: 2 }, cooldown: 2, shape: 'LINE', range: 4, targetType: 'ENEMY', type: 'DAMAGE', value: 38, fxStyle: 'DARK_MAGIC', desc: 'Cần 2✨ + 2⚔️ (Trục thẳng 4 ô, Hồi 2 lượt): Nhát chém đen tối thượng cắt ngang 4 ô gây 38 sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M18 68 L26 38 L54 38 L62 68 Z" fill="#090d16" stroke="#ef4444" stroke-width="2.4"/><polygon points="22,32 18,12 34,22 42,8 50,22 62,12 58,32" fill="#f97316"/><circle cx="40" cy="34" r="11" fill="#ffedd5"/><line x1="12" y1="64" x2="70" y2="12" stroke="#090d16" stroke-width="5"/><line x1="12" y1="64" x2="70" y2="12" stroke="#ef4444" stroke-width="1.5"/></svg>`
   }
 };
 
+/**
+ * Campaign Story Tower Stages:
+ * Clear Stages 1–5 (Yugi Arc) to unlock ALL Multiverse Tabs + Clear Stages 6–10 for Ultimate Legends!
+ */
+const CAMPAIGN_STAGES = [
+  {
+    stage: 1,
+    arc: 'yugioh',
+    opponentId: 'joey',
+    name: 'Ải 1: Joey Wheeler — Thử Thách Nhiệt Huyết',
+    diff: 'easy',
+    rewardGold: 150,
+    unlockChar: 'joey',
+    desc: 'Khởi đầu hành trình Vương Quốc Xúc Xắc với luật Tập Sự dễ làm quen.'
+  },
+  {
+    stage: 2,
+    arc: 'yugioh',
+    opponentId: 'mai',
+    name: 'Ải 2: Mai Valentine — Cơn Lốc Bầu Trời',
+    diff: 'easy',
+    rewardGold: 180,
+    unlockChar: 'mai',
+    desc: 'Đối đầu đội hình Chiến Điểu biết Bay vượt địa hình của Mai!'
+  },
+  {
+    stage: 3,
+    arc: 'yugioh',
+    opponentId: 'duke',
+    name: 'Ải 3: Duke Devlin — Cha Đẻ Cờ Xúc Xắc',
+    diff: 'normal',
+    rewardGold: 220,
+    unlockChar: 'duke',
+    desc: 'Cẩn thận Cổng Xoáy Warp Vortex và Chiến Thần Orgoth của Duke!'
+  },
+  {
+    stage: 4,
+    arc: 'yugioh',
+    opponentId: 'kaiba',
+    name: 'Ải 4: Seto Kaiba — Uy Quyền Rồng Trắng',
+    diff: 'normal',
+    rewardGold: 260,
+    unlockChar: 'kaiba',
+    desc: 'Vượt qua sức mạnh hủy diệt của Rồng Trắng Mắt Xanh!'
+  },
+  {
+    stage: 5,
+    arc: 'yugioh',
+    opponentId: 'marik',
+    name: 'Ải 5 [CHUNG KẾT YUGI]: Yami Marik — Bóng Tối Ngàn Năm',
+    diff: 'hard',
+    rewardGold: 400,
+    unlockChar: 'marik',
+    unlockMultiverse: true,
+    desc: 'Đánh bại Trùm cuối Yami Marik để MỞ KHÓA CỐT TRUYỆN ĐA VŨ TRỤ (Naruto · Dragon Ball · One Piece · Bleach)!'
+  },
+  {
+    stage: 6,
+    arc: 'multiverse',
+    opponentId: 'sasuke',
+    name: 'Ải 6: Uchiha Sasuke — Luân Hồi Nhãn Rinnegan',
+    diff: 'normal',
+    rewardGold: 300,
+    unlockChar: 'sasuke',
+    desc: 'Đối đầu Thiên Thủ Lực hoán đổi vị trí và Susanoo Toàn Chân Thể!'
+  },
+  {
+    stage: 7,
+    arc: 'multiverse',
+    opponentId: 'naruto',
+    name: 'Ải 7: Uzumaki Naruto — Đại Chiến Nhẫn Giới',
+    diff: 'hard',
+    rewardGold: 350,
+    unlockChar: 'naruto',
+    desc: 'Chạm trán Hokage Đệ Thất cùng Cửu Vĩ Kurama & Phi Lôi Thần Thuật!'
+  },
+  {
+    stage: 8,
+    arc: 'multiverse',
+    opponentId: 'luffy',
+    name: 'Ải 8: Monkey D. Luffy — Tứ Hoàng Đại Hải Trình',
+    diff: 'hard',
+    rewardGold: 400,
+    unlockChar: 'luffy',
+    desc: 'Vượt qua lồng ROOM của Law, kiếm khí Zoro và Thần Mặt Trời Gear 5!'
+  },
+  {
+    stage: 9,
+    arc: 'multiverse',
+    opponentId: 'ichigo',
+    name: 'Ải 9: Kurosaki Ichigo — Tử Thần Bankai',
+    diff: 'hard',
+    rewardGold: 450,
+    unlockChar: 'ichigo',
+    desc: 'Tốc độ Thuấn Bộ và nhát chém Vô Nguyệt Mugetsu xuyên bản đồ!'
+  },
+  {
+    stage: 10,
+    arc: 'multiverse',
+    opponentId: 'goku',
+    name: 'Ải 10 [ĐỈNH THÁP ĐA VŨ TRỤ]: Son Goku — Bản Năng Vô Cực',
+    diff: 'hard',
+    rewardGold: 600,
+    unlockChar: 'goku',
+    desc: 'Trận chiến tối thượng trên đỉnh Tháp Đa Vũ Trụ!'
+  }
+];
+
+const STARTER_BASIC_DECK = [
+  'kuriboh', 'kuriboh', 'imp', 'imp',
+  'baby_dragon', 'baby_dragon', 'karbonala', 'karbonala',
+  'warp_vortex', 'celtic', 'croco', 'gaia'
+];
+
+const GACHA_PACKS = [
+  {
+    id: 'pack_standard',
+    name: '📦 Gói Xúc Xắc Ngàn Năm',
+    cost: 100,
+    count: 1,
+    desc: 'Mở 1 viên xúc xắc ngẫu nhiên từ các Vũ Trụ đã mở khóa (Tỷ lệ: 40% Lv.1 · 32% Lv.2 · 20% Lv.3 · 8% Lv.4 Huyền Thoại).'
+  },
+  {
+    id: 'pack_multiverse_rare',
+    name: '🌌 Rương Huyền Thoại Đa Vũ Trụ (x3)',
+    cost: 260,
+    count: 3,
+    guaranteedMinLv: 3,
+    allUniversesPool: true,
+    desc: 'Mở 3 viên xúc xắc xuyên TẤT CẢ 5 Vũ Trụ (Yu-Gi-Oh, Naruto, Dragon Ball, One Piece, Bleach) — Cam kết tối thiểu 1 viên Cấp 3 hoặc Cấp 4!'
+  }
+];
+
+const ADMIN_CODES = ['ADMIN', 'VUA777', 'YUGIOH999', 'UNLOCKALL'];
+
 window.DDM_DATA = {
   UNIVERSES,
+  MAX_CREST_CAP,
+  DICE_LV_PROBABILITY,
   CRESTS,
   getCrestSVG,
   formatSkillCostsText,
@@ -1709,5 +2302,9 @@ window.DDM_DATA = {
   getTribeAdvantageBonus,
   CUBE_NETS,
   CHARACTERS,
-  MONSTER_DB
+  MONSTER_DB,
+  CAMPAIGN_STAGES,
+  STARTER_BASIC_DECK,
+  GACHA_PACKS,
+  ADMIN_CODES
 };
