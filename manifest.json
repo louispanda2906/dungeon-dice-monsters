@@ -1,0 +1,10 @@
+{
+  "name": "Dungeon Dice Monsters - Cờ Xúc Xắc Ngục Tối",
+  "short_name": "DDM Yu-Gi-Oh!",
+  "description": "Web Game chiến thuật đổ xúc xắc Kiếm Khiên Phép & trải đường hầm lấy cảm hứng từ Yu-Gi-Oh! Dungeon Dice Monsters",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070913",
+  "theme_color": "#0f1528",
+  "orientation": "any"
+}

@@ -1,0 +1,1131 @@
+/**
+ * Dungeon Dice Monsters - Core Game Engine v2.0
+ * Pure Dice Probability (No 100% Pity), Multi-Crest Skill Requirements, Cooldowns,
+ * Full Range Zone Computation, Teleport / Warp / Rinnegan Swap, Burn & Stun Statuses
+ */
+
+class DDMEngine {
+  constructor() {
+    this.cols = 11;
+    this.rows = 15;
+    this.mode = 'ai'; // 'ai' | 'pvp' | 'online'
+    this.aiDifficulty = 'hard'; // 'easy' | 'normal' | 'hard' | 'godlike'
+    this.turnNumber = 1;
+    this.currentPlayer = 1;
+    this.phase = 'ROLL'; // 'ROLL' | 'SUMMON' | 'ACTION' | 'GAMEOVER'
+    this.winner = null;
+
+    this.grid = [];
+    this.units = [];
+    this.nextUnitId = 1;
+
+    this.players = { 1: null, 2: null };
+    this.lastRoll = null;
+    this.logs = [];
+  }
+
+  initGame({
+    mode = 'ai',
+    aiDifficulty = 'hard',
+    boardType = 'compact',
+    p1Char = 'yugi',
+    p2Char = 'duke',
+    p1Deck = null,
+    p2Deck = null
+  }) {
+    this.mode = mode;
+    this.aiDifficulty = aiDifficulty;
+    if (boardType === 'classic') {
+      this.cols = 13;
+      this.rows = 19;
+    } else {
+      this.cols = 11;
+      this.rows = 15;
+    }
+
+    this.turnNumber = 1;
+    this.currentPlayer = 1;
+    this.phase = 'ROLL';
+    this.winner = null;
+    this.units = [];
+    this.nextUnitId = 1;
+    this.lastRoll = null;
+    this.logs = [];
+
+    const midX = Math.floor(this.cols / 2);
+
+    this.grid = [];
+    for (let y = 0; y < this.rows; y++) {
+      const row = [];
+      for (let x = 0; x < this.cols; x++) {
+        row.push({ tileOwner: 0, isLord: 0 });
+      }
+      this.grid.push(row);
+    }
+
+    // Place Monster Lords: P2 at top (midX, 0), P1 at bottom (midX, rows - 1)
+    this.grid[0][midX] = { tileOwner: 2, isLord: 2 };
+    this.grid[this.rows - 1][midX] = { tileOwner: 1, isLord: 1 };
+
+    const c1 = window.DDM_DATA.CHARACTERS[p1Char] || window.DDM_DATA.CHARACTERS.yugi;
+    const c2 = window.DDM_DATA.CHARACTERS[p2Char] || window.DDM_DATA.CHARACTERS.duke;
+
+    const deck1Ids = (p1Deck && p1Deck.length === 12) ? [...p1Deck] : [...c1.defaultDeck];
+    const deck2Ids = (p2Deck && p2Deck.length === 12) ? [...p2Deck] : [...c2.defaultDeck];
+
+    this.players[1] = this.createPlayerState(1, c1, deck1Ids, midX, this.rows - 1);
+    this.players[2] = this.createPlayerState(2, c2, deck2Ids, midX, 0);
+
+    // Going-second balance: P2 starts with 1 DEF crest
+    this.players[2].crests.DEF = 1;
+
+    this.autoSelectThreeDice(1);
+    this.autoSelectThreeDice(2);
+
+    this.addLog(`⚡ Khai cuộc! ${c1.name} đối đầu ${c2.name}!`, 'alert');
+  }
+
+  createPlayerState(id, charData, deckIds, lordX, lordY) {
+    const pool = deckIds.map((mId, idx) => ({
+      uid: `p${id}_d${idx + 1}`,
+      monsterId: mId,
+      used: false
+    }));
+
+    return {
+      id,
+      charId: charData.id,
+      name: charData.name,
+      hearts: 3,
+      lordX,
+      lordY,
+      crests: { MOVE: 0, ATK: 0, DEF: 0, MAGIC: 0, TRAP: 0 },
+      pool,
+      selectedDiceUids: []
+    };
+  }
+
+  addLog(text, type = 'normal') {
+    this.logs.unshift({
+      id: Date.now() + Math.random(),
+      turn: this.turnNumber,
+      text,
+      type
+    });
+    if (this.logs.length > 55) this.logs.pop();
+  }
+
+  getAvailablePool(playerId) {
+    const p = this.players[playerId];
+    let unused = p.pool.filter(d => !d.used);
+    if (unused.length === 0) {
+      const aliveUids = new Set(this.units.filter(u => u.owner === playerId).map(u => u.dieUid));
+      p.pool.forEach(d => {
+        if (!aliveUids.has(d.uid)) d.used = false;
+      });
+      unused = p.pool.filter(d => !d.used);
+    }
+    return unused;
+  }
+
+  autoSelectThreeDice(playerId) {
+    const p = this.players[playerId];
+    const unused = this.getAvailablePool(playerId);
+    if (unused.length <= 3) {
+      p.selectedDiceUids = unused.map(d => d.uid);
+      return p.selectedDiceUids;
+    }
+
+    const byLevel = { 1: [], 2: [], 3: [], 4: [] };
+    unused.forEach(d => {
+      const m = window.DDM_DATA.MONSTER_DB[d.monsterId];
+      byLevel[m.level].push(d);
+    });
+
+    const myTiles = this.countOwnedTiles(playerId);
+    const preferredOrder = myTiles < 13 ? [1, 2, 3, 4] : [2, 3, 1, 4];
+
+    for (const lv of preferredOrder) {
+      if (byLevel[lv].length >= 3) {
+        p.selectedDiceUids = byLevel[lv].slice(0, 3).map(d => d.uid);
+        return p.selectedDiceUids;
+      }
+    }
+    for (const lv of preferredOrder) {
+      if (byLevel[lv].length === 2) {
+        const rest = unused.filter(d => !byLevel[lv].includes(d));
+        p.selectedDiceUids = [byLevel[lv][0].uid, byLevel[lv][1].uid, rest[0].uid];
+        return p.selectedDiceUids;
+      }
+    }
+
+    p.selectedDiceUids = unused.slice(0, 3).map(d => d.uid);
+    return p.selectedDiceUids;
+  }
+
+  countOwnedTiles(playerId) {
+    let c = 0;
+    for (let y = 0; y < this.rows; y++) {
+      for (let x = 0; x < this.cols; x++) {
+        if (this.grid[y][x].tileOwner === playerId) c++;
+      }
+    }
+    return c;
+  }
+
+  /**
+   * Pure Dice Roll (forcedFaceIndices optional for Online P2P exact sync!)
+   */
+  rollSelectedDice(forcedFaceIndices = null) {
+    const p = this.players[this.currentPlayer];
+    const validUnused = this.getAvailablePool(this.currentPlayer);
+    p.selectedDiceUids = p.selectedDiceUids.filter(uid => validUnused.some(d => d.uid === uid));
+    if (p.selectedDiceUids.length < Math.min(3, validUnused.length)) {
+      this.autoSelectThreeDice(this.currentPlayer);
+    }
+
+    const chosenDice = p.selectedDiceUids.map(uid => p.pool.find(d => d.uid === uid)).filter(Boolean);
+    const results = chosenDice.map((d, idx) => {
+      const m = window.DDM_DATA.MONSTER_DB[d.monsterId];
+      const faceIndex = (forcedFaceIndices && typeof forcedFaceIndices[idx] === 'number')
+        ? forcedFaceIndices[idx]
+        : Math.floor(Math.random() * 6);
+      return {
+        dieUid: d.uid,
+        monsterId: d.monsterId,
+        level: m.level,
+        faceIndex,
+        face: { ...m.faces[faceIndex] }
+      };
+    });
+
+    const gainedCrests = { MOVE: 0, ATK: 0, DEF: 0, MAGIC: 0, TRAP: 0 };
+    const summonByLevel = {};
+
+    results.forEach(r => {
+      if (r.face.type === 'SUMMON') {
+        if (!summonByLevel[r.level]) summonByLevel[r.level] = [];
+        summonByLevel[r.level].push(r);
+      } else {
+        gainedCrests[r.face.type] += r.face.mult;
+        p.crests[r.face.type] = Math.min(99, p.crests[r.face.type] + r.face.mult);
+      }
+    });
+
+    const summonableDice = [];
+    Object.keys(summonByLevel).forEach(lvStr => {
+      const lv = Number(lvStr);
+      if (summonByLevel[lv].length >= 2) {
+        chosenDice.forEach(d => {
+          const m = window.DDM_DATA.MONSTER_DB[d.monsterId];
+          if (m.level === lv) {
+            summonableDice.push({
+              dieUid: d.uid,
+              monsterId: d.monsterId,
+              level: m.level
+            });
+          }
+        });
+      }
+    });
+
+    const gainParts = [];
+    Object.entries(gainedCrests).forEach(([k, v]) => {
+      if (v > 0) gainParts.push(`+${v}${window.DDM_DATA.CRESTS[k].emoji}`);
+    });
+    const logType = this.currentPlayer === 1 ? 'p1' : 'p2';
+    this.addLog(
+      `🎲 ${p.name} đổ xúc xắc: ${gainParts.length ? gainParts.join(' ') : 'Toàn Ngôi Sao ⭐'}${summonableDice.length ? ' — ĐỦ ẤN TRIỆU HỒI!' : ''}`,
+      logType
+    );
+
+    this.lastRoll = {
+      faceIndices: results.map(r => r.faceIndex),
+      results,
+      gainedCrests,
+      summonableDice
+    };
+
+    this.phase = summonableDice.length > 0 ? 'SUMMON' : 'ACTION';
+    return this.lastRoll;
+  }
+
+  getTransformedNetCells(netIndex, rotation = 0, flipped = false) {
+    const net = window.DDM_DATA.CUBE_NETS[netIndex % window.DDM_DATA.CUBE_NETS.length];
+    return net.cells.map(([cx, cy]) => {
+      let x = flipped ? -cx : cx;
+      let y = cy;
+      const rot = ((rotation % 4) + 4) % 4;
+      for (let r = 0; r < rot; r++) {
+        const nx = -y;
+        const ny = x;
+        x = nx;
+        y = ny;
+      }
+      return [x, y];
+    });
+  }
+
+  canPlaceDungeon(playerId, anchorX, anchorY, netIndex, rotation = 0, flipped = false) {
+    const offsets = this.getTransformedNetCells(netIndex, rotation, flipped);
+    const coords = offsets.map(([dx, dy]) => [anchorX + dx, anchorY + dy]);
+
+    let touchesOwnTerritory = false;
+    const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+
+    for (const [x, y] of coords) {
+      if (x < 0 || x >= this.cols || y < 0 || y >= this.rows) {
+        return { valid: false, coords, reason: 'Ngoài biên đấu trường' };
+      }
+      const cell = this.grid[y][x];
+      if (cell.tileOwner !== 0 || cell.isLord !== 0) {
+        return { valid: false, coords, reason: 'Đè lên đường hầm có sẵn' };
+      }
+
+      for (const [ox, oy] of dirs) {
+        const nx = x + ox;
+        const ny = y + oy;
+        if (nx >= 0 && nx < this.cols && ny >= 0 && ny < this.rows) {
+          if (this.grid[ny][nx].tileOwner === playerId) {
+            touchesOwnTerritory = true;
+          }
+        }
+      }
+    }
+
+    if (!touchesOwnTerritory) {
+      return { valid: false, coords, reason: 'Phải nối tiếp vào lãnh địa đường hầm của bạn' };
+    }
+
+    return { valid: true, coords };
+  }
+
+  placeDungeonAndSummon(playerId, dieUid, anchorX, anchorY, netIndex, rotation = 0, flipped = false) {
+    const check = this.canPlaceDungeon(playerId, anchorX, anchorY, netIndex, rotation, flipped);
+    if (!check.valid) return { ok: false, reason: check.reason };
+
+    const p = this.players[playerId];
+    const dieObj = p.pool.find(d => d.uid === dieUid);
+    if (!dieObj || dieObj.used) return { ok: false, reason: 'Xúc xắc không hợp lệ' };
+
+    const mData = window.DDM_DATA.MONSTER_DB[dieObj.monsterId];
+    dieObj.used = true;
+
+    check.coords.forEach(([x, y]) => {
+      this.grid[y][x].tileOwner = playerId;
+    });
+
+    const unit = {
+      id: this.nextUnitId++,
+      dieUid: dieObj.uid,
+      monsterId: mData.id,
+      owner: playerId,
+      x: anchorX,
+      y: anchorY,
+      maxHp: mData.hp,
+      hp: mData.hp,
+      baseAtk: mData.atk,
+      tempAtk: 0,
+      def: mData.def,
+      flying: !!mData.flying,
+      speed: mData.speed ?? 1,
+      isItem: !!mData.isItem,
+      movedThisTurn: false,
+      attackedThisTurn: false,
+      castedThisTurn: false,
+      cooldownLeft: 0,
+      stunned: false,
+      burnDmg: 0
+    };
+
+    this.units.push(unit);
+
+    if (mData.onSummonCrest) {
+      const ct = mData.onSummonCrest.type;
+      const amt = mData.onSummonCrest.amount;
+      p.crests[ct] = Math.min(99, p.crests[ct] + amt);
+    }
+
+    this.autoSelectThreeDice(playerId);
+    this.phase = 'ACTION';
+    this.addLog(
+      `✨ ${p.name} KHAI MỞ XÚC XẮC triệu hồi [${mData.name}] tại (${anchorX + 1}, ${anchorY + 1})!`,
+      playerId === 1 ? 'p1' : 'p2'
+    );
+
+    return { ok: true, unit, coords: check.coords };
+  }
+
+  skipSummon() {
+    if (this.phase === 'SUMMON') {
+      this.phase = 'ACTION';
+    }
+  }
+
+  getUnitAt(x, y) {
+    return this.units.find(u => u.x === x && u.y === y) || null;
+  }
+
+  getUnitById(id) {
+    return this.units.find(u => u.id === id) || null;
+  }
+
+  getUnitAtk(unit) {
+    return unit.baseAtk + (unit.tempAtk || 0);
+  }
+
+  getReachableCells(unitId) {
+    const unit = this.getUnitById(unitId);
+    const reachable = new Map();
+    if (!unit || unit.isItem || unit.speed <= 0 || unit.stunned) return reachable;
+
+    const p = this.players[unit.owner];
+    const maxCrests = p.crests.MOVE;
+    if (maxCrests <= 0) return reachable;
+
+    const maxStepUnits = maxCrests * unit.speed;
+    const bestSteps = new Map();
+    bestSteps.set(`${unit.x},${unit.y}`, 0);
+
+    const queue = [{ x: unit.x, y: unit.y, stepUnits: 0, path: [[unit.x, unit.y]] }];
+    const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+
+    while (queue.length > 0) {
+      queue.sort((a, b) => a.stepUnits - b.stepUnits);
+      const cur = queue.shift();
+
+      for (const [dx, dy] of dirs) {
+        const nx = cur.x + dx;
+        const ny = cur.y + dy;
+        if (nx < 0 || nx >= this.cols || ny < 0 || ny >= this.rows) continue;
+
+        const cell = this.grid[ny][nx];
+        if (cell.tileOwner === 0 || cell.isLord !== 0) continue;
+
+        const occ = this.getUnitAt(nx, ny);
+        let addStepUnits = 1;
+        if (occ) {
+          // Friendly Warp Vortex allows walking over it for 1 normal step!
+          if (occ.monsterId === 'warp_vortex' && occ.owner === unit.owner) {
+            addStepUnits = 1;
+          } else if (unit.flying) {
+            addStepUnits = 2 * unit.speed;
+          } else {
+            continue;
+          }
+        }
+
+        const nextSteps = cur.stepUnits + addStepUnits;
+        const crestCost = Math.ceil(nextSteps / unit.speed);
+        if (crestCost > maxCrests || nextSteps > maxStepUnits) continue;
+
+        const nKey = `${nx},${ny}`;
+        if (!bestSteps.has(nKey) || nextSteps < bestSteps.get(nKey)) {
+          bestSteps.set(nKey, nextSteps);
+          const nextPath = [...cur.path, [nx, ny]];
+          queue.push({ x: nx, y: ny, stepUnits: nextSteps, path: nextPath });
+
+          if (!occ) {
+            reachable.set(nKey, { x: nx, y: ny, crestCost, path: nextPath });
+          }
+        }
+      }
+    }
+
+    return reachable;
+  }
+
+  moveUnit(unitId, targetX, targetY) {
+    const unit = this.getUnitById(unitId);
+    if (!unit || unit.owner !== this.currentPlayer || unit.stunned) return { ok: false };
+
+    const reach = this.getReachableCells(unitId);
+    const dest = reach.get(`${targetX},${targetY}`);
+    if (!dest) return { ok: false };
+
+    const p = this.players[unit.owner];
+    p.crests.MOVE -= dest.crestCost;
+    unit.x = targetX;
+    unit.y = targetY;
+    unit.movedThisTurn = true;
+
+    const m = window.DDM_DATA.MONSTER_DB[unit.monsterId];
+    this.addLog(
+      `👟 [${m.name}] tiến tới (${targetX + 1}, ${targetY + 1}) (-${dest.crestCost}👟).`,
+      unit.owner === 1 ? 'p1' : 'p2'
+    );
+
+    return { ok: true, path: dest.path, crestCost: dest.crestCost };
+  }
+
+  getAttackTargets(unitId) {
+    const unit = this.getUnitById(unitId);
+    if (!unit || unit.attackedThisTurn || this.getUnitAtk(unit) <= 0) return [];
+
+    const p = this.players[unit.owner];
+    if (p.crests.ATK < 1) return [];
+
+    const enemyId = unit.owner === 1 ? 2 : 1;
+    const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+    const targets = [];
+
+    for (const [dx, dy] of dirs) {
+      const nx = unit.x + dx;
+      const ny = unit.y + dy;
+      if (nx < 0 || nx >= this.cols || ny < 0 || ny >= this.rows) continue;
+
+      if (this.grid[ny][nx].isLord === enemyId) {
+        targets.push({ type: 'LORD', x: nx, y: ny, playerId: enemyId });
+        continue;
+      }
+
+      const occ = this.getUnitAt(nx, ny);
+      if (occ && occ.owner === enemyId) {
+        targets.push({ type: 'UNIT', x: nx, y: ny, unit: occ });
+      }
+    }
+
+    return targets;
+  }
+
+  attackLord(unitId, targetPlayerId) {
+    const unit = this.getUnitById(unitId);
+    if (!unit || unit.attackedThisTurn) return { ok: false };
+
+    const attackerPlayer = this.players[unit.owner];
+    const defenderPlayer = this.players[targetPlayerId];
+    if (attackerPlayer.crests.ATK < 1) return { ok: false };
+
+    const attackerSnapshot = { ...unit, currentAtk: this.getUnitAtk(unit) };
+
+    attackerPlayer.crests.ATK -= 1;
+    unit.attackedThisTurn = true;
+    defenderPlayer.hearts = Math.max(0, defenderPlayer.hearts - 1);
+
+    const m = window.DDM_DATA.MONSTER_DB[unit.monsterId];
+    this.addLog(
+      `💥 ĐÒN CHÍ MẠNG! [${m.name}] chém trực diện Chúa Tể ${defenderPlayer.name} (-1 ❤️)!`,
+      'alert'
+    );
+
+    if (defenderPlayer.hearts <= 0) {
+      this.phase = 'GAMEOVER';
+      this.winner = unit.owner;
+      this.addLog(`🏆 ${attackerPlayer.name} GIÀNH CHIẾN THẮNG CHUNG CUỘC!`, 'alert');
+    }
+
+    return {
+      ok: true,
+      attackerSnapshot,
+      targetPlayerId,
+      remainingHearts: defenderPlayer.hearts,
+      gameOver: this.phase === 'GAMEOVER'
+    };
+  }
+
+  getDefenseOptions(attackerId, defenderId) {
+    const attacker = this.getUnitById(attackerId);
+    const defender = this.getUnitById(defenderId);
+    if (!attacker || !defender) return { canDefend: false, canTrap: false };
+
+    const defPlayer = this.players[defender.owner];
+    const defMonster = window.DDM_DATA.MONSTER_DB[defender.monsterId];
+
+    const canDefend = defPlayer.crests.DEF >= 1;
+    const canTrap = !!(defMonster.trap && defPlayer.crests.TRAP >= defMonster.trap.cost);
+
+    const atkVal = this.getUnitAtk(attacker);
+    const dmgIfNone = atkVal;
+    const dmgIfDef = Math.max(0, atkVal - defender.def);
+    const reflectIfDef = Math.max(0, defender.def - atkVal);
+
+    return {
+      canDefend,
+      canTrap,
+      trapInfo: defMonster.trap || null,
+      atkVal,
+      defVal: defender.def,
+      dmgIfNone,
+      dmgIfDef,
+      reflectIfDef
+    };
+  }
+
+  resolveUnitCombat(attackerId, defenderId, reaction = 'NONE') {
+    const attacker = this.getUnitById(attackerId);
+    const defender = this.getUnitById(defenderId);
+    if (!attacker || !defender) return { ok: false };
+
+    const atkPlayer = this.players[attacker.owner];
+    const defPlayer = this.players[defender.owner];
+    if (atkPlayer.crests.ATK < 1) return { ok: false };
+
+    const attackerSnapshot = { ...attacker, currentAtk: this.getUnitAtk(attacker) };
+    const defenderSnapshot = { ...defender };
+
+    atkPlayer.crests.ATK -= 1;
+    attacker.attackedThisTurn = true;
+
+    const atkM = window.DDM_DATA.MONSTER_DB[attacker.monsterId];
+    const defM = window.DDM_DATA.MONSTER_DB[defender.monsterId];
+    const atkVal = attackerSnapshot.currentAtk;
+
+    let defenderDmg = atkVal;
+    let attackerReflectDmg = 0;
+    let reactionUsed = 'NONE';
+    let trapType = null;
+
+    if (reaction === 'TRAP' && defM.trap && defPlayer.crests.TRAP >= defM.trap.cost) {
+      defPlayer.crests.TRAP -= defM.trap.cost;
+      reactionUsed = 'TRAP';
+      trapType = defM.trap.type;
+      if (defM.trap.type === 'DODGE') {
+        defenderDmg = 0;
+        this.addLog(`⚡ [${defM.name}] bật [${defM.trap.name}] né sạch đòn chém của [${atkM.name}]!`, 'alert');
+      } else if (defM.trap.type === 'ABSORB') {
+        defenderDmg = Math.max(0, atkVal - defM.trap.value);
+        this.addLog(`⚡ [${defM.name}] bật [${defM.trap.name}] giảm ${defM.trap.value} sát thương!`, 'alert');
+      }
+    } else if (reaction === 'DEF' && defPlayer.crests.DEF >= 1) {
+      defPlayer.crests.DEF -= 1;
+      reactionUsed = 'DEF';
+      if (atkVal >= defender.def) {
+        defenderDmg = atkVal - defender.def;
+      } else {
+        defenderDmg = 0;
+        attackerReflectDmg = defender.def - atkVal;
+      }
+    }
+
+    defender.hp = Math.max(0, defender.hp - defenderDmg);
+    if (attackerReflectDmg > 0) {
+      attacker.hp = Math.max(0, attacker.hp - attackerReflectDmg);
+    }
+
+    if (reactionUsed !== 'TRAP') {
+      const shieldTxt = reactionUsed === 'DEF' ? ' (Đã bật Khiên 🛡️)' : '';
+      this.addLog(
+        `⚔️ [${atkM.name}] giao chiến [${defM.name}]${shieldTxt}: gây ${defenderDmg} sát thương${attackerReflectDmg > 0 ? `, bị PHẢN ĐÒN ${attackerReflectDmg}!` : '.'}`,
+        attacker.owner === 1 ? 'p1' : 'p2'
+      );
+    }
+
+    const casualties = [];
+    const splashHits = [];
+
+    if (defender.hp <= 0) {
+      casualties.push({ ...defender });
+      this.removeUnitWithDeathEffects(defender, splashHits, casualties);
+    }
+    if (attacker.hp <= 0 && this.getUnitById(attacker.id)) {
+      casualties.push({ ...attacker });
+      this.removeUnitWithDeathEffects(attacker, splashHits, casualties);
+    }
+
+    return {
+      ok: true,
+      attackerSnapshot,
+      defenderSnapshot,
+      reactionUsed,
+      trapType,
+      defenderDmg,
+      attackerReflectDmg,
+      defenderPos: { x: defenderSnapshot.x, y: defenderSnapshot.y },
+      attackerPos: { x: attackerSnapshot.x, y: attackerSnapshot.y },
+      casualties,
+      splashHits
+    };
+  }
+
+  removeUnitWithDeathEffects(deadUnit, splashHits = [], casualties = []) {
+    this.units = this.units.filter(u => u.id !== deadUnit.id);
+    const m = window.DDM_DATA.MONSTER_DB[deadUnit.monsterId];
+    this.addLog(`💀 [${m.name}] đã bị tiêu diệt!`, deadUnit.owner === 1 ? 'p2' : 'p1');
+
+    if (deadUnit.monsterId === 'blast_orb') {
+      const enemyOwner = deadUnit.owner === 1 ? 2 : 1;
+      this.addLog(`💣 QUẢ CẦU BẪY PHÁT NỔ dữ dội quanh (${deadUnit.x + 1}, ${deadUnit.y + 1})!`, 'alert');
+      const victims = this.units.filter(
+        u => u.owner === enemyOwner && Math.max(Math.abs(u.x - deadUnit.x), Math.abs(u.y - deadUnit.y)) <= 1
+      );
+      victims.forEach(v => {
+        v.hp = Math.max(0, v.hp - 25);
+        splashHits.push({ x: v.x, y: v.y, dmg: 25 });
+        if (v.hp <= 0) {
+          casualties.push({ ...v });
+          this.units = this.units.filter(u => u.id !== v.id);
+          const vm = window.DDM_DATA.MONSTER_DB[v.monsterId];
+          this.addLog(`💀 [${vm.name}] bị nổ tung bởi Quả Cầu Bẫy!`, deadUnit.owner === 1 ? 'p1' : 'p2');
+        }
+      });
+    }
+  }
+
+  /**
+   * Compute full castable Range Zone cells + Valid Target cells + Detailed Multi-Crest Requirements
+   */
+  getSkillRangeCells(unit, skill) {
+    const cells = [];
+    const range = skill.range || 0;
+    const shape = skill.shape || 'DIAMOND';
+
+    if (shape === 'SELF') {
+      cells.push([unit.x, unit.y]);
+      return cells;
+    }
+
+    for (let y = 0; y < this.rows; y++) {
+      for (let x = 0; x < this.cols; x++) {
+        if (x === unit.x && y === unit.y) continue;
+        const dx = Math.abs(x - unit.x);
+        const dy = Math.abs(y - unit.y);
+
+        if (shape === 'AROUND_8' && Math.max(dx, dy) <= range) {
+          cells.push([x, y]);
+        } else if (shape === 'DIAMOND' && (dx + dy) <= range) {
+          cells.push([x, y]);
+        } else if (shape === 'LINE' && (dx === 0 || dy === 0) && (dx + dy) <= range) {
+          cells.push([x, y]);
+        }
+      }
+    }
+    return cells;
+  }
+
+  findWarpLandingTile(portalUnit) {
+    const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+    for (const [dx, dy] of dirs) {
+      const nx = portalUnit.x + dx;
+      const ny = portalUnit.y + dy;
+      if (nx < 0 || nx >= this.cols || ny < 0 || ny >= this.rows) continue;
+      if (this.grid[ny][nx].tileOwner !== 0 && this.grid[ny][nx].isLord === 0 && !this.getUnitAt(nx, ny)) {
+        return { x: nx, y: ny };
+      }
+    }
+    return null;
+  }
+
+  getMagicInfo(unitId) {
+    const unit = this.getUnitById(unitId);
+    if (!unit) return { hasSkill: false, canCast: false, rangeCells: [], targets: [], missingReasons: [] };
+
+    const m = window.DDM_DATA.MONSTER_DB[unit.monsterId];
+    if (!m.magic) return { hasSkill: false, canCast: false, rangeCells: [], targets: [], missingReasons: [] };
+
+    const skill = m.magic;
+    const p = this.players[unit.owner];
+    const rangeCells = this.getSkillRangeCells(unit, skill);
+    const missingReasons = [];
+
+    if (unit.castedThisTurn) {
+      missingReasons.push('Đã dùng kỹ năng lượt này');
+    }
+    if (unit.cooldownLeft > 0) {
+      missingReasons.push(`Hồi chiêu: còn ${unit.cooldownLeft} lượt`);
+    }
+    if (skill.mustNotMoved && unit.movedThisTurn) {
+      missingReasons.push('Yêu cầu đứng yên chưa di chuyển');
+    }
+    if (skill.mustNotAttacked && unit.attackedThisTurn) {
+      missingReasons.push('Yêu cầu chưa tấn công lượt này');
+    }
+    if ((skill.targetType === 'EMPTY_TILE') && unit.stunned) {
+      missingReasons.push('Đang bị trói chân không thể tốc biến');
+    }
+
+    const costs = skill.costs || {};
+    Object.entries(costs).forEach(([cType, reqAmt]) => {
+      const have = p.crests[cType] || 0;
+      if (have < reqAmt) {
+        missingReasons.push(`Thiếu ${reqAmt - have}${window.DDM_DATA.CRESTS[cType].emoji}`);
+      }
+    });
+
+    const enemyOwner = unit.owner === 1 ? 2 : 1;
+    const targets = [];
+
+    if (skill.targetType === 'SELF') {
+      targets.push({ x: unit.x, y: unit.y, unit });
+    } else if (skill.targetType === 'ENEMY') {
+      rangeCells.forEach(([rx, ry]) => {
+        const occ = this.getUnitAt(rx, ry);
+        if (occ && occ.owner === enemyOwner) {
+          targets.push({ x: rx, y: ry, unit: occ });
+        }
+      });
+    } else if (skill.targetType === 'EMPTY_TILE') {
+      rangeCells.forEach(([rx, ry]) => {
+        const g = this.grid[ry][rx];
+        if (g.tileOwner !== 0 && g.isLord === 0 && !this.getUnitAt(rx, ry)) {
+          targets.push({ x: rx, y: ry });
+        }
+      });
+    } else if (skill.targetType === 'ANY_UNIT') {
+      rangeCells.forEach(([rx, ry]) => {
+        const occ = this.getUnitAt(rx, ry);
+        if (occ && occ.id !== unit.id && !occ.isItem) {
+          targets.push({ x: rx, y: ry, unit: occ });
+        }
+      });
+    } else if (skill.targetType === 'ALLY_WARP') {
+      const landing = this.findWarpLandingTile(unit);
+      if (landing) {
+        rangeCells.forEach(([rx, ry]) => {
+          const occ = this.getUnitAt(rx, ry);
+          if (occ && occ.owner === unit.owner && occ.id !== unit.id && !occ.isItem) {
+            if (Math.abs(occ.x - unit.x) + Math.abs(occ.y - unit.y) > 1) {
+              targets.push({ x: rx, y: ry, unit: occ, landing });
+            }
+          }
+        });
+      }
+    }
+
+    const selfCast = skill.targetType === 'SELF';
+    const canCast = missingReasons.length === 0 && targets.length > 0;
+
+    return {
+      hasSkill: true,
+      canCast,
+      selfCast,
+      skill,
+      costs,
+      rangeCells,
+      targets,
+      missingReasons
+    };
+  }
+
+  castUnitMagic(unitId, targetX, targetY, forcedBonus = null) {
+    const unit = this.getUnitById(unitId);
+    if (!unit) return { ok: false };
+
+    const info = this.getMagicInfo(unitId);
+    if (!info.canCast) return { ok: false, reason: info.missingReasons.join(', ') };
+
+    const p = this.players[unit.owner];
+    const m = window.DDM_DATA.MONSTER_DB[unit.monsterId];
+    const skill = info.skill;
+    const casterSnapshot = { ...unit, currentAtk: this.getUnitAtk(unit) };
+
+    // Deduct multi-crest costs
+    Object.entries(info.costs).forEach(([cType, amt]) => {
+      p.crests[cType] -= amt;
+    });
+
+    unit.castedThisTurn = true;
+    if (skill.cooldown && skill.cooldown > 0) {
+      unit.cooldownLeft = skill.cooldown;
+    }
+
+    const casualties = [];
+    const hits = [];
+    const fxStyle = skill.fxStyle || 'DARK_MAGIC';
+
+    // 1. BUFF_ATK
+    if (skill.type === 'BUFF_ATK') {
+      unit.tempAtk += skill.value;
+      this.addLog(`✨ [${m.name}] thi triển [${skill.name}] tăng +${skill.value} ATK!`, unit.owner === 1 ? 'p1' : 'p2');
+      return {
+        ok: true,
+        skillName: skill.name,
+        fxStyle,
+        type: skill.type,
+        casterSnapshot,
+        casterPos: { x: unit.x, y: unit.y },
+        buff: skill.value,
+        hits,
+        casualties
+      };
+    }
+
+    // 2. EXTRA_ATK (Knight of Twin Swords)
+    if (skill.type === 'EXTRA_ATK') {
+      unit.tempAtk += skill.value;
+      unit.attackedThisTurn = false;
+      this.addLog(`⚔️ [${m.name}] kích hoạt [${skill.name}]: +${skill.value} ATK & Chém Liên Hoàn!`, unit.owner === 1 ? 'p1' : 'p2');
+      return {
+        ok: true,
+        skillName: skill.name,
+        fxStyle,
+        type: skill.type,
+        casterSnapshot,
+        casterPos: { x: unit.x, y: unit.y },
+        buff: skill.value,
+        hits,
+        casualties
+      };
+    }
+
+    // 3. ORGOTH_ROLL
+    if (skill.type === 'ORGOTH_ROLL') {
+      const bonus = typeof forcedBonus === 'number' ? forcedBonus : [10, 15, 20][Math.floor(Math.random() * 3)];
+      unit.baseAtk += bonus;
+      unit.hp = Math.min(unit.maxHp, unit.hp + 10);
+      this.addLog(`🔥 [${m.name}] tung [${skill.name}]: Vĩnh viễn +${bonus} ATK & hồi 10 HP!`, 'alert');
+      return {
+        ok: true,
+        skillName: skill.name,
+        fxStyle,
+        type: skill.type,
+        casterSnapshot,
+        casterPos: { x: unit.x, y: unit.y },
+        buff: bonus,
+        forcedBonus: bonus,
+        hits,
+        casualties
+      };
+    }
+
+    // 4. SELF_EXPLODE (Blast Orb)
+    if (skill.type === 'SELF_EXPLODE') {
+      const cx = unit.x;
+      const cy = unit.y;
+      this.units = this.units.filter(u => u.id !== unit.id);
+      const enemyOwner = unit.owner === 1 ? 2 : 1;
+      const victims = this.units.filter(
+        u => u.owner === enemyOwner && Math.max(Math.abs(u.x - cx), Math.abs(u.y - cy)) <= 1
+      );
+      let firstVictimSnap = victims.length > 0 ? { ...victims[0] } : null;
+      victims.forEach(v => {
+        v.hp = Math.max(0, v.hp - skill.value);
+        hits.push({ x: v.x, y: v.y, dmg: skill.value });
+        if (v.hp <= 0) {
+          casualties.push({ ...v });
+          this.units = this.units.filter(u => u.id !== v.id);
+        }
+      });
+      this.addLog(`💥 [${m.name}] KÍCH NỔ ĐỊA NGỤC quét ${victims.length} mục tiêu!`, 'alert');
+      return {
+        ok: true,
+        skillName: skill.name,
+        fxStyle,
+        type: skill.type,
+        casterSnapshot,
+        targetSnapshot: firstVictimSnap,
+        casterPos: { x: cx, y: cy },
+        hits,
+        casualties
+      };
+    }
+
+    // 5. TELEPORT / TELEPORT_SHOCK (Strike Ninja, Minato, Mighty Mage, Thunderball)
+    if (skill.type === 'TELEPORT' || skill.type === 'TELEPORT_SHOCK') {
+      const matchTile = info.targets.find(t => t.x === targetX && t.y === targetY);
+      if (!matchTile) return { ok: false };
+
+      const oldPos = { x: unit.x, y: unit.y };
+      unit.x = targetX;
+      unit.y = targetY;
+
+      if (skill.buffAtk) {
+        unit.tempAtk += skill.buffAtk;
+      }
+
+      let shockedTargetSnap = null;
+      if (skill.landingShock) {
+        const enemyOwner = unit.owner === 1 ? 2 : 1;
+        const adjEnemies = this.units.filter(
+          u => u.owner === enemyOwner && (Math.abs(u.x - targetX) + Math.abs(u.y - targetY)) === 1
+        );
+        if (adjEnemies.length > 0) shockedTargetSnap = { ...adjEnemies[0] };
+        adjEnemies.forEach(v => {
+          v.hp = Math.max(0, v.hp - skill.landingShock);
+          hits.push({ x: v.x, y: v.y, dmg: skill.landingShock });
+          if (v.hp <= 0) {
+            casualties.push({ ...v });
+            this.removeUnitWithDeathEffects(v, hits, casualties);
+          }
+        });
+      }
+
+      this.addLog(
+        `🌀 [${m.name}] thi triển [${skill.name}] dịch chuyển tới (${targetX + 1}, ${targetY + 1})${hits.length ? ` giật ${hits.length} địch!` : '!'}`,
+        unit.owner === 1 ? 'p1' : 'p2'
+      );
+
+      return {
+        ok: true,
+        skillName: skill.name,
+        fxStyle,
+        type: skill.type,
+        casterSnapshot,
+        targetSnapshot: shockedTargetSnap,
+        oldPos,
+        casterPos: { x: targetX, y: targetY },
+        buff: skill.buffAtk || 0,
+        hits,
+        casualties
+      };
+    }
+
+    // 6. SWAP_POS (Sasuke Rinnegan Amenotejikara)
+    if (skill.type === 'SWAP_POS') {
+      const targetMatch = info.targets.find(t => t.x === targetX && t.y === targetY);
+      if (!targetMatch || !targetMatch.unit) return { ok: false };
+
+      const targetUnit = targetMatch.unit;
+      const targetSnapshot = { ...targetUnit };
+      const ox = unit.x;
+      const oy = unit.y;
+      unit.x = targetUnit.x;
+      unit.y = targetUnit.y;
+      targetUnit.x = ox;
+      targetUnit.y = oy;
+
+      const tm = window.DDM_DATA.MONSTER_DB[targetUnit.monsterId];
+      this.addLog(`🌀 [${m.name}] dùng [${skill.name}] HOÁN ĐỔI VỊ TRÍ với [${tm.name}]!`, 'alert');
+
+      return {
+        ok: true,
+        skillName: skill.name,
+        fxStyle,
+        type: skill.type,
+        casterSnapshot,
+        targetSnapshot,
+        casterPos: { x: unit.x, y: unit.y },
+        targetPos: { x: targetUnit.x, y: targetUnit.y },
+        hits,
+        casualties
+      };
+    }
+
+    // 7. ALLY_WARP (Duke Devlin's Warp Vortex)
+    if (skill.targetType === 'ALLY_WARP') {
+      const targetMatch = info.targets.find(t => t.x === targetX && t.y === targetY);
+      if (!targetMatch || !targetMatch.unit || !targetMatch.landing) return { ok: false };
+
+      const ally = targetMatch.unit;
+      const targetSnapshot = { ...ally };
+      ally.x = targetMatch.landing.x;
+      ally.y = targetMatch.landing.y;
+
+      const am = window.DDM_DATA.MONSTER_DB[ally.monsterId];
+      this.addLog(`🌀 Cổng Warp kéo [${am.name}] dịch chuyển tức thời tới (${ally.x + 1}, ${ally.y + 1})!`, 'alert');
+
+      return {
+        ok: true,
+        skillName: skill.name,
+        fxStyle,
+        type: 'ALLY_WARP',
+        casterSnapshot,
+        targetSnapshot,
+        casterPos: { x: ally.x, y: ally.y },
+        hits,
+        casualties
+      };
+    }
+
+    // 8. Ranged Targeted Spell / Ninjutsu Damage (+ Splash, Burn, Stun)
+    const targetMatch = info.targets.find(t => t.x === targetX && t.y === targetY);
+    if (!targetMatch || !targetMatch.unit) return { ok: false };
+
+    const target = targetMatch.unit;
+    const targetSnapshot = { ...target };
+    target.hp = Math.max(0, target.hp - skill.value);
+    hits.push({ x: target.x, y: target.y, dmg: skill.value });
+
+    let statusNote = '';
+    if (skill.stun && target.hp > 0) {
+      target.stunned = true;
+      statusNote += ' [Trói Chân]';
+    }
+    if (skill.burn && target.hp > 0) {
+      target.burnDmg = skill.burn;
+      statusNote += ` [Bỏng -${skill.burn}]`;
+    }
+
+    const tm = window.DDM_DATA.MONSTER_DB[target.monsterId];
+    this.addLog(
+      `✨ [${m.name}] tung tuyệt kỹ [${skill.name}] vào [${tm.name}] (-${skill.value} HP)${statusNote}!`,
+      unit.owner === 1 ? 'p1' : 'p2'
+    );
+
+    if (target.hp <= 0) {
+      casualties.push({ ...target });
+      this.removeUnitWithDeathEffects(target, hits, casualties);
+    }
+
+    // Splash damage to adjacent enemy units
+    if (skill.splash) {
+      const enemyOwner = unit.owner === 1 ? 2 : 1;
+      const adjEnemies = this.units.filter(
+        u => u.owner === enemyOwner && u.id !== target.id && (Math.abs(u.x - targetX) + Math.abs(u.y - targetY)) === 1
+      );
+      adjEnemies.forEach(v => {
+        v.hp = Math.max(0, v.hp - skill.splash);
+        hits.push({ x: v.x, y: v.y, dmg: skill.splash });
+        if (v.hp <= 0) {
+          casualties.push({ ...v });
+          this.removeUnitWithDeathEffects(v, hits, casualties);
+        }
+      });
+    }
+
+    return {
+      ok: true,
+      skillName: skill.name,
+      fxStyle,
+      type: skill.type,
+      casterSnapshot,
+      targetSnapshot,
+      primaryDmg: skill.value,
+      statusNote: statusNote.trim(),
+      casterPos: { x: unit.x, y: unit.y },
+      targetPos: { x: targetX, y: targetY },
+      hits,
+      casualties
+    };
+  }
+
+  /**
+   * End Turn: Apply Burn damage & clear Stun on ending player's units, advance turn & tick Cooldowns
+   */
+  endTurn() {
+    if (this.phase === 'GAMEOVER') return;
+
+    const endingPlayer = this.currentPlayer;
+
+    // Tick Burn & clear Stun on units belonging to the player who just finished their turn
+    const burnCasualties = [];
+    for (const u of [...this.units]) {
+      u.tempAtk = 0;
+      u.movedThisTurn = false;
+      u.attackedThisTurn = false;
+      u.castedThisTurn = false;
+
+      if (u.owner === endingPlayer) {
+        if (u.stunned) {
+          u.stunned = false;
+        }
+        if (u.burnDmg > 0) {
+          u.hp = Math.max(0, u.hp - u.burnDmg);
+          const m = window.DDM_DATA.MONSTER_DB[u.monsterId];
+          this.addLog(`🔥 [${m.name}] chịu sát thương Bỏng -${u.burnDmg} HP!`, 'alert');
+          u.burnDmg = 0; // Burn lasts 1 full turn cycle
+          if (u.hp <= 0) {
+            this.removeUnitWithDeathEffects(u, [], burnCasualties);
+          }
+        }
+      }
+    }
+
+    this.currentPlayer = this.currentPlayer === 1 ? 2 : 1;
+    if (this.currentPlayer === 1) {
+      this.turnNumber += 1;
+    }
+
+    // Decrement cooldowns for the newly active player's units!
+    this.units.forEach(u => {
+      if (u.owner === this.currentPlayer && u.cooldownLeft > 0) {
+        u.cooldownLeft -= 1;
+      }
+    });
+
+    this.phase = 'ROLL';
+    this.lastRoll = null;
+    this.autoSelectThreeDice(this.currentPlayer);
+  }
+}
+
+window.DDMEngine = DDMEngine;
