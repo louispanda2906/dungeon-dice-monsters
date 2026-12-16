@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Dungeon Dice Monsters v4.0 — Đấu Trường Xúc Xắc</title>
+  <title>Dungeon Dice Monsters v.4 — Đấu Trường Xúc Xắc</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#080c16" />
@@ -20,7 +20,7 @@
     <div class="setup-container">
       <header class="hero-header">
         <div class="hero-top-row">
-          <span class="version-pill">DUNGEON DICE v4.0</span>
+          <span class="version-pill">v.4</span>
           <div class="profile-status-bar">
             <div class="gold-pill" title="Vàng dùng quay Vòng Quay Gacha">🪙 <strong id="profile-gold-val">200</strong></div>
             <div class="save-pill" id="save-status-pill">💾 Đã lưu</div>
@@ -44,6 +44,7 @@
             <span id="p1-deck-label">Túi Xúc Xắc: 12/12 viên</span>
             <button id="btn-open-deck" class="btn btn-outline btn-sm" type="button">🎒 Chỉnh Túi</button>
           </div>
+          <div id="home-deck-preview" class="home-deck-preview"></div>
         </section>
 
         <!-- Mode & Opponent Selection -->
@@ -413,7 +414,7 @@
         <h3>🎒 Túi 12 Viên Xúc Xắc (<span id="deck-count-badge">12/12</span>)</h3>
         <button id="btn-close-deck" class="icon-btn" type="button">✖</button>
       </div>
-      <div id="current-deck-strip" class="current-deck-strip swipe-track"></div>
+      <div id="current-deck-strip" class="current-deck-strip"></div>
       <div class="universe-tabs compact-tabs swipe-track" id="deck-filter-tabs"></div>
       <div id="catalog-grid" class="pool-grid"></div>
       <div class="modal-footer">
@@ -474,6 +475,21 @@
     </div>
   </div>
 
+  <!-- ======================== GACHA REWARD POPUP MODAL (z-index 110) ======================== -->
+  <div id="gacha-reward-popup" class="modal-backdrop gacha-reward-top hidden">
+    <div class="modal-box gacha-reward-box">
+      <div class="modal-header">
+        <h3 id="gacha-reward-title">🎉 CHÚC MỪNG TRÚNG QUÀ!</h3>
+        <button id="btn-close-gacha-reward" class="icon-btn" type="button">✖</button>
+      </div>
+      <div id="gacha-reward-body" class="gacha-reward-body"></div>
+      <div class="modal-footer gacha-reward-actions">
+        <button id="btn-gacha-spin-again" class="btn btn-gold" type="button">🎡 Quay Tiếp</button>
+        <button id="btn-gacha-back-play" class="btn btn-outline" type="button">⚔️ Thoát &amp; Chơi Tiếp</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================== ADMIN / PROMO CODE MODAL ======================== -->
   <div id="admin-modal" class="modal-backdrop hidden">
     <div class="modal-box">
@@ -489,7 +505,7 @@
       <div id="admin-code-msg" class="online-status-msg">Tự động lưu vĩnh viễn trên thiết bị.</div>
       <div class="modal-footer" style="justify-content:space-between; border-top:1px solid rgba(148,163,184,0.16); padding-top:10px">
         <button id="btn-reset-save" class="btn btn-danger btn-xs" type="button">🗑️ Xóa Save</button>
-        <span style="font-size:0.72rem; color:#94a3b8">Phiên bản v4.0</span>
+        <span style="font-size:0.72rem; color:#94a3b8">v.4</span>
       </div>
     </div>
   </div>

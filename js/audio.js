@@ -264,6 +264,31 @@ class SoundManager {
     this.playTone(620, 'triangle', 0.06, 0.1, 880);
   }
 
+  wheelTick(pitchOffset = 0) {
+    this.playTone(820 + pitchOffset, 'triangle', 0.038, 0.11, 520);
+  }
+
+  wheelJackpot() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, idx) => {
+      this.playTone(f, 'triangle', 0.28, 0.2, f * 1.02, idx * 0.075);
+    });
+  }
+
+  turnStart(isMyTurn = true) {
+    if (isMyTurn) {
+      this.playTone(587.33, 'triangle', 0.14, 0.16, 783.99, 0);
+      this.playTone(880.00, 'sine', 0.24, 0.18, 1046.5, 0.09);
+    } else {
+      this.playTone(440.00, 'triangle', 0.14, 0.11, 349.23, 0);
+    }
+  }
+
+  aiHint() {
+    this.playTone(659.25, 'sine', 0.11, 0.14, 880, 0);
+    this.playTone(987.77, 'triangle', 0.18, 0.15, 1174.66, 0.07);
+  }
+
   diceRoll() {
     for (let i = 0; i < 7; i++) {
       const d = i * 0.085;

@@ -342,7 +342,9 @@
     if (!curP) return;
 
     const myTurn = isLocalHumanTurn();
-    window.SFX.turnStart(myTurn);
+    if (window.SFX && typeof window.SFX.turnStart === 'function') {
+      window.SFX.turnStart(myTurn);
+    }
 
     card.classList.toggle('enemy-turn', !myTurn);
     if (engine.mode === 'pvp') {
@@ -403,6 +405,7 @@
     syncModePanels();
     initAllSwipeTracks();
     el('p1-deck-label').textContent = `Túi Xúc Xắc: ${UIState.customDeck.length}/12 viên`;
+    renderHomeDeckPreview();
 
     document.querySelectorAll('#mode-select .seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -470,6 +473,7 @@
       Profile.savedDeck = [...UIState.customDeck];
       saveProfile('💾 Đã lưu Túi!');
       el('p1-deck-label').textContent = `Túi Xúc Xắc: 12/12 viên`;
+      renderHomeDeckPreview();
       el('deck-modal').classList.add('hidden');
     });
 
@@ -835,6 +839,17 @@
     return 0;
   }
 
+  function openGachaRewardPopup(title, bodyHtml) {
+    const popup = el('gacha-reward-popup');
+    const titleEl = el('gacha-reward-title');
+    const bodyEl = el('gacha-reward-body');
+    if (!popup || !titleEl || !bodyEl) return;
+    titleEl.textContent = title;
+    bodyEl.innerHTML = bodyHtml;
+    bindSkillPeekButtons(bodyEl);
+    popup.classList.remove('hidden');
+  }
+
   async function spinGachaWheel() {
     if (UIState.wheelSpinning) return;
     const today = getTodayKey();
@@ -843,100 +858,113 @@
     if (Profile.gold < spinCost) return;
 
     UIState.wheelSpinning = true;
-    if (isFree) Profile.lastFreeSpinDate = today;
-    else Profile.gold -= spinCost;
-    syncProfileHeaderUI();
-    syncWheelSpinButton();
-    el('gacha-pull-result').classList.add('hidden');
+    try {
+      if (isFree) Profile.lastFreeSpinDate = today;
+      else Profile.gold -= spinCost;
+      syncProfileHeaderUI();
+      syncWheelSpinButton();
+      el('gacha-pull-result').classList.add('hidden');
 
-    const prizes = window.DDM_DATA.GACHA_WHEEL_PRIZES;
-    const sliceDeg = 360 / prizes.length;
-    const winIdx = pickWeightedWheelSlice();
-    const prize = prizes[winIdx];
+      const prizes = window.DDM_DATA.GACHA_WHEEL_PRIZES;
+      const sliceDeg = 360 / prizes.length;
+      const winIdx = pickWeightedWheelSlice();
+      const prize = prizes[winIdx];
 
-    // Slice center sits at (winIdx + 0.5) * sliceDeg clockwise from 12 o'clock.
-    // To land slice center under 12 o'clock pointer, final rotation mod 360 must equal (360 - (winIdx + 0.5) * sliceDeg).
-    const jitter = (Math.random() - 0.5) * (sliceDeg * 0.55);
-    const desiredMod = (360 - ((winIdx + 0.5) * sliceDeg + jitter) + 360) % 360;
-    const curMod = ((UIState.wheelAngle % 360) + 360) % 360;
-    const delta = ((desiredMod - curMod) + 360) % 360;
-    const targetAngle = UIState.wheelAngle + 5 * 360 + delta;
+      // Slice center sits at (winIdx + 0.5) * sliceDeg clockwise from 12 o'clock.
+      // To land slice center under 12 o'clock pointer, final rotation mod 360 must equal (360 - (winIdx + 0.5) * sliceDeg).
+      const jitter = (Math.random() - 0.5) * (sliceDeg * 0.55);
+      const desiredMod = (360 - ((winIdx + 0.5) * sliceDeg + jitter) + 360) % 360;
+      const curMod = ((UIState.wheelAngle % 360) + 360) % 360;
+      const delta = ((desiredMod - curMod) + 360) % 360;
+      const targetAngle = UIState.wheelAngle + 5 * 360 + delta;
 
-    const rotEl = el('gacha-wheel-rotator');
-    rotEl.style.transition = 'transform 4.1s cubic-bezier(0.14, 0.86, 0.22, 1)';
-    rotEl.style.transform = `rotate(${targetAngle}deg)`;
-    UIState.wheelAngle = targetAngle;
-
-    // Rhythmic peg tick SFX decelerating over 4.1s
-    let tickDelay = 55;
-    let elapsed = 0;
-    while (elapsed < 3850) {
-      window.SFX.wheelTick(Math.max(0, 260 - elapsed * 0.06));
-      await sleep(tickDelay);
-      elapsed += tickDelay;
-      tickDelay = Math.min(340, Math.round(tickDelay * 1.09));
-    }
-    await sleep(300);
-
-    window.SFX.wheelJackpot();
-    UIState.wheelSpinning = false;
-
-    const resBox = el('gacha-pull-result');
-    resBox.classList.remove('hidden');
-
-    if (prize.rewardType === 'GOLD') {
-      Profile.gold += prize.amount;
-      saveProfile(`🪙 +${prize.amount} Vàng!`);
-      renderGachaShop();
-      resBox.innerHTML = `
-        <div style="font-weight:700; color:#fde047">🎉 CHÚC MỪNG TRÚNG THƯỞNG VÒNG QUAY!</div>
-        <div style="font-size:1.35rem; font-weight:700; color:#fde047">🪙 +${prize.amount} VÀNG</div>
-        <small style="color:#94a3b8">Đã cộng thẳng vào ví của bạn!</small>
-      `;
-    } else {
-      const allMons = Object.values(window.DDM_DATA.MONSTER_DB);
-      const poolBase = prize.rewardType === 'DICE_ALL_UNI'
-        ? allMons
-        : allMons.filter(m => isUniverseUnlocked(m.universe));
-      const lvFiltered = poolBase.filter(m => m.level >= prize.minLv && m.level <= prize.maxLv);
-      const finalPool = lvFiltered.length > 0 ? lvFiltered : allMons;
-
-      const wonList = [];
-      let refundGold = 0;
-      const count = prize.count || 1;
-      for (let i = 0; i < count; i++) {
-        const mon = finalPool[Math.floor(Math.random() * finalPool.length)];
-        const curOwned = Profile.ownedDice[mon.id] || 0;
-        let isMaxDup = false;
-        if (curOwned >= 3) {
-          isMaxDup = true;
-          refundGold += 45;
-        } else {
-          Profile.ownedDice[mon.id] = curOwned + 1;
-        }
-        wonList.push({ mon, countAfter: Profile.ownedDice[mon.id], isMaxDup });
+      const rotEl = el('gacha-wheel-rotator');
+      if (rotEl) {
+        rotEl.style.transition = 'transform 4.1s cubic-bezier(0.14, 0.86, 0.22, 1)';
+        rotEl.style.transform = `rotate(${targetAngle}deg)`;
       }
-      if (refundGold > 0) Profile.gold += refundGold;
-      saveProfile('🎡 Đã nhận quà Vòng Quay!');
-      renderGachaShop();
+      UIState.wheelAngle = targetAngle;
 
-      resBox.innerHTML = `
-        <div style="font-weight:700; color:#fde047">🎉 TRÚNG THƯỞNG: ${prize.label.toUpperCase()}!</div>
-        <div class="gacha-cards-row">
-          ${wonList.map(w => `
-            <div class="gacha-won-card">
-              ${buildSkillPeekBadge(w.mon)}
-              <div class="gw-art">${w.mon.svg}</div>
-              <strong style="font-size:0.74rem">${w.mon.name}</strong>
-              <small style="color:#fbbf24">⭐ Lv.${w.mon.level} · ${window.DDM_DATA.UNIVERSES[w.mon.universe].name}</small>
-              <span class="badge-tag" style="background:rgba(56,189,248,0.2); color:#bae6fd">
-                ${w.isMaxDup ? 'Đủ 3/3 (+45🪙)' : `Sở hữu: ${w.countAfter}/3`}
-              </span>
-            </div>
-          `).join('')}
-        </div>
-      `;
-      bindSkillPeekButtons(resBox);
+      // Rhythmic peg tick SFX decelerating over 4.1s
+      let tickDelay = 55;
+      let elapsed = 0;
+      while (elapsed < 3850) {
+        if (window.SFX && typeof window.SFX.wheelTick === 'function') {
+          window.SFX.wheelTick(Math.max(0, 260 - elapsed * 0.06));
+        }
+        await sleep(tickDelay);
+        elapsed += tickDelay;
+        tickDelay = Math.min(340, Math.round(tickDelay * 1.09));
+      }
+      await sleep(300);
+
+      if (window.SFX && typeof window.SFX.wheelJackpot === 'function') {
+        window.SFX.wheelJackpot();
+      }
+
+      const resBox = el('gacha-pull-result');
+      resBox.classList.remove('hidden');
+
+      if (prize.rewardType === 'GOLD') {
+        Profile.gold += prize.amount;
+        saveProfile(`🪙 +${prize.amount} Vàng!`);
+        const rewardHtml = `
+          <div style="font-weight:700; color:#ffd166; font-size:0.95rem">🎉 CHÚC MỪNG TRÚNG THƯỞNG VÒNG QUAY!</div>
+          <div style="font-size:1.7rem; font-weight:700; color:#ffd166; text-shadow:0 0 18px rgba(255,209,102,0.55)">🪙 +${prize.amount} VÀNG</div>
+          <small style="color:#9aa7c0">Phần thưởng đã được cộng trực tiếp vào ví của bạn!</small>
+        `;
+        resBox.innerHTML = rewardHtml;
+        openGachaRewardPopup('🎉 TRÚNG THƯỞNG VÒNG QUAY!', rewardHtml);
+      } else {
+        const allMons = Object.values(window.DDM_DATA.MONSTER_DB);
+        const poolBase = prize.rewardType === 'DICE_ALL_UNI'
+          ? allMons
+          : allMons.filter(m => isUniverseUnlocked(m.universe));
+        const lvFiltered = poolBase.filter(m => m.level >= prize.minLv && m.level <= prize.maxLv);
+        const finalPool = lvFiltered.length > 0 ? lvFiltered : allMons;
+
+        const wonList = [];
+        let refundGold = 0;
+        const count = prize.count || 1;
+        for (let i = 0; i < count; i++) {
+          const mon = finalPool[Math.floor(Math.random() * finalPool.length)];
+          const curOwned = Profile.ownedDice[mon.id] || 0;
+          let isMaxDup = false;
+          if (curOwned >= 3) {
+            isMaxDup = true;
+            refundGold += 45;
+          } else {
+            Profile.ownedDice[mon.id] = curOwned + 1;
+          }
+          wonList.push({ mon, countAfter: Profile.ownedDice[mon.id], isMaxDup });
+        }
+        if (refundGold > 0) Profile.gold += refundGold;
+        saveProfile('🎡 Đã nhận quà Vòng Quay!');
+
+        const rewardHtml = `
+          <div style="font-weight:700; color:#ffd166; font-size:0.92rem">🎉 TRÚNG THƯỞNG: ${prize.label.toUpperCase()}!</div>
+          <div class="gacha-cards-row">
+            ${wonList.map(w => `
+              <div class="gacha-won-card">
+                ${buildSkillPeekBadge(w.mon)}
+                <div class="gw-art">${w.mon.svg}</div>
+                <strong style="font-size:0.76rem">${w.mon.name}</strong>
+                <small style="color:#ffd166">⭐ Lv.${w.mon.level} · ${window.DDM_DATA.UNIVERSES[w.mon.universe].name}</small>
+                <span class="badge-tag" style="background:rgba(0,229,255,0.18); color:#bae6fd">
+                  ${w.isMaxDup ? 'Đủ 3/3 (+45🪙)' : `Sở hữu: ${w.countAfter}/3`}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+          <small style="color:#9aa7c0">Xúc xắc mới đã sẵn sàng trong phần Sửa Túi Xúc Xắc!</small>
+        `;
+        resBox.innerHTML = rewardHtml;
+        bindSkillPeekButtons(resBox);
+        openGachaRewardPopup('🎉 TRÚNG THƯỞNG VÒNG QUAY!', rewardHtml);
+      }
+    } finally {
+      UIState.wheelSpinning = false;
+      renderGachaShop();
     }
   }
 
@@ -964,6 +992,28 @@
     });
     el('btn-close-gacha').addEventListener('click', () => {
       if (UIState.wheelSpinning) return;
+      el('gacha-reward-popup').classList.add('hidden');
+      el('gacha-modal').classList.add('hidden');
+    });
+    el('gacha-modal').addEventListener('click', (e) => {
+      if (e.target === el('gacha-modal') && !UIState.wheelSpinning) {
+        el('gacha-reward-popup').classList.add('hidden');
+        el('gacha-modal').classList.add('hidden');
+      }
+    });
+
+    const closeRewardPopup = () => {
+      window.SFX.click();
+      el('gacha-reward-popup').classList.add('hidden');
+    };
+    el('btn-close-gacha-reward').addEventListener('click', closeRewardPopup);
+    el('btn-gacha-spin-again').addEventListener('click', closeRewardPopup);
+    el('gacha-reward-popup').addEventListener('click', (e) => {
+      if (e.target === el('gacha-reward-popup')) closeRewardPopup();
+    });
+    el('btn-gacha-back-play').addEventListener('click', () => {
+      window.SFX.click();
+      el('gacha-reward-popup').classList.add('hidden');
       el('gacha-modal').classList.add('hidden');
     });
 
@@ -972,8 +1022,17 @@
       el('input-admin-code').value = '';
       el('admin-code-msg').textContent = 'Nhập mã Admin Code để mở khóa toàn bộ 4 Vũ Trụ, 10 Chúa Tể & Kho Xúc Xắc!';
       el('admin-modal').classList.remove('hidden');
+      setTimeout(() => {
+        if (el('input-admin-code')) el('input-admin-code').focus();
+      }, 60);
     });
     el('btn-close-admin').addEventListener('click', () => el('admin-modal').classList.add('hidden'));
+    el('input-admin-code').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        el('btn-submit-admin').click();
+      }
+    });
 
     el('btn-submit-admin').addEventListener('click', () => {
       const code = el('input-admin-code').value.trim().toUpperCase();
@@ -1016,6 +1075,7 @@
       renderUniverseTabs();
       renderCharacterSelectors();
       renderCampaignStages();
+      renderHomeDeckPreview();
       syncModePanels();
       el('admin-modal').classList.add('hidden');
     });
@@ -1096,23 +1156,25 @@
 
     const resBox = el('gacha-pull-result');
     resBox.classList.remove('hidden');
-    resBox.innerHTML = `
-      <div style="font-weight:700; color:#fde047">✨ KẾT QUẢ MỞ GÓI XÚC XẮC ✨</div>
+    const packRewardHtml = `
+      <div style="font-weight:700; color:#ffd166; font-size:0.92rem">✨ KẾT QUẢ MỞ GÓI: ${pack.name.toUpperCase()} ✨</div>
       <div class="gacha-cards-row">
         ${wonList.map(w => `
           <div class="gacha-won-card">
             ${buildSkillPeekBadge(w.mon)}
             <div class="gw-art">${w.mon.svg}</div>
-            <strong style="font-size:0.74rem">${w.mon.name}</strong>
-            <small style="color:#fbbf24">⭐ Lv.${w.mon.level} · ${window.DDM_DATA.UNIVERSES[w.mon.universe].name}</small>
-            <span class="badge-tag" style="background:rgba(56,189,248,0.2); color:#bae6fd">
+            <strong style="font-size:0.76rem">${w.mon.name}</strong>
+            <small style="color:#ffd166">⭐ Lv.${w.mon.level} · ${window.DDM_DATA.UNIVERSES[w.mon.universe].name}</small>
+            <span class="badge-tag" style="background:rgba(0,229,255,0.18); color:#bae6fd">
               ${w.isMaxDup ? 'Đủ 3/3 (+35🪙)' : `Sở hữu: ${w.countAfter}/3`}
             </span>
           </div>
         `).join('')}
       </div>
     `;
+    resBox.innerHTML = packRewardHtml;
     bindSkillPeekButtons(resBox);
+    openGachaRewardPopup('📦 QUÀ MỞ GÓI XÚC XẮC!', packRewardHtml);
   }
 
   // ==================== STORY UNIVERSE TABS & CHARACTER SELECTORS ====================
@@ -1173,6 +1235,7 @@
       Profile.savedDeck = [...UIState.customDeck];
       saveProfile();
       el('p1-deck-label').textContent = `Túi Xúc Xắc: 12/12 (${charObj.name})`;
+      renderHomeDeckPreview();
     }
   }
 
@@ -1231,7 +1294,38 @@
     `).join('');
   }
 
-  // ==================== DECK BUILDER ====================
+  // ==================== HOME DECK PREVIEW & DECK BUILDER ====================
+  function renderHomeDeckPreview() {
+    const previewEl = el('home-deck-preview');
+    if (!previewEl) return;
+    const deck = UIState.customDeck || [];
+    const slots = [];
+    for (let i = 0; i < 12; i++) {
+      const mId = deck[i];
+      const m = mId ? window.DDM_DATA.MONSTER_DB[mId] : null;
+      if (m) {
+        slots.push(`
+          <div class="home-deck-slot" data-slot="${i}" title="${m.name} (Lv.${m.level}) — Nhấn để sửa Túi">
+            ${buildSkillPeekBadge(m)}
+            <span class="hd-lv">Lv.${m.level}</span>
+            <div class="hd-art">${m.svg}</div>
+            <span class="hd-name">${m.name}</span>
+          </div>
+        `);
+      } else {
+        slots.push(`<div class="home-deck-slot" style="opacity:0.35; justify-content:center;"><span class="hd-name">Trống</span></div>`);
+      }
+    }
+    previewEl.innerHTML = slots.join('');
+    bindSkillPeekButtons(previewEl);
+    previewEl.querySelectorAll('.home-deck-slot').forEach(slot => {
+      slot.addEventListener('click', () => {
+        window.SFX.click();
+        openDeckBuilder();
+      });
+    });
+  }
+
   function openDeckBuilder() {
     UIState.tempDeck = [...UIState.customDeck];
     UIState.deckFilterUni = 'all';
@@ -1248,7 +1342,7 @@
       const mId = UIState.tempDeck[i];
       if (mId && window.DDM_DATA.MONSTER_DB[mId]) {
         const m = window.DDM_DATA.MONSTER_DB[mId];
-        stripHtml.push(`<div class="deck-chip" data-idx="${i}" title="Gỡ ${m.name}">${m.svg}<span>Lv.${m.level}</span></div>`);
+        stripHtml.push(`<div class="deck-chip" data-idx="${i}" title="Gỡ ${m.name}">${m.svg}<span>Lv.${m.level}</span><span class="dc-name">${m.name}</span></div>`);
       } else {
         stripHtml.push(`<div class="deck-chip" style="opacity:0.35; justify-content:center;">Trống</div>`);
       }
@@ -1471,6 +1565,13 @@
         el('online-status-msg').textContent = '❌ ' + err.message;
       } finally {
         el('btn-join-room').disabled = false;
+      }
+    });
+
+    el('input-join-code').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        el('btn-join-room').click();
       }
     });
 
@@ -1741,6 +1842,7 @@
     renderUniverseTabs();
     renderCharacterSelectors();
     renderCampaignStages();
+    renderHomeDeckPreview();
     syncModePanels();
   }
 
@@ -2232,7 +2334,9 @@
     }
     if (!UIState.aiNetSuggestions || UIState.aiNetSuggestions.length === 0) return;
 
-    window.SFX.aiHint();
+    if (window.SFX && typeof window.SFX.aiHint === 'function') {
+      window.SFX.aiHint();
+    }
     const pick = UIState.aiNetSuggestions[UIState.aiNetSuggestIdx % UIState.aiNetSuggestions.length];
     const rankNum = (UIState.aiNetSuggestIdx % UIState.aiNetSuggestions.length) + 1;
     UIState.aiNetSuggestIdx = (UIState.aiNetSuggestIdx + 1) % UIState.aiNetSuggestions.length;
@@ -2540,114 +2644,123 @@
   }
 
   async function runAITurnSequence() {
+    if (UIState.aiBusy) return;
     UIState.aiBusy = true;
     renderAll();
-    await sleep(480);
 
-    ai.chooseDice();
-    const rollData = engine.rollSelectedDice();
-    await play3DDiceRollModal(rollData, true);
-    renderAll();
+    try {
+      await sleep(480);
 
-    if (engine.phase === 'SUMMON' && rollData.summonableDice.length > 0) {
-      const chosenDie = ai.pickBestSummonDie(rollData.summonableDice);
-      const placement = chosenDie ? ai.findBestDungeonPlacement(chosenDie) : null;
-      if (chosenDie && placement) {
-        await sleep(320);
-        const sumRes = engine.placeDungeonAndSummon(2, chosenDie.dieUid, placement.x, placement.y, placement.netIdx, placement.rot, placement.flip);
-        if (sumRes.ok) {
-          window.SFX.dimensionUnfold();
-          UIState.unfoldedCellsAnim = new Set(sumRes.coords.map(([cx, cy]) => `${cx},${cy}`));
-          renderAll();
-          await sleep(550);
-          UIState.unfoldedCellsAnim.clear();
+      ai.chooseDice();
+      const rollData = engine.rollSelectedDice();
+      await play3DDiceRollModal(rollData, true);
+      renderAll();
+
+      if (engine.phase === 'SUMMON' && rollData.summonableDice.length > 0) {
+        const chosenDie = ai.pickBestSummonDie(rollData.summonableDice);
+        const placement = chosenDie ? ai.findBestDungeonPlacement(chosenDie) : null;
+        if (chosenDie && placement) {
+          await sleep(320);
+          const sumRes = engine.placeDungeonAndSummon(2, chosenDie.dieUid, placement.x, placement.y, placement.netIdx, placement.rot, placement.flip);
+          if (sumRes.ok) {
+            window.SFX.dimensionUnfold();
+            UIState.unfoldedCellsAnim = new Set(sumRes.coords.map(([cx, cy]) => `${cx},${cy}`));
+            renderAll();
+            await sleep(550);
+            UIState.unfoldedCellsAnim.clear();
+          } else engine.skipSummon();
         } else engine.skipSummon();
-      } else engine.skipSummon();
-    }
-
-    renderAll();
-
-    if (engine.phase !== 'GAMEOVER' && ai.shouldCastMasterSkill()) {
-      await sleep(320);
-      await executeMasterSkillAction(2);
-    }
-
-    const threat = ai.evaluateLordThreat();
-    const aiUnitsList = () => engine.units.filter(u => u.owner === 2);
-    const defenderIds = new Set();
-    if (threat.underThreat && engine.aiDifficulty !== 'easy') {
-      const inv = threat.invaders[0].unit;
-      aiUnitsList().filter(u => !u.isItem)
-        .sort((a, b) => (Math.abs(a.x - inv.x) + Math.abs(a.y - inv.y)) - (Math.abs(b.x - inv.x) + Math.abs(b.y - inv.y)))
-        .slice(0, threat.critical ? 2 : 1)
-        .forEach(u => defenderIds.add(u.id));
-    }
-
-    for (const u of aiUnitsList()) {
-      if (engine.phase === 'GAMEOVER') break;
-      if (!engine.getUnitById(u.id)) continue;
-      const mInfo = engine.getMagicInfo(u.id);
-      if (mInfo.canCast && mInfo.skill.type !== 'EXTRA_ATK') {
-        const target = ai.chooseSkillTarget(u);
-        if (target) { await sleep(320); await executeMagicAction(u.id, target.x, target.y); }
       }
-    }
 
-    for (const u of aiUnitsList()) {
-      if (engine.phase === 'GAMEOVER') break;
-      if (!engine.getUnitById(u.id)) continue;
+      renderAll();
 
-      let atkTargets = engine.getAttackTargets(u.id);
-      const lordHitNow = atkTargets.find(t => t.type === 'LORD');
-      if (lordHitNow) {
-        await sleep(340);
-        await executeAttackAction(u.id, lordHitNow);
+      if (engine.phase !== 'GAMEOVER' && ai.shouldCastMasterSkill()) {
+        await sleep(320);
+        await executeMasterSkillAction(2);
+      }
+
+      const threat = ai.evaluateLordThreat();
+      const aiUnitsList = () => engine.units.filter(u => u.owner === 2);
+      const defenderIds = new Set();
+      if (threat.underThreat && engine.aiDifficulty !== 'easy') {
+        const inv = threat.invaders[0].unit;
+        aiUnitsList().filter(u => !u.isItem)
+          .sort((a, b) => (Math.abs(a.x - inv.x) + Math.abs(a.y - inv.y)) - (Math.abs(b.x - inv.x) + Math.abs(b.y - inv.y)))
+          .slice(0, threat.critical ? 2 : 1)
+          .forEach(u => defenderIds.add(u.id));
+      }
+
+      for (const u of aiUnitsList()) {
         if (engine.phase === 'GAMEOVER') break;
+        if (!engine.getUnitById(u.id)) continue;
+        const mInfo = engine.getMagicInfo(u.id);
+        if (mInfo.canCast && mInfo.skill.type !== 'EXTRA_ATK') {
+          const target = ai.chooseSkillTarget(u);
+          if (target) { await sleep(320); await executeMagicAction(u.id, target.x, target.y); }
+        }
       }
 
-      if (engine.getUnitById(u.id) && !u.attackedThisTurn) {
-        const isAssignedGuard = defenderIds.has(u.id);
-        const alreadyAdjInv = isAssignedGuard && threat.underThreat && threat.invaders.some(inv => (Math.abs(inv.unit.x - u.x) + Math.abs(inv.unit.y - u.y)) === 1);
-        if (!alreadyAdjInv) {
-          const bestDest = ai.chooseMoveDestination(u, isAssignedGuard);
-          if (bestDest) {
-            await sleep(300);
-            const mv = engine.moveUnit(u.id, bestDest.x, bestDest.y);
-            if (mv.ok) {
-              window.SFX.step();
-              renderAll();
+      for (const u of aiUnitsList()) {
+        if (engine.phase === 'GAMEOVER') break;
+        if (!engine.getUnitById(u.id)) continue;
+
+        let atkTargets = engine.getAttackTargets(u.id);
+        const lordHitNow = atkTargets.find(t => t.type === 'LORD');
+        if (lordHitNow) {
+          await sleep(340);
+          await executeAttackAction(u.id, lordHitNow);
+          if (engine.phase === 'GAMEOVER') break;
+        }
+
+        if (engine.getUnitById(u.id) && !u.attackedThisTurn) {
+          const isAssignedGuard = defenderIds.has(u.id);
+          const alreadyAdjInv = isAssignedGuard && threat.underThreat && threat.invaders.some(inv => (Math.abs(inv.unit.x - u.x) + Math.abs(inv.unit.y - u.y)) === 1);
+          if (!alreadyAdjInv) {
+            const bestDest = ai.chooseMoveDestination(u, isAssignedGuard);
+            if (bestDest) {
+              await sleep(300);
+              const mv = engine.moveUnit(u.id, bestDest.x, bestDest.y);
+              if (mv.ok) {
+                window.SFX.step();
+                renderAll();
+              }
             }
+          }
+        }
+
+        if (engine.getUnitById(u.id)) {
+          const postSkill = ai.chooseSkillTarget(u);
+          if (postSkill) { await sleep(320); await executeMagicAction(u.id, postSkill.x, postSkill.y); }
+        }
+
+        if (engine.getUnitById(u.id)) {
+          atkTargets = engine.getAttackTargets(u.id);
+          if (atkTargets.length > 0) {
+            atkTargets.sort((a, b) => {
+              if (a.type === 'LORD') return -1;
+              if (b.type === 'LORD') return 1;
+              return a.unit.hp - b.unit.hp;
+            });
+            await sleep(340);
+            await executeAttackAction(u.id, atkTargets[0]);
           }
         }
       }
 
-      if (engine.getUnitById(u.id)) {
-        const postSkill = ai.chooseSkillTarget(u);
-        if (postSkill) { await sleep(320); await executeMagicAction(u.id, postSkill.x, postSkill.y); }
+      if (engine.phase !== 'GAMEOVER' && engine.currentPlayer === 2) {
+        await sleep(380);
+        engine.endTurn();
       }
-
-      if (engine.getUnitById(u.id)) {
-        atkTargets = engine.getAttackTargets(u.id);
-        if (atkTargets.length > 0) {
-          atkTargets.sort((a, b) => {
-            if (a.type === 'LORD') return -1;
-            if (b.type === 'LORD') return 1;
-            return a.unit.hp - b.unit.hp;
-          });
-          await sleep(340);
-          await executeAttackAction(u.id, atkTargets[0]);
-        }
+    } catch (err) {
+      if (typeof console !== 'undefined' && console.error) console.error('AI turn error:', err);
+      if (engine.phase !== 'GAMEOVER' && engine.currentPlayer === 2) {
+        engine.endTurn();
       }
+    } finally {
+      UIState.aiBusy = false;
+      renderAll();
+      if (engine.phase !== 'GAMEOVER') showTurnNotificationBanner();
     }
-
-    if (engine.phase !== 'GAMEOVER') {
-      await sleep(380);
-      engine.endTurn();
-    }
-
-    UIState.aiBusy = false;
-    renderAll();
-    if (engine.phase !== 'GAMEOVER') showTurnNotificationBanner();
   }
 
   function showGameOverModal() {
