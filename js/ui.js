@@ -175,6 +175,7 @@
 
   const sleep = (ms) => new Promise(res => setTimeout(res, ms));
   const el = (id) => document.getElementById(id);
+  const starsOf = (lv) => window.DDM_DATA.formatLevelStars(lv);
 
   function isLocalHumanTurn() {
     if (UIState.aiBusy || UIState.waitingRemote || engine.phase === 'GAMEOVER') return false;
@@ -301,7 +302,7 @@
           <div class="inspect-art">${m.svg}</div>
           <div>
             <strong>${m.name}</strong>
-            <div style="font-size:0.74rem; color:#fbbf24">⭐ Cấp ${m.level} · ${m.tribe} ${m.flying ? '· 🪽Bay' : ''} ${m.speed > 1 ? `· 👟×${m.speed}` : ''}</div>
+            <div style="font-size:0.74rem; color:#fbbf24">${starsOf(m.level)} · ${m.tribe} ${m.flying ? '· 🪽Bay' : ''} ${m.speed > 1 ? `· 👟×${m.speed}` : ''}</div>
             <div style="font-size:0.7rem; color:#94a3b8">${uni ? uni.name : ''}</div>
           </div>
         </div>
@@ -805,7 +806,7 @@
       btn.disabled = !canPay;
       btn.textContent = '🎡 QUAY BÁNH XE (🪙 90 Vàng)';
       if (hint) hint.textContent = canPay
-        ? 'Quay bánh xe để nhận thưởng Vàng, Xúc Xắc Lv.1–4 SSR & Hộp Quà x2!'
+        ? 'Quay bánh xe để nhận thưởng Vàng, Xúc Xắc ⭐–⭐⭐⭐⭐ & Hộp Quà x2!'
         : 'Cần 90 🪙 Vàng để quay thêm (hoặc đấu trận kiếm Vàng).';
     }
   }
@@ -931,7 +932,7 @@
                 ${buildSkillPeekBadge(w.mon)}
                 <div class="gw-art">${w.mon.svg}</div>
                 <strong style="font-size:0.76rem">${w.mon.name}</strong>
-                <small style="color:#ffd166">⭐ Lv.${w.mon.level} · ${window.DDM_DATA.UNIVERSES[w.mon.universe].name}</small>
+                <small style="color:#ffd166">${starsOf(w.mon.level)} · ${window.DDM_DATA.UNIVERSES[w.mon.universe].name}</small>
                 <span class="badge-tag" style="background:rgba(0,229,255,0.18); color:#bae6fd">
                   ${w.isMaxDup ? 'Đủ 3/3 (+45🪙)' : `Sở hữu: ${w.countAfter}/3`}
                 </span>
@@ -1030,7 +1031,7 @@
           Profile.ownedDice[mid] = 3;
         });
         saveProfile();
-        el('admin-code-msg').innerHTML = '🎉 <strong style="color:#ffd166">KÍCH HOẠT THÀNH CÔNG!</strong> Đã mở khóa toàn bộ 5 Vũ Trụ (Yu-Gi-Oh!, Naruto, Dragon Ball, One Piece, Pokémon), 11 Chúa Tể, x3 mọi Xúc Xắc & +99,999 Vàng!';
+        el('admin-code-msg').innerHTML = '🎉 <strong style="color:#ffd166">KÍCH HOẠT THÀNH CÔNG!</strong> Đã mở khóa toàn bộ 6 Vũ Trụ (Yu-Gi-Oh!, Naruto, Dragon Ball, One Piece, Pokémon, Liên Minh), 19 Chúa Tể, x3 mọi Xúc Xắc & +99,999 Vàng!';
         renderUniverseTabs();
         renderCharacterSelectors();
         renderCampaignStages();
@@ -1146,7 +1147,7 @@
             ${buildSkillPeekBadge(w.mon)}
             <div class="gw-art">${w.mon.svg}</div>
             <strong style="font-size:0.76rem">${w.mon.name}</strong>
-            <small style="color:#ffd166">⭐ Lv.${w.mon.level} · ${window.DDM_DATA.UNIVERSES[w.mon.universe].name}</small>
+            <small style="color:#ffd166">${starsOf(w.mon.level)} · ${window.DDM_DATA.UNIVERSES[w.mon.universe].name}</small>
             <span class="badge-tag" style="background:rgba(0,229,255,0.18); color:#bae6fd">
               ${w.isMaxDup ? 'Đủ 3/3 (+35🪙)' : `Sở hữu: ${w.countAfter}/3`}
             </span>
@@ -1287,9 +1288,9 @@
       const m = mId ? window.DDM_DATA.MONSTER_DB[mId] : null;
       if (m) {
         slots.push(`
-          <div class="home-deck-slot" data-slot="${i}" title="${m.name} (Lv.${m.level}) — Nhấn để sửa Túi">
+          <div class="home-deck-slot" data-slot="${i}" title="${m.name} (${starsOf(m.level)}) — Nhấn để sửa Túi">
             ${buildSkillPeekBadge(m)}
-            <span class="hd-lv">Lv.${m.level}</span>
+            <span class="hd-lv">${starsOf(m.level)}</span>
             <div class="hd-art">${m.svg}</div>
             <span class="hd-name">${m.name}</span>
           </div>
@@ -1324,7 +1325,7 @@
       const mId = UIState.tempDeck[i];
       if (mId && window.DDM_DATA.MONSTER_DB[mId]) {
         const m = window.DDM_DATA.MONSTER_DB[mId];
-        stripHtml.push(`<div class="deck-chip" data-idx="${i}" title="Gỡ ${m.name}">${m.svg}<span>Lv.${m.level}</span><span class="dc-name">${m.name}</span></div>`);
+        stripHtml.push(`<div class="deck-chip" data-idx="${i}" title="Gỡ ${m.name}">${m.svg}<span class="star-lv">${starsOf(m.level)}</span><span class="dc-name">${m.name}</span></div>`);
       } else {
         stripHtml.push(`<div class="deck-chip" style="opacity:0.35; justify-content:center;">Trống</div>`);
       }
@@ -1370,7 +1371,7 @@
             <div class="pool-item-art">${m.svg}</div>
             <div class="pool-item-meta">
               <strong>${ownedMax === 0 ? '🔒 ' : ''}${m.name}</strong>
-              <small>⭐ Lv.${m.level} (${countInDeck}/${ownedMax})</small>
+              <small>${starsOf(m.level)} (${countInDeck}/${ownedMax})</small>
             </div>
           </div>
           <div class="pool-item-stats">❤️${m.hp} ⚔️${m.atk} 🛡️${m.def}${m.flying ? ' 🪽' : ''}</div>
@@ -1917,7 +1918,7 @@
     const hpBar = barIdPrefix
       ? `<div class="cf-hp-wrap"><div class="cf-hp-track"><div class="cf-hp-damage-trail" id="${barIdPrefix}-hp-trail" style="width:${startPct}%"></div><div class="cf-hp-fill ${startPct <= 38 ? 'danger' : ''}" id="${barIdPrefix}-hp-fill" style="width:${startPct}%"></div></div><div class="cf-hp-numbers" id="${barIdPrefix}-hp-num">❤️ ${hpStart}/${maxHp} HP</div></div>`
       : '';
-    return `<div class="cf-art">${m.svg}</div><div class="cf-name">Lv.${m.level} ${m.name}</div>${hpBar}<div class="cf-stat">${customSub || `⚔️${atk} · 🛡️${unitSnap.def}`}</div>`;
+    return `<div class="cf-art">${m.svg}</div><div class="cf-name">${starsOf(m.level)} ${m.name}</div>${hpBar}<div class="cf-stat">${customSub || `⚔️${atk} · 🛡️${unitSnap.def}`}</div>`;
   }
 
   async function presentUnitCombatCutin(res) {
@@ -1925,8 +1926,16 @@
     else if (res.reactionUsed === 'TRAP') window.SFX.trapTrigger();
     else window.SFX.swordSlash();
 
+    const atkSnap = res.attackerSnapshot;
+    const defSnap = res.defenderSnapshot;
+    const defHpAfter = defSnap.hpAfter ?? Math.max(0, defSnap.hp - res.defenderDmg);
+    const atkHpAfter = atkSnap.hpAfter ?? Math.max(0, atkSnap.hp - (res.attackerReflectDmg || 0));
+    const defenderKO = defHpAfter <= 0;
+    const attackerKO = atkHpAfter <= 0;
+
     let fxHtml = `<div class="fx-projectile" style="color:#f87171">⚔️💥</div>`;
-    let rightAnim = 'anim-hit';
+    let leftAnim = attackerKO ? 'anim-lunge anim-ko-left' : 'anim-lunge';
+    let rightAnim = defenderKO ? 'anim-hit anim-ko-right' : 'anim-hit';
     const tribeStr = res.tribeBonus > 0 ? ` (Khắc Tộc +${res.tribeBonus}⚔️)` : '';
     let summary = `Sát thương gây ra${tribeStr}: -${res.defenderDmg} HP!`;
     let theme = 'FIRE';
@@ -1945,22 +1954,22 @@
         summary = `🛡️ Đỡ bằng Khiên! Sát thương giảm còn -${res.defenderDmg} HP!`;
       }
     }
+    if (defenderKO) summary += ' 💀 HẠ GỤC!';
+    if (attackerKO) summary += ' 💀 PHẢN ĐÒN HẠ GỤC!';
 
-    const atkSnap = res.attackerSnapshot;
-    const defSnap = res.defenderSnapshot;
     await showCutinOverlay({
       theme,
-      bannerText: '⚔️ QUÁI THÚ GIAO CHIẾN!',
+      bannerText: (defenderKO || attackerKO) ? '💥 ĐÒN KẾT LIỄU HẠ GỤC!' : '⚔️ QUÁI THÚ GIAO CHIẾN!',
       leftHtml: buildFighterCard(atkSnap, res.tribeBonus > 0 ? `⚔️${atkSnap.currentAtk} (+${res.tribeBonus})` : '', 'cutin-atk'),
-      leftAnim: 'anim-lunge',
+      leftAnim,
       fxHtml,
       rightHtml: buildFighterCard(defSnap, '', 'cutin-def'),
       rightAnim,
       resultText: summary,
-      duration: 1750,
+      duration: (defenderKO || attackerKO) ? 2050 : 1750,
       onMounted: () => {
-        const d1 = animateCutinHpDrain('cutin-def', defSnap.hpBefore ?? defSnap.hp, defSnap.hpAfter ?? Math.max(0, defSnap.hp - res.defenderDmg), defSnap.maxHp);
-        const d2 = res.attackerReflectDmg > 0 ? animateCutinHpDrain('cutin-atk', atkSnap.hpBefore ?? atkSnap.hp, atkSnap.hpAfter ?? Math.max(0, atkSnap.hp - res.attackerReflectDmg), atkSnap.maxHp) : null;
+        const d1 = animateCutinHpDrain('cutin-def', defSnap.hpBefore ?? defSnap.hp, defHpAfter, defSnap.maxHp);
+        const d2 = res.attackerReflectDmg > 0 ? animateCutinHpDrain('cutin-atk', atkSnap.hpBefore ?? atkSnap.hp, atkHpAfter, atkSnap.maxHp) : null;
         return { stop: () => { if (d1) d1.stop(); if (d2) d2.stop(); } };
       }
     });
@@ -2028,6 +2037,9 @@
       summary = `💥 Gây -${res.primaryDmg || 25} HP${res.statusNote ? ` · ${res.statusNote}` : ''}${res.hits.length > 1 ? ` (Lan ${res.hits.length} địch)` : ''}!`;
     }
 
+    const skillTargetKO = !!(res.targetSnapshot && typeof res.targetSnapshot.hpAfter === 'number' && res.targetSnapshot.hpAfter <= 0);
+    if (skillTargetKO) summary += ' 💀 HẠ GỤC!';
+
     await showCutinOverlay({
       theme: res.fxStyle || 'DARK_MAGIC',
       bannerText: `✨ ${res.skillName.toUpperCase()}!`,
@@ -2035,9 +2047,9 @@
       leftAnim: 'anim-lunge',
       fxHtml: fxIcons[res.fxStyle] || fxIcons.DARK_MAGIC,
       rightHtml,
-      rightAnim: 'anim-hit',
+      rightAnim: skillTargetKO ? 'anim-hit anim-ko-right' : 'anim-hit',
       resultText: summary,
-      duration: 1650,
+      duration: skillTargetKO ? 2000 : 1650,
       onMounted: () => {
         if (res.targetSnapshot && typeof res.targetSnapshot.hpBefore === 'number' && typeof res.targetSnapshot.hpAfter === 'number') {
           return animateCutinHpDrain('cutin-skill-def', res.targetSnapshot.hpBefore, res.targetSnapshot.hpAfter, res.targetSnapshot.maxHp);
@@ -2107,7 +2119,7 @@
             <div class="pool-item-art">${m.svg}</div>
             <div class="pool-item-meta">
               <strong>${m.name}</strong>
-              <small>⭐ Lv.${m.level} ${d.used ? '(Đã Gọi)' : ''}</small>
+              <small>${starsOf(m.level)} ${d.used ? '(Đã Gọi)' : ''}</small>
             </div>
           </div>
           <div class="pool-item-stats">❤️${m.hp} ⚔️${m.atk} 🛡️${m.def}${m.flying ? ' 🪽' : ''}</div>
@@ -2151,7 +2163,7 @@
       return `
         <div class="die-slot-wrap">
           <div class="cube-scene" id="cube-scene-${idx}" style="transform: rotateX(25deg) rotateY(-35deg);">${facesMarkup}</div>
-          <span class="die-owner-caption">Lv.${r.level} ${m.name}</span>
+          <span class="die-owner-caption">${starsOf(r.level)} ${m.name}</span>
         </div>
       `;
     }).join('');
@@ -2216,7 +2228,7 @@
                 <div class="choice-art">${m.svg}</div>
                 <div style="text-align:left">
                   <strong style="display:block; color:#fde047; font-size:0.84rem">${m.name}</strong>
-                  <small style="color:#cbd5e1; font-size:0.72rem">Lv.${m.level} · ❤️${m.hp} ⚔️${m.atk} 🛡️${m.def}</small>
+                  <small style="color:#cbd5e1; font-size:0.72rem">${starsOf(m.level)} · ❤️${m.hp} ⚔️${m.atk} 🛡️${m.def}</small>
                 </div>
               </div>
             `;
@@ -2519,9 +2531,9 @@
 
       el('reaction-title').textContent = `${defPlayer.name}: [${defM.name}] đang bị [${atkM.name}] tấn công!`;
       el('reaction-combat-preview').innerHTML = `
-        <div class="combatant-col"><div class="c-art">${atkM.svg}</div><strong>Lv.${atkM.level} ${atkM.name}</strong><span style="color:#f87171">⚔️ ${opts.atkVal}${tribeBadge}</span></div>
+        <div class="combatant-col"><div class="c-art">${atkM.svg}</div><strong>${starsOf(atkM.level)} ${atkM.name}</strong><span style="color:#f87171">⚔️ ${opts.atkVal}${tribeBadge}</span></div>
         <div class="vs-sword">⚡⚔️</div>
-        <div class="combatant-col"><div class="c-art">${defM.svg}</div><strong>Lv.${defM.level} ${defM.name}</strong><span style="color:#4ade80">❤️ ${defender.hp} · 🛡️ ${opts.defVal}</span></div>
+        <div class="combatant-col"><div class="c-art">${defM.svg}</div><strong>${starsOf(defM.level)} ${defM.name}</strong><span style="color:#4ade80">❤️ ${defender.hp} · 🛡️ ${opts.defVal}</span></div>
       `;
 
       const btns = [];
@@ -2774,7 +2786,7 @@
             Object.keys(window.DDM_DATA.UNIVERSES).forEach(u => {
               if (!Profile.unlockedUniverses.includes(u)) Profile.unlockedUniverses.push(u);
             });
-            notices.push('🌌 MỞ KHÓA ĐA VŨ TRỤ (Naruto · Dragon Ball · One Piece · Pokémon)!');
+            notices.push('🌌 MỞ KHÓA ĐA VŨ TRỤ (Naruto · Dragon Ball · One Piece · Pokémon · Liên Minh)!');
           }
           if (UIState.campaignStage < window.DDM_DATA.CAMPAIGN_STAGES.length) {
             UIState.campaignStage = Math.min(window.DDM_DATA.CAMPAIGN_STAGES.length, Profile.clearedStage + 1);
@@ -2946,7 +2958,7 @@
       return `
         <div class="hand-die-card" title="Chạm đổi xúc xắc · Chạm biểu tượng ✨/⚡ để xem Skill">
           ${buildSkillPeekBadge(m)}
-          <span class="lv-tag">Lv.${m.level}</span>
+          <span class="lv-tag">${starsOf(m.level)}</span>
           <div class="mini-art">${m.svg}</div>
           <span class="mini-name">${m.name}</span>
         </div>
@@ -3030,7 +3042,7 @@
     const m = dieObj ? window.DDM_DATA.MONSTER_DB[dieObj.monsterId] : null;
     const net = window.DDM_DATA.CUBE_NETS[UIState.netIndex];
 
-    el('dim-monster-name').textContent = m ? `🧩 Lv.${m.level} ${m.name} (${net.name})` : 'Triệu hồi';
+    el('dim-monster-name').textContent = m ? `🧩 ${starsOf(m.level)} ${m.name} (${net.name})` : 'Triệu hồi';
     const dimSkillBtn = el('btn-dim-skill-peek');
     if (m && (m.magic || m.trap)) {
       dimSkillBtn.classList.remove('hidden');
@@ -3085,7 +3097,7 @@
     if (!u) { strip.classList.add('hidden'); return; }
     const m = window.DDM_DATA.MONSTER_DB[u.monsterId];
     strip.classList.remove('hidden');
-    strip.innerHTML = `<span>${u.owner === 1 ? '🔵' : '🔴'} <strong>Lv.${m.level} ${m.name}</strong> · ❤️${u.hp}/${u.maxHp} ⚔️${engine.getUnitAtk(u)} 🛡️${u.def}</span><button type="button" class="btn btn-xs btn-outline" id="btn-strip-detail">🔍 Chi Tiết</button>`;
+    strip.innerHTML = `<span>${u.owner === 1 ? '🔵' : '🔴'} <strong>${starsOf(m.level)} ${m.name}</strong> · ❤️${u.hp}/${u.maxHp} ⚔️${engine.getUnitAtk(u)} 🛡️${u.def}</span><button type="button" class="btn btn-xs btn-outline" id="btn-strip-detail">🔍 Chi Tiết</button>`;
     el('btn-strip-detail').onclick = () => openMobileInspectModal({ type: 'UNIT', data: u });
   }
 
@@ -3155,7 +3167,7 @@
 
     bar.innerHTML = `
       <div class="toolbar-info">
-        <span>Lv.${m.level} ${m.name} (⚔️${engine.getUnitAtk(u)} · 🛡️${u.def})</span>
+        <span>${starsOf(m.level)} ${m.name} (⚔️${engine.getUnitAtk(u)} · 🛡️${u.def})</span>
         <small>${subHint}</small>
       </div>
       <div class="toolbar-buttons">${buttons.join('')}</div>
@@ -3235,7 +3247,7 @@
           <div class="inspect-art">${m.svg}</div>
           <div>
             <strong>${m.name}</strong>
-            <div style="font-size:0.72rem; color:#fbbf24">⭐ Lv.${m.level} · ${m.tribe} ${u.flying ? '· 🪽Bay' : ''}</div>
+            <div style="font-size:0.72rem; color:#fbbf24">${starsOf(m.level)} · ${m.tribe} ${u.flying ? '· 🪽Bay' : ''}</div>
             <div style="font-size:0.68rem; color:#94a3b8">${u.owner === 1 ? '🔵 P1' : '🔴 P2'} (${engine.players[u.owner].name})</div>
           </div>
         </div>
@@ -3346,7 +3358,7 @@
           inner = `
             <div class="board-entity ${unit.owner === 1 ? 'p1-unit' : 'p2-unit'} ${isCurrentTurnSkillReady ? 'skill-ready-entity' : ''}">
               <div class="unit-owner-ring"></div>
-              <span class="unit-lv-badge">Lv.${m.level}</span>
+              <span class="unit-lv-badge">${starsOf(m.level)}</span>
               <span class="unit-faction-pip">${unit.owner === 1 ? 'P1' : 'P2'}</span>
               ${m.svg}
               ${statusIcons ? `<span class="unit-status-badges">${statusIcons}</span>` : ''}

@@ -386,6 +386,123 @@ class DDMEngine {
         break;
       }
 
+      case 'kakashi': {
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'TRAP', 2);
+        this.addCrest(p, 'MOVE', 2);
+        const topTarget = this.units
+          .filter(u => u.owner === enemyOwner)
+          .sort((a, b) => (b.baseAtk + b.hp) - (a.baseAtk + a.hp))[0];
+        if (topTarget) {
+          topTarget.hp = Math.max(0, topTarget.hp - 15);
+          topTarget.stunned = true;
+          hits.push({ x: topTarget.x, y: topTarget.y, dmg: 15 });
+          if (topTarget.hp <= 0) {
+            casualties.push({ ...topTarget });
+            this.removeUnitWithDeathEffects(topTarget, hits, casualties);
+          }
+        }
+        summaryText = 'Nhận +2✨ +2⚡ +2👟 & Giáng Kamui Lôi Thiết -15 HP + Trói Chân!';
+        break;
+      }
+
+      case 'vegeta':
+        this.addCrest(p, 'ATK', 3);
+        this.addCrest(p, 'MAGIC', 2);
+        for (const eu of [...this.units.filter(u => u.owner === enemyOwner)]) {
+          eu.hp = Math.max(0, eu.hp - 15);
+          hits.push({ x: eu.x, y: eu.y, dmg: 15 });
+          if (eu.hp <= 0) {
+            casualties.push({ ...eu });
+            this.removeUnitWithDeathEffects(eu, hits, casualties);
+          }
+        }
+        summaryText = 'Nhận +3⚔️ +2✨ & Phóng Final Flash -15 HP toàn bộ quái địch!';
+        break;
+
+      case 'gohan':
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'ATK', 2);
+        this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
+          u.hp = Math.min(u.maxHp, u.hp + 15);
+          u.tempAtk += 12;
+        });
+        summaryText = 'Hồi +15 HP, +12 ATK toàn đội & nhận +2✨ +2⚔️!';
+        break;
+
+      case 'zoro':
+        this.addCrest(p, 'ATK', 3);
+        this.addCrest(p, 'MOVE', 2);
+        this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
+          u.baseAtk += 10;
+        });
+        summaryText = 'Nhận +3⚔️ +2👟 & Tăng vĩnh viễn +10 ATK toàn quân!';
+        break;
+
+      case 'shanks': {
+        this.addCrest(p, 'ATK', 2);
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'TRAP', 2);
+        const nearest = this.units
+          .filter(u => u.owner === enemyOwner)
+          .sort((a, b) => (Math.abs(a.x - p.lordX) + Math.abs(a.y - p.lordY)) - (Math.abs(b.x - p.lordX) + Math.abs(b.y - p.lordY)))[0];
+        if (nearest) {
+          nearest.hp = Math.max(0, nearest.hp - 12);
+          nearest.stunned = true;
+          hits.push({ x: nearest.x, y: nearest.y, dmg: 12 });
+          if (nearest.hp <= 0) {
+            casualties.push({ ...nearest });
+            this.removeUnitWithDeathEffects(nearest, hits, casualties);
+          }
+        }
+        summaryText = 'Nhận +2⚔️ +2✨ +2⚡ & Bá Vương Khí -12 HP + Trói Chân địch áp sát nhất!';
+        break;
+      }
+
+      case 'misty':
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'DEF', 2);
+        this.addCrest(p, 'MOVE', 2);
+        this.units.filter(u => u.owner === playerId).forEach(u => {
+          u.hp = Math.min(u.maxHp, u.hp + 15);
+        });
+        summaryText = 'Đại Hồng Thủy hồi +15 HP toàn quân & nhận +2✨ +2🛡️ +2👟!';
+        break;
+
+      case 'brock':
+        this.addCrest(p, 'DEF', 3);
+        this.addCrest(p, 'ATK', 2);
+        this.addCrest(p, 'MAGIC', 1);
+        this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
+          u.hp = Math.min(u.maxHp, u.hp + 10);
+          u.tempAtk += 10;
+        });
+        summaryText = 'Pháo Đài Pewter: +3🛡️ +2⚔️ +1✨, +10 HP & +10 ATK toàn quân!';
+        break;
+
+      case 'faker': {
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'MOVE', 2);
+        this.addCrest(p, 'ATK', 2);
+        this.addCrest(p, 'TRAP', 1);
+        this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
+          u.tempAtk += 10;
+        });
+        const aceEnemy = this.units
+          .filter(u => u.owner === enemyOwner)
+          .sort((a, b) => (b.baseAtk + b.hp) - (a.baseAtk + a.hp))[0];
+        if (aceEnemy) {
+          aceEnemy.hp = Math.max(0, aceEnemy.hp - 15);
+          hits.push({ x: aceEnemy.x, y: aceEnemy.y, dmg: 15 });
+          if (aceEnemy.hp <= 0) {
+            casualties.push({ ...aceEnemy });
+            this.removeUnitWithDeathEffects(aceEnemy, hits, casualties);
+          }
+        }
+        summaryText = 'Quỷ Vương Tốc Biến Outplay: +2✨ +2👟 +2⚔️ +1⚡, +10 ATK toàn đội & -15 HP chủ lực địch!';
+        break;
+      }
+
       case 'sasuke':
       default: {
         this.addCrest(p, 'MAGIC', 2);
