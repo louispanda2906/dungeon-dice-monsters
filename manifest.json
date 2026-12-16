@@ -1,10 +1,24 @@
 {
   "name": "Dungeon Dice Monsters v.4 - Đấu Trường Xúc Xắc",
-  "short_name": "DDM v.4",
+  "short_name": "Dungeon Dice",
   "description": "Web Game chiến thuật đổ xúc xắc Đa Vũ Trụ v.4: Giao diện chiến đấu Chakra Petch, Vòng Quay Gacha, AI Gợi Ý Ghép Đường Hầm & Đấu Online",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#06070d",
   "theme_color": "#0b0d18",
-  "orientation": "any"
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

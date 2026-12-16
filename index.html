@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Dungeon Dice Monsters v.4 — Đấu Trường Xúc Xắc</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Dungeon Dice" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#080c16" />
+  <meta name="theme-color" content="#06070d" />
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,500;0,600;0,700;1,600&display=swap" rel="stylesheet" />
@@ -23,7 +27,6 @@
           <span class="version-pill">v.4</span>
           <div class="profile-status-bar">
             <div class="gold-pill" title="Vàng dùng quay Vòng Quay Gacha">🪙 <strong id="profile-gold-val">200</strong></div>
-            <div class="save-pill" id="save-status-pill">💾 Đã lưu</div>
             <button id="btn-open-gacha" class="btn btn-gold btn-xs" type="button">🎡 Gacha</button>
             <button id="btn-open-admin" class="btn btn-outline btn-xs" type="button">🔐 Code</button>
           </div>
@@ -80,20 +83,11 @@
             <div class="rule-tier-hint" id="rule-tier-hint">👑 Luật đầy đủ: Đa Ấn Ký, Hồi chiêu, Khắc Tộc +10⚔️, Thánh Tích 💎 &amp; Thức Tỉnh!</div>
           </div>
 
-          <div class="compact-two-col">
-            <div class="option-group">
-              <label class="group-label">Thể thức:</label>
-              <div class="segmented-control" id="series-select">
-                <button type="button" class="seg-btn active" data-bo="1">BO1</button>
-                <button type="button" class="seg-btn" data-bo="3">BO3</button>
-              </div>
-            </div>
-            <div class="option-group">
-              <label class="group-label">Bàn cờ:</label>
-              <div class="segmented-control" id="board-select">
-                <button type="button" class="seg-btn active" data-board="compact">11×15</button>
-                <button type="button" class="seg-btn" data-board="classic">13×19</button>
-              </div>
+          <div class="option-group">
+            <label class="group-label">Bàn cờ:</label>
+            <div class="segmented-control" id="board-select">
+              <button type="button" class="seg-btn active" data-board="compact">11×15</button>
+              <button type="button" class="seg-btn" data-board="classic">13×19</button>
             </div>
           </div>
 
@@ -192,7 +186,6 @@
       <section class="board-stage">
         <div class="phase-banner" id="phase-banner">
           <span class="turn-pill" id="turn-indicator">Lượt 1</span>
-          <span class="series-pill hidden" id="series-score-pill">BO3</span>
           <span class="phase-text" id="phase-instruction">Hãy chọn 3 xúc xắc và bấm ĐỔ!</span>
           <span class="timer-pill hidden" id="turn-timer-pill">⏱️ 60s</span>
         </div>
@@ -311,13 +304,6 @@
         <div class="option-group">
           <label class="group-label" for="input-host-username">Biệt danh Chủ Phòng:</label>
           <input id="input-host-username" class="text-input" type="text" maxlength="18" placeholder="VD: YugiKing" />
-        </div>
-        <div class="option-group">
-          <label class="group-label">Thể thức:</label>
-          <div class="segmented-control" id="online-bo-select">
-            <button type="button" class="seg-btn active" data-bo="1">⚡ BO1</button>
-            <button type="button" class="seg-btn" data-bo="3">🏆 BO3 (Chạm 2)</button>
-          </div>
         </div>
         <button id="btn-host-room" class="btn btn-gold" type="button" style="width:100%">🏠 TẠO PHÒNG MỚI</button>
 
@@ -443,7 +429,7 @@
       </div>
       <div class="gacha-top-wallet">
         <span>Ví: <strong style="color:#fde047">🪙 <span id="gacha-gold-val">200</span> Vàng</strong></span>
-        <small id="gacha-collection-stat">Bộ sưu tập: 0/57</small>
+        <small id="gacha-collection-stat">Bộ sưu tập: 0/71</small>
       </div>
 
       <div class="segmented-control" id="gacha-mode-tabs">
@@ -497,12 +483,12 @@
         <h3>🔐 Nhập Mã Code</h3>
         <button id="btn-close-admin" class="icon-btn" type="button">✖</button>
       </div>
-      <p class="modal-hint">Nhập mã quyền quản trị (Admin Code) để mở khóa toàn bộ 4 Vũ Trụ, 10 Chúa Tể, x3 mọi Xúc Xắc và +99,999 Vàng!</p>
+      <p class="modal-hint">Nhập mã quà tặng hoặc mã kích hoạt của bạn:</p>
       <div class="join-room-row">
         <input id="input-admin-code" class="room-input" type="text" maxlength="20" placeholder="Nhập mã Code..." />
         <button id="btn-submit-admin" class="btn btn-gold" type="button">Kích Hoạt</button>
       </div>
-      <div id="admin-code-msg" class="online-status-msg">Tự động lưu vĩnh viễn trên thiết bị.</div>
+      <div id="admin-code-msg" class="online-status-msg">Nhấn Enter hoặc bấm Kích Hoạt để xác nhận.</div>
       <div class="modal-footer" style="justify-content:space-between; border-top:1px solid rgba(148,163,184,0.16); padding-top:10px">
         <button id="btn-reset-save" class="btn btn-danger btn-xs" type="button">🗑️ Xóa Save</button>
         <span style="font-size:0.72rem; color:#94a3b8">v.4</span>

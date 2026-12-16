@@ -2301,14 +2301,22 @@ button:disabled {
    ========================================================================== */
 @media (max-width: 959px) {
   .setup-grid { grid-template-columns: minmax(0, 1fr); }
-  .arena-topbar { display: flex; }
+  /* Hide 12-monster deck preview on mobile home screen for cleaner layout */
+  .home-deck-preview { display: none !important; }
+  .arena-topbar {
+    display: flex;
+    padding: 2px 5px;
+    gap: 4px;
+  }
+  .lord-avatar-sm { width: 24px; height: 24px; }
+  .arena-top-controls .icon-btn { width: 26px; height: 26px; font-size: 0.78rem; }
   .left-panel { display: none !important; }
 
   .arena-main {
     display: flex;
     flex-direction: column;
-    padding: 3px 4px 4px;
-    gap: 3px;
+    padding: 2px 3px 3px;
+    gap: 2px;
     max-width: 100vw;
     overflow: hidden;
   }
@@ -2317,19 +2325,19 @@ button:disabled {
     flex: 1;
     min-height: 0;
     max-width: 100%;
-    gap: 3px;
+    gap: 2px;
   }
 
   .phase-banner {
-    padding: 3px 7px;
-    font-size: 0.68rem;
-    border-radius: 7px;
-    gap: 5px;
+    padding: 2px 6px;
+    font-size: 0.65rem;
+    border-radius: 6px;
+    gap: 4px;
   }
 
   .turn-pill, .series-pill, .timer-pill {
-    font-size: 0.6rem;
-    padding: 1px 5px;
+    font-size: 0.58rem;
+    padding: 1px 4px;
   }
 
   .context-toolbar {
@@ -2357,55 +2365,51 @@ button:disabled {
     overflow: hidden;
   }
 
+  /* Ultra-minimal mobile player HUD to maximize dungeon board viewport */
   .player-card {
-    padding: 5px 6px;
-    gap: 4px;
-    border-radius: 9px;
+    padding: 4px 6px;
+    gap: 3px;
+    border-radius: 8px;
     width: 100%;
     max-width: 100%;
     overflow: hidden;
   }
 
-  .lord-avatar-md { width: 28px; height: 28px; }
+  .player-hud-top { gap: 5px; }
+  .lord-avatar-md { width: 22px; height: 22px; border-radius: 5px; }
+  .player-hud-meta .lord-name-row { font-size: 0.72rem; gap: 4px; }
+  .player-hud-meta .hearts-row { font-size: 0.68rem; }
+  .player-hud-meta .turn-live-badge { font-size: 0.56rem; padding: 1px 4px; }
+  .online-room-pill { font-size: 0.58rem; padding: 0 4px; }
 
+  .crest-pool-grid.active-crests { gap: 2px; }
   .crest-chip {
     flex-direction: row;
     justify-content: center;
-    padding: 2px 3px;
+    padding: 1px 3px;
     gap: 2px;
-    border-radius: 6px;
+    border-radius: 5px;
   }
 
-  .crest-chip svg { width: 12px; height: 12px; }
-  .crest-chip .crest-val { font-size: 0.74rem; }
+  .crest-chip svg { width: 11px; height: 11px; }
+  .crest-chip .crest-val { font-size: 0.7rem; }
   .crest-chip .crest-lbl { display: none; }
 
-  /* Keep Dice Hand visible on Mobile as a compact, strictly-bounded swipeable strip! */
+  /* Hide bulky 3-dice preview strip on mobile — use compact 🎒 Chọn button instead to give ~95px more board height! */
   .dice-hand-section {
-    padding: 4px 5px;
-    gap: 3px;
+    display: none !important;
   }
 
-  .section-row-header {
-    font-size: 0.66rem;
+  /* Only show Master Skill button on mobile when unlocked & ready */
+  .btn-master-skill:disabled {
+    display: none !important;
   }
-
-  .hand-die-card {
-    flex: 0 0 calc((100% - 10px) / 3);
-    min-width: 0;
-    padding: 13px 3px 3px;
-    gap: 1px;
-  }
-
-  .hand-die-card .mini-art { width: 24px; height: 24px; }
-  .hand-die-card .mini-name { font-size: 0.58rem; }
-
   .btn-master-skill { padding: 3px 6px; font-size: 0.66rem; }
 
   .primary-actions { flex-direction: row; gap: 4px; }
-  .mobile-only-btn { display: inline-flex; padding: 7px 6px; font-size: 0.7rem; }
-  .btn-action-main { flex: 2; padding: 7px 6px; font-size: 0.78rem; }
-  .btn-action-sub { flex: 1; padding: 7px 5px; font-size: 0.7rem; }
+  .mobile-only-btn { display: inline-flex; padding: 6px 6px; font-size: 0.68rem; }
+  .btn-action-main { flex: 2; padding: 6px 6px; font-size: 0.76rem; }
+  .btn-action-sub { flex: 1; padding: 6px 5px; font-size: 0.68rem; }
 
   .dungeon-board { padding: 4px; gap: 1.5px; }
   .unit-lv-badge { font-size: 0.44rem; padding: 0 2px; }

@@ -365,6 +365,27 @@ class DDMEngine {
         summaryText = 'Nhận +2👟 +2⚔️ +2🛡️ & Hồi +15 HP toàn quân!';
         break;
 
+      case 'ash': {
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'MOVE', 2);
+        this.addCrest(p, 'ATK', 2);
+        const strongestEnemies = this.units
+          .filter(u => u.owner === enemyOwner)
+          .sort((a, b) => (b.baseAtk + b.hp) - (a.baseAtk + a.hp));
+        if (strongestEnemies.length > 0) {
+          const v = strongestEnemies[0];
+          v.hp = Math.max(0, v.hp - 15);
+          v.stunned = true;
+          hits.push({ x: v.x, y: v.y, dmg: 15 });
+          if (v.hp <= 0) {
+            casualties.push({ ...v });
+            this.removeUnitWithDeathEffects(v, hits, casualties);
+          }
+        }
+        summaryText = 'Nhận +2✨ +2👟 +2⚔️ & Giáng Sấm Sét 10 Triệu Vôn -15 HP + Trói Chân địch mạnh nhất!';
+        break;
+      }
+
       case 'sasuke':
       default: {
         this.addCrest(p, 'MAGIC', 2);

@@ -29,6 +29,12 @@ const UNIVERSES = {
     name: '🏴‍☠️ One Piece',
     subtitle: 'Tân Thế Giới Đại Hải Trình',
     lockedByDefault: true
+  },
+  pokemon: {
+    id: 'pokemon',
+    name: '⚡ Pokémon',
+    subtitle: 'Thế Giới Kanto Gen 1 & Huyền Thoại',
+    lockedByDefault: true
   }
 };
 
@@ -595,6 +601,45 @@ const CHARACTERS = {
         <circle cx="41" cy="49" r="3" fill="#0f172a"/>
         <circle cx="59" cy="49" r="3" fill="#0f172a"/>
         <path d="M40 58 Q50 65 60 58" fill="none" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+    `
+  },
+
+  ash: {
+    id: 'ash',
+    universe: 'pokemon',
+    name: 'Ash Ketchum',
+    title: 'Bậc Thầy Pokémon Kanto',
+    quote: 'Tớ chọn cậu đấy, Pikachu! Tiến lên chinh phục đấu trường xúc xắc nào!',
+    themeColor: '#facc15',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'ash_kanto_thunder',
+      name: 'Sấm Sét 10 Triệu Vôn Đồng Điệu',
+      fxStyle: 'LIGHTNING',
+      desc: 'Kích hoạt 1 lần khi Chúa Tể mất máu (còn ≤2 ❤️): Nhận +2✨ +2👟 +2⚔️ và giáng sét -15 HP + Trói Chân quái địch mạnh nhất!'
+    },
+    defaultDeck: [
+      'pikachu', 'bulbasaur', 'squirtle',
+      'gengar', 'snorlax', 'gyarados', 'charmander',
+      'charizard', 'dragonite', 'zapdos',
+      'articuno', 'mewtwo'
+    ],
+    svg: `
+      <svg viewBox="0 0 100 100" class="lord-svg">
+        <circle cx="50" cy="50" r="46" fill="rgba(250,204,21,0.26)"/>
+        <path d="M18 92 L28 60 L50 74 L72 60 L82 92 Z" fill="#1d4ed8" stroke="#f8fafc" stroke-width="2.2"/>
+        <path d="M42 66 L50 86 L58 66 Z" fill="#f8fafc"/>
+        <path d="M33 39 Q33 65 50 70 Q67 65 67 39 Z" fill="#fed7aa" stroke="#9a3412" stroke-width="1.5"/>
+        <path d="M24 38 L76 38 Q74 14 50 14 Q26 14 24 38 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.8"/>
+        <path d="M36 37 Q50 20 64 37 Z" fill="#f8fafc"/>
+        <path d="M44 33 L50 25 L56 33" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M22 38 L82 40 L78 44 L22 42 Z" fill="#b91c1c"/>
+        <path d="M26 42 L34 46 L31 53 Z M74 42 L66 46 L69 53 Z" fill="#0f172a"/>
+        <circle cx="41" cy="50" r="3" fill="#0f172a"/>
+        <circle cx="59" cy="50" r="3" fill="#0f172a"/>
+        <path d="M34 55 L39 57 M66 55 L61 57" stroke="#9a3412" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M43 60 Q50 65 57 60" fill="none" stroke="#7c2d12" stroke-width="2" stroke-linecap="round"/>
       </svg>
     `
   }
@@ -1387,6 +1432,159 @@ const MONSTER_DB = {
     passiveDesc: 'Haki Bá Vương Tối Thượng: Đi 2 ô mỗi 1👟 Bước Chân!',
     magic: { name: 'Thần Tỵ — Kamusari', costs: { MAGIC: 2, ATK: 2 }, cooldown: 2, shape: 'LINE', range: 4, targetType: 'ENEMY', type: 'DAMAGE', value: 38, fxStyle: 'DARK_MAGIC', desc: 'Cần 2✨ + 2⚔️ (Trục thẳng 4 ô, Hồi 2 lượt): Nhát chém Haki Đỏ xuyên 4 ô gây 38 sát thương!' },
     svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M18 68 L26 40 L54 40 L62 68 Z" fill="#090d16" stroke="#ef4444" stroke-width="2.2"/><circle cx="40" cy="34" r="11" fill="#fed7aa"/><path d="M26 28 Q40 10 54 28" fill="#dc2626"/><line x1="12" y1="62" x2="70" y2="16" stroke="#ef4444" stroke-width="4"/></svg>`
+  },
+
+  // ======================= POKEMON GEN 1 & LEGENDARY UNIVERSE (Ash Ketchum) =======================
+  pikachu: {
+    id: 'pikachu', universe: 'pokemon', ownerChar: 'ash', name: 'Pikachu Điện Quang', tribe: 'Thông Linh', level: 1,
+    hp: 15, atk: 16, def: 12, flying: false, speed: 2,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 1 }, { type: 'MOVE', mult: 1 }, { type: 'ATK', mult: 1 }
+    ],
+    passiveDesc: 'Tốc Độ Tia Chớp: Mỗi 1👟 Bước Chân chạy nhanh 2 ô!',
+    magic: { name: 'Thập Vạn Vôn (Thunderbolt)', costs: { MAGIC: 1 }, cooldown: 0, shape: 'DIAMOND', range: 2, targetType: 'ENEMY', type: 'DAMAGE', value: 14, fxStyle: 'LIGHTNING', desc: 'Cần 1✨: Phóng tia sét vàng tầm 2 ô gây 14 sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><polygon points="24,30 14,8 34,24" fill="#facc15" stroke="#854d0e" stroke-width="2"/><polygon points="14,8 21,16 18,19" fill="#0f172a"/><polygon points="56,30 66,8 46,24" fill="#facc15" stroke="#854d0e" stroke-width="2"/><polygon points="66,8 59,16 62,19" fill="#0f172a"/><circle cx="40" cy="44" r="20" fill="#fde047" stroke="#ca8a04" stroke-width="2"/><circle cx="32" cy="42" r="2.8" fill="#0f172a"/><circle cx="48" cy="42" r="2.8" fill="#0f172a"/><circle cx="27" cy="49" r="4" fill="#ef4444"/><circle cx="53" cy="49" r="4" fill="#ef4444"/><polygon points="58,58 72,42 64,42 74,26 56,46 64,46" fill="#facc15" stroke="#854d0e" stroke-width="1.5"/></svg>`
+  },
+  bulbasaur: {
+    id: 'bulbasaur', universe: 'pokemon', ownerChar: 'ash', name: 'Bulbasaur Hạt Giống', tribe: 'Thông Linh', level: 1,
+    hp: 18, atk: 14, def: 15, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'DEF', mult: 1 }, { type: 'MAGIC', mult: 1 }, { type: 'MOVE', mult: 1 }
+    ],
+    magic: { name: 'Roi Dây Leo (Vine Whip)', costs: { MAGIC: 1 }, cooldown: 0, shape: 'DIAMOND', range: 2, targetType: 'ENEMY', type: 'DAMAGE', value: 12, fxStyle: 'WIND_SPIRAL', desc: 'Cần 1✨: Quất roi dây leo tầm 2 ô gây 12 sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M24 38 Q40 10 56 38 Z" fill="#16a34a" stroke="#14532d" stroke-width="2"/><ellipse cx="40" cy="52" rx="22" ry="15" fill="#2dd4bf" stroke="#0f766e" stroke-width="2"/><circle cx="32" cy="50" r="3" fill="#dc2626"/><circle cx="48" cy="50" r="3" fill="#dc2626"/><path d="M18 52 Q10 38 20 30 M62 52 Q70 38 60 30" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/></svg>`
+  },
+  squirtle: {
+    id: 'squirtle', universe: 'pokemon', ownerChar: 'ash', name: 'Squirtle Giáp Mai', tribe: 'Thông Linh', level: 1,
+    hp: 16, atk: 13, def: 18, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'DEF', mult: 1 }, { type: 'TRAP', mult: 1 }, { type: 'MOVE', mult: 1 }
+    ],
+    trap: { name: 'Rút Vào Mai (Withdraw)', cost: 1, type: 'ABSORB', value: 18, desc: 'Tốn 1⚡ khi bị đánh: Thu mình vào mai rùa hấp thụ 18 sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><ellipse cx="44" cy="50" rx="18" ry="16" fill="#b45309" stroke="#fef08a" stroke-width="2.5"/><circle cx="34" cy="34" r="14" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/><circle cx="29" cy="32" r="2.6" fill="#0f172a"/><circle cx="39" cy="32" r="2.6" fill="#0f172a"/><path d="M58 56 Q72 52 66 40" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/></svg>`
+  },
+  charmander: {
+    id: 'charmander', universe: 'pokemon', ownerChar: 'ash', name: 'Charmander Đuôi Lửa', tribe: 'Rồng', level: 1,
+    hp: 15, atk: 17, def: 10, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'ATK', mult: 1 }, { type: 'MAGIC', mult: 1 }, { type: 'MOVE', mult: 1 }
+    ],
+    magic: { name: 'Phun Than Hồng (Ember)', costs: { MAGIC: 1 }, cooldown: 0, shape: 'DIAMOND', range: 2, targetType: 'ENEMY', type: 'DAMAGE', value: 11, burn: 5, fxStyle: 'FIRE', desc: 'Cần 1✨: Phun lửa tầm 2 ô gây 11 sát thương + Bỏng -5 HP!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><ellipse cx="38" cy="52" rx="16" ry="16" fill="#f97316" stroke="#c2410c" stroke-width="2"/><ellipse cx="38" cy="54" rx="9" ry="10" fill="#fde047"/><circle cx="38" cy="30" r="13" fill="#f97316" stroke="#c2410c" stroke-width="2"/><circle cx="33" cy="29" r="2.5" fill="#0f172a"/><circle cx="43" cy="29" r="2.5" fill="#0f172a"/><path d="M54 56 Q68 54 66 36" fill="none" stroke="#f97316" stroke-width="5" stroke-linecap="round"/><path d="M66 36 Q60 24 68 18 Q74 26 66 36 Z" fill="#fde047" stroke="#ef4444" stroke-width="1.5"/></svg>`
+  },
+  eevee: {
+    id: 'eevee', universe: 'pokemon', ownerChar: 'ash', name: 'Eevee Tiến Hóa', tribe: 'Thông Linh', level: 1,
+    hp: 15, atk: 15, def: 14, flying: false, speed: 2,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MOVE', mult: 1 }, { type: 'DEF', mult: 1 }, { type: 'ATK', mult: 1 }
+    ],
+    passiveDesc: 'Linh hoạt tiến hóa: Tốc độ 2 ô mỗi 1👟 Bước Chân!',
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><polygon points="26,30 16,10 36,24" fill="#a16207" stroke="#713f12" stroke-width="2"/><polygon points="54,30 64,10 44,24" fill="#a16207" stroke="#713f12" stroke-width="2"/><ellipse cx="40" cy="56" rx="18" ry="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><circle cx="40" cy="36" r="15" fill="#b45309" stroke="#78350f" stroke-width="2"/><circle cx="34" cy="35" r="2.6" fill="#0f172a"/><circle cx="46" cy="35" r="2.6" fill="#0f172a"/></svg>`
+  },
+  gengar: {
+    id: 'gengar', universe: 'pokemon', ownerChar: 'ash', name: 'Bóng Ma Gengar', tribe: 'Ác Quỷ', level: 2,
+    hp: 22, atk: 24, def: 16, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 2 }, { type: 'TRAP', mult: 2 }, { type: 'MOVE', mult: 1 }, { type: 'ATK', mult: 1 }
+    ],
+    passiveDesc: 'U Linh Xuyên Tường: Bay vượt quái thú & Quả Cầu Bóng Tối!',
+    magic: { name: 'Quả Cầu Bóng Tối (Shadow Ball)', costs: { MAGIC: 1, TRAP: 1 }, cooldown: 1, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 18, stun: true, fxStyle: 'DARK_MAGIC', desc: 'Cần 1✨ + 1⚡: Ném cầu ma thuật tầm 3 ô gây 18 sát thương + Trói Chân 1 lượt!' },
+    trap: { name: 'Ẩn Bóng Đêm', cost: 1, type: 'EVADE', desc: 'Tốn 1⚡ khi bị đánh: Tan vào bóng tối né 100% sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><polygon points="18,32 14,10 34,22 40,14 46,22 66,10 62,32 66,58 14,58" fill="#581c87" stroke="#c084fc" stroke-width="2.2"/><polygon points="24,38 36,42 26,46" fill="#ef4444"/><polygon points="56,38 44,42 54,46" fill="#ef4444"/><path d="M24 52 Q40 64 56 52 Z" fill="#f8fafc" stroke="#1e1b4b" stroke-width="1.5"/></svg>`
+  },
+  snorlax: {
+    id: 'snorlax', universe: 'pokemon', ownerChar: 'ash', name: 'Snorlax Khổng Lồ', tribe: 'Thông Linh', level: 2,
+    hp: 34, atk: 22, def: 24, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'DEF', mult: 2 }, { type: 'DEF', mult: 2 }, { type: 'ATK', mult: 2 }, { type: 'MOVE', mult: 1 }
+    ],
+    passiveDesc: 'Bức Tường Thép Gen 1 với 34 HP & 24 DEF cực trâu!',
+    magic: { name: 'Ngủ Say Hồi Phục (Rest)', costs: { MAGIC: 1, DEF: 1 }, cooldown: 2, shape: 'SELF', range: 0, targetType: 'SELF', type: 'BUFF_SELF', value: 10, fxStyle: 'LIGHT_BEAM', desc: 'Cần 1✨ + 1🛡️ (Hồi 2 lượt): Bùng sức mạnh tăng +10 ATK trong lượt!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><circle cx="40" cy="48" r="24" fill="#0f4c5c" stroke="#38bdf8" stroke-width="2"/><circle cx="40" cy="52" r="16" fill="#fef3c7"/><circle cx="40" cy="24" r="14" fill="#0f4c5c" stroke="#38bdf8" stroke-width="2"/><polygon points="28,16 24,6 34,12 M52,16 56,6 46,12" fill="#0f4c5c"/><circle cx="40" cy="26" r="10" fill="#fef3c7"/><line x1="33" y1="24" x2="38" y2="24" stroke="#0f172a" stroke-width="2.2"/><line x1="42" y1="24" x2="47" y2="24" stroke="#0f172a" stroke-width="2.2"/></svg>`
+  },
+  gyarados: {
+    id: 'gyarados', universe: 'pokemon', ownerChar: 'ash', name: 'Thủy Long Gyarados', tribe: 'Rồng', level: 2,
+    hp: 26, atk: 27, def: 18, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'ATK', mult: 2 }, { type: 'MAGIC', mult: 2 }, { type: 'MOVE', mult: 1 }, { type: 'DEF', mult: 1 }
+    ],
+    passiveDesc: 'Bạo Long Đại Dương: Bay vượt địa hình & Phun Thủy Pháo!',
+    magic: { name: 'Thủy Pháo (Hydro Pump)', costs: { MAGIC: 1, ATK: 1 }, cooldown: 1, shape: 'LINE', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 21, fxStyle: 'LIGHT_BEAM', desc: 'Cần 1✨ + 1⚔️ (Trục thẳng 3 ô): Phun cột nước áp lực cao gây 21 sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M16 62 Q12 36 40 42 Q66 46 44 18" fill="none" stroke="#0284c7" stroke-width="13" stroke-linecap="round"/><polygon points="30,22 20,10 36,16 48,10 56,22" fill="#38bdf8" stroke="#fde047" stroke-width="1.8"/><circle cx="42" cy="22" r="9" fill="#0284c7"/><circle cx="39" cy="21" r="2.2" fill="#ef4444"/></svg>`
+  },
+  charizard: {
+    id: 'charizard', universe: 'pokemon', ownerChar: 'ash', name: 'Hỏa Long Charizard', tribe: 'Rồng', level: 3,
+    hp: 34, atk: 36, def: 22, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'ATK', mult: 2 }, { type: 'MAGIC', mult: 2 }, { type: 'MOVE', mult: 2 }, { type: 'DEF', mult: 1 }
+    ],
+    passiveDesc: 'Át Chủ Bài Của Ash: Bay vượt mọi quái thú & Thiêu Đốt!',
+    magic: { name: 'Phun Lửa Đại Hỏa (Fire Blast)', costs: { MAGIC: 2, ATK: 1 }, cooldown: 2, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 26, burn: 8, fxStyle: 'FIRE', desc: 'Cần 2✨ + 1⚔️ (Hồi 2 lượt): Bắn chữ Đại Hỏa tầm 3 ô gây 26 sát thương + Bỏng -8 HP!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><polygon points="40,42 4,14 14,54" fill="#0f766e" stroke="#f97316" stroke-width="2.2"/><polygon points="40,42 76,14 66,54" fill="#0f766e" stroke="#f97316" stroke-width="2.2"/><ellipse cx="40" cy="50" rx="15" ry="18" fill="#ea580c" stroke="#fde047" stroke-width="2"/><ellipse cx="40" cy="52" rx="9" ry="11" fill="#fde047"/><polygon points="28,32 26,14 36,22 44,22 54,14 52,32" fill="#f97316" stroke="#c2410c" stroke-width="1.8"/><circle cx="36" cy="28" r="2.2" fill="#38bdf8"/><circle cx="44" cy="28" r="2.2" fill="#38bdf8"/></svg>`
+  },
+  dragonite: {
+    id: 'dragonite', universe: 'pokemon', ownerChar: 'ash', name: 'Thần Long Dragonite', tribe: 'Rồng', level: 3,
+    hp: 36, atk: 34, def: 26, flying: true, speed: 2,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MOVE', mult: 2 }, { type: 'ATK', mult: 2 }, { type: 'DEF', mult: 2 }, { type: 'MAGIC', mult: 2 }
+    ],
+    passiveDesc: 'Siêu Tốc Độ Kanto: Vừa Bay vừa đi 2 ô mỗi 1👟 Bước Chân!',
+    magic: { name: 'Tia Hủy Diệt (Hyper Beam)', costs: { MAGIC: 2, ATK: 1 }, cooldown: 2, shape: 'LINE', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 28, fxStyle: 'LIGHT_BEAM', desc: 'Cần 2✨ + 1⚔️ (Trục thẳng 3 ô, Hồi 2 lượt): Bắn tia Hyper Beam gây 28 sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><polygon points="40,42 8,18 18,52" fill="#0d9488" stroke="#f59e0b" stroke-width="2"/><polygon points="40,42 72,18 62,52" fill="#0d9488" stroke="#f59e0b" stroke-width="2"/><ellipse cx="40" cy="50" rx="16" ry="18" fill="#f59e0b" stroke="#b45309" stroke-width="2"/><ellipse cx="40" cy="52" rx="10" ry="12" fill="#fef3c7"/><circle cx="40" cy="26" r="12" fill="#f59e0b" stroke="#b45309" stroke-width="2"/><path d="M35 16 Q32 6 26 10 M45 16 Q48 6 54 10" fill="none" stroke="#fde047" stroke-width="2.2"/></svg>`
+  },
+  articuno: {
+    id: 'articuno', universe: 'pokemon', ownerChar: 'ash', name: 'Băng Điểu Articuno', tribe: 'Phù Thủy', level: 3,
+    hp: 32, atk: 32, def: 28, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 2 }, { type: 'DEF', mult: 2 }, { type: 'TRAP', mult: 2 }, { type: 'MOVE', mult: 1 }
+    ],
+    passiveDesc: 'Huyền Thoại Băng Giá: Bay & Đóng Băng trói chân kẻ địch!',
+    magic: { name: 'Bão Tuyết (Blizzard)', costs: { MAGIC: 2, DEF: 1 }, cooldown: 2, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 24, stun: true, fxStyle: 'WIND_SPIRAL', desc: 'Cần 2✨ + 1🛡️ (Hồi 2 lượt): Bão tuyết tầm 3 ô gây 24 sát thương + Đóng Băng Trói Chân!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><polygon points="40,40 4,14 14,54" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2.2"/><polygon points="40,40 76,14 66,54" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2.2"/><ellipse cx="40" cy="48" rx="13" ry="18" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/><polygon points="32,26 40,8 48,26" fill="#0369a1" stroke="#e0f2fe" stroke-width="1.6"/><circle cx="40" cy="28" r="9" fill="#38bdf8"/></svg>`
+  },
+  zapdos: {
+    id: 'zapdos', universe: 'pokemon', ownerChar: 'ash', name: 'Lôi Điểu Zapdos', tribe: 'Phù Thủy', level: 3,
+    hp: 32, atk: 36, def: 22, flying: true, speed: 2,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 2 }, { type: 'ATK', mult: 2 }, { type: 'MOVE', mult: 2 }, { type: 'TRAP', mult: 1 }
+    ],
+    passiveDesc: 'Huyền Thoại Sấm Sét: Bay & Siêu Tốc Độ 2 ô mỗi 1👟!',
+    magic: { name: 'Lôi Đình (Thunder)', costs: { MAGIC: 2, ATK: 1 }, cooldown: 2, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 26, splash: 10, fxStyle: 'LIGHTNING', desc: 'Cần 2✨ + 1⚔️ (Hồi 2 lượt): Giáng sét tầm 3 ô gây 26 sát thương + 10 lan xung quanh!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><polygon points="40,42 2,16 16,38 6,52 28,48" fill="#facc15" stroke="#0f172a" stroke-width="2"/><polygon points="40,42 78,16 64,38 74,52 52,48" fill="#facc15" stroke="#0f172a" stroke-width="2"/><polygon points="28,28 40,8 52,28 48,58 32,58" fill="#fde047" stroke="#854d0e" stroke-width="2"/><polygon points="37,32 43,32 40,42" fill="#f97316"/></svg>`
+  },
+  moltres: {
+    id: 'moltres', universe: 'pokemon', ownerChar: 'ash', name: 'Hỏa Điểu Moltres', tribe: 'Rồng', level: 3,
+    hp: 34, atk: 36, def: 22, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 2 }, { type: 'ATK', mult: 2 }, { type: 'MOVE', mult: 2 }, { type: 'DEF', mult: 1 }
+    ],
+    passiveDesc: 'Phượng Hoàng Lửa Kanto: Bay & Thiêu cháy toàn chiến trường!',
+    magic: { name: 'Hỏa Diệm Thiên Đường (Sky Attack)', costs: { MAGIC: 2, ATK: 1 }, cooldown: 2, shape: 'LINE', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 27, burn: 8, fxStyle: 'FIRE', desc: 'Cần 2✨ + 1⚔️ (Trục thẳng 3 ô, Hồi 2 lượt): Lao rực lửa gây 27 sát thương + Bỏng -8 HP!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><polygon points="40,42 4,10 14,52" fill="#ef4444" stroke="#fde047" stroke-width="2.2"/><polygon points="40,42 76,10 66,52" fill="#ef4444" stroke="#fde047" stroke-width="2.2"/><ellipse cx="40" cy="48" rx="13" ry="18" fill="#f59e0b" stroke="#fef08a" stroke-width="2"/><polygon points="32,24 40,6 48,24" fill="#ef4444"/><circle cx="40" cy="28" r="9" fill="#fde047"/></svg>`
+  },
+  mewtwo: {
+    id: 'mewtwo', universe: 'pokemon', ownerChar: 'ash', name: 'Huyền Thoại Mewtwo', tribe: 'Phù Thủy', level: 4,
+    hp: 46, atk: 46, def: 34, flying: true, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'MAGIC', mult: 3 }, { type: 'ATK', mult: 2 },
+      { type: 'MAGIC', mult: 2 }, { type: 'DEF', mult: 2 }, { type: 'MOVE', mult: 2 }
+    ],
+    passiveDesc: 'Pokémon Huyền Thoại Tối Thượng Gen 1: Bay & Sóng Tâm Linh hủy diệt!',
+    magic: { name: 'Tâm Linh Hủy Diệt (Psystrike)', costs: { MAGIC: 3, ATK: 1 }, cooldown: 2, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 36, splash: 14, fxStyle: 'DARK_MAGIC', desc: 'Cần 3✨ + 1⚔️ (Hồi 2 lượt): Sóng siêu năng lực tầm 3 ô gây 36 sát thương + 14 nổ lan!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><circle cx="40" cy="40" r="32" fill="none" stroke="#c084fc" stroke-width="2" stroke-dasharray="5 3"/><path d="M50 62 Q72 58 68 34" fill="none" stroke="#a855f7" stroke-width="7" stroke-linecap="round"/><ellipse cx="40" cy="52" rx="14" ry="16" fill="#e2e8f0" stroke="#9333ea" stroke-width="2"/><ellipse cx="40" cy="56" rx="10" ry="10" fill="#a855f7"/><polygon points="30,24 26,10 36,18 44,18 54,10 50,24" fill="#e2e8f0" stroke="#9333ea" stroke-width="1.8"/><circle cx="40" cy="28" r="11" fill="#e2e8f0" stroke="#9333ea" stroke-width="1.8"/><polygon points="33,27 38,29 34,31" fill="#9333ea"/><polygon points="47,27 42,29 46,31" fill="#9333ea"/></svg>`
   }
 };
 
@@ -1403,7 +1601,8 @@ const CAMPAIGN_STAGES = [
   { stage: 7, arc: 'multiverse', opponentId: 'naruto', name: 'Ải 7: Uzumaki Naruto', diff: 'hard', rewardGold: 350, unlockChar: 'naruto', desc: 'Chạm trán Hokage Đệ Thất cùng Kurama & Bát Môn Might Guy!' },
   { stage: 8, arc: 'multiverse', opponentId: 'luffy', name: 'Ải 8: Monkey D. Luffy', diff: 'hard', rewardGold: 420, unlockChar: 'luffy', desc: 'Vượt qua lồng ROOM, Hỏa Quyền Ace, Shanks & Gear 5!' },
   { stage: 9, arc: 'multiverse', opponentId: 'goku', name: 'Ải 9: Son Goku', diff: 'hard', rewardGold: 500, unlockChar: 'goku', desc: 'Siêu Saiyan Blue Goku, Shenron & Chiến Thần Broly!' },
-  { stage: 10, arc: 'multiverse', opponentId: 'yugi', name: 'Ải 10 [ĐỈNH THÁP]: Pharaoh Yami Yugi', diff: 'hard', rewardGold: 700, unlockChar: 'yugi', desc: 'Trận chiến tối thượng giành danh hiệu Vua Trò Chơi Đa Vũ Trụ!' }
+  { stage: 10, arc: 'multiverse', opponentId: 'ash', name: 'Ải 10: Ash Ketchum', diff: 'hard', rewardGold: 560, unlockChar: 'ash', desc: 'Chạm trán Bậc Thầy Pokémon cùng Pikachu, Charizard, Bộ Ba Chim Thần & Mewtwo!' },
+  { stage: 11, arc: 'multiverse', opponentId: 'yugi', name: 'Ải 11 [ĐỈNH THÁP]: Pharaoh Yami Yugi', diff: 'hard', rewardGold: 750, unlockChar: 'yugi', desc: 'Trận chiến tối thượng giành danh hiệu Vua Trò Chơi Đa Vũ Trụ!' }
 ];
 
 // Rebalanced Starter Basic Deck: 4x Lv.1, 4x Lv.2, 3x Lv.3, 1x Lv.4 (NO 9x Lv.1 spam!)
@@ -1442,11 +1641,11 @@ const GACHA_PACKS = [
     count: 3,
     guaranteedMinLv: 3,
     allUniversesPool: true,
-    desc: 'Mở 3 viên xuyên cả 4 Vũ Trụ (Yu-Gi-Oh!, Naruto, Dragon Ball, One Piece) — Đảm bảo ít nhất 1 viên Lv.3–4!'
+    desc: 'Mở 3 viên xuyên cả 5 Vũ Trụ (Yu-Gi-Oh!, Naruto, Dragon Ball, One Piece, Pokémon) — Đảm bảo ít nhất 1 viên Lv.3–4!'
   }
 ];
 
-const ADMIN_CODES = ['ADMIN', 'VUA777', 'YUGIOH999', 'UNLOCKALL'];
+const ADMIN_CODES = ['LOUISPANDA'];
 
 window.DDM_DATA = {
   UNIVERSES,

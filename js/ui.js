@@ -91,19 +91,10 @@
 
   let Profile = loadProfile();
 
-  function saveProfile(flashLabel = '') {
+  function saveProfile() {
     try {
       localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(Profile));
     } catch (_) {}
-    const pill = document.getElementById('save-status-pill');
-    if (pill) {
-      pill.textContent = flashLabel || '💾 Đã lưu';
-      setTimeout(() => {
-        if (document.getElementById('save-status-pill')) {
-          document.getElementById('save-status-pill').textContent = '💾 Đã lưu';
-        }
-      }, 2000);
-    }
     syncProfileHeaderUI();
   }
 
@@ -422,15 +413,6 @@
         UIState.aiDifficulty = btn.dataset.diff;
         document.querySelectorAll('#diff-select .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
         updateRuleTierHint();
-      });
-    });
-
-    document.querySelectorAll('#series-select .seg-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        window.SFX.click();
-        UIState.bestOf = Number(btn.dataset.bo) === 3 ? 3 : 1;
-        document.querySelectorAll('#series-select .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
-        document.querySelectorAll('#online-bo-select .seg-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.bo) === UIState.bestOf));
       });
     });
 
@@ -1020,7 +1002,7 @@
     el('btn-open-admin').addEventListener('click', () => {
       window.SFX.click();
       el('input-admin-code').value = '';
-      el('admin-code-msg').textContent = 'Nhập mã Admin Code để mở khóa toàn bộ 4 Vũ Trụ, 10 Chúa Tể & Kho Xúc Xắc!';
+      el('admin-code-msg').textContent = 'Nhấn Enter hoặc bấm Kích Hoạt để xác nhận.';
       el('admin-modal').classList.remove('hidden');
       setTimeout(() => {
         if (el('input-admin-code')) el('input-admin-code').focus();
@@ -1047,8 +1029,8 @@
         Object.keys(window.DDM_DATA.MONSTER_DB).forEach(mid => {
           Profile.ownedDice[mid] = 3;
         });
-        saveProfile('👑 Mở khóa Admin!');
-        el('admin-code-msg').innerHTML = '🎉 <strong style="color:#fde047">THÀNH CÔNG!</strong> Đã mở khóa cả 4 Vũ Trụ (Yu-Gi-Oh!, Naruto, Dragon Ball, One Piece), 10 Chúa Tể, x3 mọi Xúc Xắc & +99,999 Vàng!';
+        saveProfile();
+        el('admin-code-msg').innerHTML = '🎉 <strong style="color:#ffd166">KÍCH HOẠT THÀNH CÔNG!</strong> Đã mở khóa toàn bộ 5 Vũ Trụ (Yu-Gi-Oh!, Naruto, Dragon Ball, One Piece, Pokémon), 11 Chúa Tể, x3 mọi Xúc Xắc & +99,999 Vàng!';
         renderUniverseTabs();
         renderCharacterSelectors();
         renderCampaignStages();
@@ -1196,7 +1178,7 @@
         const uid = btn.dataset.uni;
         if (!isUniverseUnlocked(uid)) {
           window.SFX.trapTrigger();
-          alert('🔒 Vượt qua Ải 5 Cốt Truyện (Yami Marik) để mở khóa Đa Vũ Trụ, hoặc nhập Mã Code Admin!');
+          alert('🔒 Vượt qua Ải 5 Cốt Truyện (Yami Marik) để mở khóa Đa Vũ Trụ!');
           return;
         }
         window.SFX.click();
@@ -1266,7 +1248,7 @@
         const cid = node.dataset.char;
         if (!isCharUnlocked(cid)) {
           window.SFX.trapTrigger();
-          alert('🔒 Chiến thắng nhân vật này trong Cốt Truyện (hoặc nhập Mã Admin) để mở khóa!');
+          alert('🔒 Chiến thắng nhân vật này trong Cốt Truyện để mở khóa!');
           return;
         }
         window.SFX.click();
@@ -1440,7 +1422,6 @@
         rows.push(`<div class="participant-row empty-slot"><span>⏳ Chờ Người chơi #${slot}...</span></div>`);
       }
     }
-    rows.push(`<div style="font-size:0.7rem; color:#fde047; text-align:right">Thể thức: <strong>${bestOf === 3 ? '🏆 BO3 (Chạm 2)' : '⚡ BO1'}</strong></div>`);
     return rows.join('');
   }
 
@@ -1473,17 +1454,6 @@
       btn.addEventListener('click', () => { window.SFX.click(); switchOnlineTab(btn.dataset.otab); });
     });
 
-    document.querySelectorAll('#online-bo-select .seg-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        window.SFX.click();
-        const bo = Number(btn.dataset.bo) === 3 ? 3 : 1;
-        UIState.bestOf = bo;
-        online.setBestOf(bo);
-        document.querySelectorAll('#online-bo-select .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
-        document.querySelectorAll('#series-select .seg-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.bo) === bo));
-      });
-    });
-
     el('btn-close-online').addEventListener('click', () => el('online-modal').classList.add('hidden'));
     online.onStatusChange = (msg) => { el('online-status-msg').textContent = msg; };
 
@@ -1495,7 +1465,7 @@
       const startBtn = el('btn-host-start-match');
       if (participants.length >= 2) {
         startBtn.disabled = false;
-        startBtn.textContent = `⚔️ BẮT ĐẦU (${bestOf === 3 ? 'BO3' : 'BO1'})!`;
+        startBtn.textContent = '⚔️ BẮT ĐẦU TRẬN ĐẤU!';
       } else {
         startBtn.disabled = true;
         startBtn.textContent = '⏳ Chờ người chơi thứ 2...';
@@ -2804,7 +2774,7 @@
             Object.keys(window.DDM_DATA.UNIVERSES).forEach(u => {
               if (!Profile.unlockedUniverses.includes(u)) Profile.unlockedUniverses.push(u);
             });
-            notices.push('🌌 MỞ KHÓA ĐA VŨ TRỤ (Naruto · Dragon Ball · One Piece)!');
+            notices.push('🌌 MỞ KHÓA ĐA VŨ TRỤ (Naruto · Dragon Ball · One Piece · Pokémon)!');
           }
           if (UIState.campaignStage < window.DDM_DATA.CAMPAIGN_STAGES.length) {
             UIState.campaignStage = Math.min(window.DDM_DATA.CAMPAIGN_STAGES.length, Profile.clearedStage + 1);
@@ -2837,11 +2807,13 @@
     el('btn-rematch').textContent = (engine.mode === 'campaign' && wonThisGame) ? `🏰 Tiếp Ải ${UIState.campaignStage}` : '🔄 Đấu Lại';
 
     const scoreBox = el('series-scoreboard');
-    scoreBox.classList.remove('hidden');
-    scoreBox.innerHTML = `
-      <div class="series-score-big">${engine.players[1].name} [${UIState.series.p1Wins}] — [${UIState.series.p2Wins}] ${engine.players[2].name}</div>
-      ${rewardNotice ? `<div style="color:#fde047; font-size:0.78rem; font-weight:700">${rewardNotice}</div>` : ''}
-    `;
+    if (rewardNotice) {
+      scoreBox.classList.remove('hidden');
+      scoreBox.innerHTML = `<div style="color:#ffd166; font-size:0.84rem; font-weight:700">${rewardNotice}</div>`;
+    } else {
+      scoreBox.classList.add('hidden');
+      scoreBox.innerHTML = '';
+    }
 
     el('gameover-avatar').innerHTML = charObj.svg;
     el('gameover-quote').textContent = `“${charObj.quote}”`;
@@ -3004,12 +2976,6 @@
     banner.classList.toggle('enemy-turn-banner', !myTurn);
 
     el('turn-indicator').textContent = `L${engine.turnNumber} · ${myTurn ? '🟢' : '🔴'} ${p.name}`;
-
-    const seriesPill = el('series-score-pill');
-    if (UIState.series.bestOf === 3) {
-      seriesPill.classList.remove('hidden');
-      seriesPill.textContent = `BO3 V${UIState.series.gameIndex} (${UIState.series.p1Wins}-${UIState.series.p2Wins})`;
-    } else seriesPill.classList.add('hidden');
 
     let msg = '';
     if (UIState.waitingRemote) {
