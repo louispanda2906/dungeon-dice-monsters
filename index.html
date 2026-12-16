@@ -3,91 +3,106 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Dungeon Dice Monsters - Yu-Gi-Oh! × Naruto Đại Chiến Xúc Xắc</title>
+  <title>Dungeon Dice Monsters v4.0 — Đấu Trường Xúc Xắc</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#0f1528" />
+  <meta name="theme-color" content="#080c16" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,500;0,600;0,700;1,600&display=swap" rel="stylesheet" />
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <!-- ======================== SETUP / START SCREEN ======================== -->
+  <!-- ======================== SETUP / START SCREEN (MINIMALIST v4.0) ======================== -->
   <div id="setup-screen" class="screen active">
     <div class="setup-bg-decor"></div>
     <div class="setup-container">
       <header class="hero-header">
-        <div class="millennium-badge">🎲 ĐẤU TRƯỜNG XÚC XẮC ĐA VŨ TRỤ v3.1 🎲</div>
-        <h1 class="game-title">DUNGEON DICE<span>MONSTERS</span></h1>
-        <p class="game-subtitle">Cốt Truyện Leo Tháp · Shop Quay Gacha · Tự Động Lưu Save · Đấu AI &amp; Online</p>
-        <div class="profile-status-bar">
-          <div class="gold-pill" title="Vàng thưởng khi thắng trận để quay Gacha mở xúc xắc mới">🪙 Vàng: <strong id="profile-gold-val">200</strong></div>
-          <div class="save-pill" id="save-status-pill">💾 Tự động lưu</div>
-          <button id="btn-open-gacha" class="btn btn-gold btn-xs" type="button">🎰 Shop Gacha Xúc Xắc</button>
-          <button id="btn-open-admin" class="btn btn-outline btn-xs" type="button">🔐 Nhập Mã Code</button>
+        <div class="hero-top-row">
+          <span class="version-pill">DUNGEON DICE v4.0</span>
+          <div class="profile-status-bar">
+            <div class="gold-pill" title="Vàng dùng quay Vòng Quay Gacha">🪙 <strong id="profile-gold-val">200</strong></div>
+            <div class="save-pill" id="save-status-pill">💾 Đã lưu</div>
+            <button id="btn-open-gacha" class="btn btn-gold btn-xs" type="button">🎡 Gacha</button>
+            <button id="btn-open-admin" class="btn btn-outline btn-xs" type="button">🔐 Code</button>
+          </div>
         </div>
+        <h1 class="game-title">DUNGEON DICE <span>MONSTERS</span></h1>
       </header>
 
       <div class="setup-grid">
-        <!-- Player Selection with Story Universe Tabs -->
+        <!-- Player Selection with Swipeable Universe Tabs & Character Slider -->
         <section class="setup-card">
-          <h2>1. Chọn Vũ Trụ &amp; Chúa Tể Của Bạn</h2>
-          <div class="universe-tabs" id="p1-universe-tabs"></div>
-          <div id="p1-char-list" class="char-selector"></div>
+          <div class="card-head-row">
+            <h2>1. Chúa Tể Của Bạn</h2>
+            <span class="swipe-hint">← Vuốt chọn →</span>
+          </div>
+          <div class="universe-tabs swipe-track" id="p1-universe-tabs"></div>
+          <div id="p1-char-list" class="char-slider swipe-track"></div>
           <div class="deck-summary-bar">
             <span id="p1-deck-label">Túi Xúc Xắc: 12/12 viên</span>
-            <button id="btn-open-deck" class="btn btn-outline btn-sm" type="button">🎒 Chỉnh Túi 12 Viên</button>
+            <button id="btn-open-deck" class="btn btn-outline btn-sm" type="button">🎒 Chỉnh Túi</button>
           </div>
         </section>
 
         <!-- Mode & Opponent Selection -->
         <section class="setup-card">
-          <h2>2. Chế Độ Thi Đấu &amp; Đối Thủ</h2>
+          <div class="card-head-row">
+            <h2>2. Chế Độ &amp; Đối Thủ</h2>
+          </div>
           <div class="option-group">
-            <label class="group-label">Chế độ đấu:</label>
             <div class="segmented-control" id="mode-select">
               <button type="button" class="seg-btn active" data-mode="campaign">🏰 Cốt Truyện</button>
-              <button type="button" class="seg-btn" data-mode="ai">🤖 Đấu Tự Do</button>
-              <button type="button" class="seg-btn" data-mode="pvp">⚔️ 2 Người</button>
+              <button type="button" class="seg-btn" data-mode="ai">🤖 Tự Do</button>
+              <button type="button" class="seg-btn" data-mode="pvp">⚔️ 2P</button>
               <button type="button" class="seg-btn" data-mode="online">🌐 Online</button>
             </div>
           </div>
 
-          <!-- Campaign Story Tower Selector -->
+          <!-- Swipeable Campaign Story Tower Slider -->
           <div class="option-group" id="campaign-tower-group">
-            <label class="group-label">Tháp Cốt Truyện (Hoàn thành 5 ải Yugi để mở khóa Đa Vũ Trụ!):</label>
-            <div id="campaign-stage-list" class="campaign-stage-list"></div>
+            <div class="label-row">
+              <label class="group-label">Tháp Cốt Truyện (Vượt Ải 5 mở Đa Vũ Trụ):</label>
+              <span class="swipe-hint">← Vuốt →</span>
+            </div>
+            <div id="campaign-stage-list" class="campaign-stage-slider swipe-track"></div>
           </div>
 
           <div class="option-group hidden" id="ai-diff-group">
-            <label class="group-label">Chế độ &amp; Độ phức tạp Luật chơi:</label>
+            <label class="group-label">Độ khó &amp; Luật chơi:</label>
             <div class="segmented-control" id="diff-select">
               <button type="button" class="seg-btn" data-diff="easy">🌱 Tập Sự</button>
               <button type="button" class="seg-btn" data-diff="normal">⚔️ Cao Thủ</button>
               <button type="button" class="seg-btn active" data-diff="hard">👑 Vua Trò Chơi</button>
             </div>
-            <div class="rule-tier-hint" id="rule-tier-hint">👑 Luật đầy đủ: Tổ hợp đa Ấn Ký, Hồi chiêu, Đứng yên tụ khí, Khắc Tộc +10⚔️, Thánh Tích 💎 &amp; Thức Tỉnh Chúa Tể!</div>
+            <div class="rule-tier-hint" id="rule-tier-hint">👑 Luật đầy đủ: Đa Ấn Ký, Hồi chiêu, Khắc Tộc +10⚔️, Thánh Tích 💎 &amp; Thức Tỉnh!</div>
           </div>
 
-          <div class="option-group">
-            <label class="group-label">Thể thức thi đấu:</label>
-            <div class="segmented-control" id="series-select">
-              <button type="button" class="seg-btn active" data-bo="1">⚡ Đấu Đơn (BO1)</button>
-              <button type="button" class="seg-btn" data-bo="3">🏆 Chung Kết BO3 (Chạm 2)</button>
+          <div class="compact-two-col">
+            <div class="option-group">
+              <label class="group-label">Thể thức:</label>
+              <div class="segmented-control" id="series-select">
+                <button type="button" class="seg-btn active" data-bo="1">BO1</button>
+                <button type="button" class="seg-btn" data-bo="3">BO3</button>
+              </div>
             </div>
-          </div>
-
-          <div class="option-group">
-            <label class="group-label">Bàn cờ Ngục Tối:</label>
-            <div class="segmented-control" id="board-select">
-              <button type="button" class="seg-btn active" data-board="compact">⚡ Nhanh (11×15)</button>
-              <button type="button" class="seg-btn" data-board="classic">🏛️ Cổ Điển (13×19)</button>
+            <div class="option-group">
+              <label class="group-label">Bàn cờ:</label>
+              <div class="segmented-control" id="board-select">
+                <button type="button" class="seg-btn active" data-board="compact">11×15</button>
+                <button type="button" class="seg-btn" data-board="classic">13×19</button>
+              </div>
             </div>
           </div>
 
           <div id="opponent-picker-wrap" class="option-group hidden">
-            <label class="group-label">Chọn Cốt Truyện &amp; Đối Thủ:</label>
-            <div class="universe-tabs compact-tabs" id="p2-universe-tabs"></div>
-            <div id="p2-char-list" class="char-selector compact"></div>
+            <div class="label-row">
+              <label class="group-label">Chọn Đối Thủ:</label>
+              <span class="swipe-hint">← Vuốt →</span>
+            </div>
+            <div class="universe-tabs compact-tabs swipe-track" id="p2-universe-tabs"></div>
+            <div id="p2-char-list" class="char-slider compact swipe-track"></div>
           </div>
         </section>
       </div>
@@ -97,7 +112,7 @@
           ⚔️ KHAI MỞ ĐẤU TRƯỜNG!
         </button>
         <button id="btn-open-rules-home" class="btn btn-outline" type="button">
-          📖 Luật Chơi &amp; Hệ Thống Kỹ Năng
+          📖 Luật Chơi
         </button>
       </div>
     </div>
@@ -105,14 +120,23 @@
 
   <!-- ======================== MAIN BATTLE SCREEN ======================== -->
   <div id="game-screen" class="screen">
+    <!-- NON-BLOCKING TURN TRANSITION BANNER -->
+    <div id="turn-toast" class="turn-toast hidden">
+      <div class="turn-toast-card" id="turn-toast-card">
+        <div class="turn-toast-title" id="turn-toast-title">⚔️ LƯỢT CỦA BẠN!</div>
+        <div class="turn-toast-sub" id="turn-toast-sub">Lượt 1 · Chọn &amp; Đổ Xúc Xắc</div>
+      </div>
+    </div>
+
     <!-- TOP MOBILE/COMPACT OPPONENT BAR + GLOBAL CONTROLS -->
-    <header class="arena-topbar">
+    <header class="arena-topbar" id="arena-topbar">
       <div class="lord-pill opponent-pill" id="top-p2-info">
         <div class="lord-avatar-sm" id="top-p2-avatar"></div>
         <div class="lord-meta">
           <div class="lord-name-row">
             <span id="top-p2-name">Duke Devlin</span>
             <span class="hearts-row" id="top-p2-hearts">❤️❤️❤️</span>
+            <span class="turn-live-badge enemy-turn-pill hidden" id="top-p2-turn-badge">ĐANG ĐI</span>
           </div>
           <div class="mini-crests" id="top-p2-crests"></div>
         </div>
@@ -120,8 +144,8 @@
 
       <div class="arena-top-controls">
         <button id="btn-bgm-toggle" class="icon-btn" type="button" title="Bật/Tắt Nhạc Nền">🎵</button>
-        <button id="btn-sound-toggle" class="icon-btn" type="button" title="Bật/Tắt Hiệu Ứng Âm Thanh">🔊</button>
-        <button id="btn-zoom-toggle" class="icon-btn" type="button" title="Chuyển đổi Toàn Bản Đồ / Phóng To để kéo xem">🗺️</button>
+        <button id="btn-sound-toggle" class="icon-btn" type="button" title="Bật/Tắt Âm Thanh">🔊</button>
+        <button id="btn-zoom-toggle" class="icon-btn" type="button" title="Toàn Map / Phóng To">🗺️</button>
         <button id="btn-open-rules" class="icon-btn" type="button" title="Luật chơi">📖</button>
         <button id="btn-exit-home" class="icon-btn" type="button" title="Về màn hình chính">🏠</button>
       </div>
@@ -129,11 +153,11 @@
 
     <!-- MAIN 3-COLUMN ARENA -->
     <main class="arena-main">
-      <!-- LEFT PANEL (Desktop): Opponent Card + Global Audio/Utility Row + Unit Inspector + Log -->
+      <!-- LEFT PANEL (Desktop) -->
       <aside class="side-panel left-panel">
         <div class="desk-utility-bar">
-          <button id="btn-desk-bgm" class="btn btn-xs btn-outline" type="button">🎵 Nhạc: BẬT</button>
-          <button id="btn-desk-sfx" class="btn btn-xs btn-outline" type="button">🔊 SFX: BẬT</button>
+          <button id="btn-desk-bgm" class="btn btn-xs btn-outline" type="button">🎵 Nhạc</button>
+          <button id="btn-desk-sfx" class="btn btn-xs btn-outline" type="button">🔊 SFX</button>
           <button id="btn-desk-rules" class="btn btn-xs btn-outline" type="button">📖 Luật</button>
           <button id="btn-desk-home" class="btn btn-xs btn-danger" type="button">🏠 Thoát</button>
         </div>
@@ -141,8 +165,11 @@
         <div class="panel-card opponent-card" id="desk-p2-card">
           <div class="card-lord-header">
             <div class="lord-avatar-lg" id="desk-p2-avatar"></div>
-            <div>
-              <div class="badge-tag enemy-tag" id="desk-p2-badge">ĐỐI THỦ</div>
+            <div class="lord-head-text">
+              <div class="badge-row">
+                <span class="badge-tag enemy-tag" id="desk-p2-badge">ĐỐI THỦ</span>
+                <span class="turn-live-badge enemy-turn-pill hidden" id="desk-p2-turn-badge">🔴 ĐANG ĐI</span>
+              </div>
               <h3 id="desk-p2-name">Duke Devlin</h3>
               <div class="hearts-lg" id="desk-p2-hearts">❤️❤️❤️</div>
             </div>
@@ -151,11 +178,11 @@
         </div>
 
         <div class="panel-card inspector-card" id="unit-inspector">
-          <div class="inspector-empty">Chạm vào quái thú hoặc Chúa Tể trên bàn cờ để xem thông tin chi tiết, điều kiện Ấn Ký &amp; phạm vi kỹ năng.</div>
+          <div class="inspector-empty">Chạm quái thú hoặc Chúa Tể trên bàn cờ để xem thông tin chi tiết &amp; kỹ năng.</div>
         </div>
 
         <div class="panel-card log-card">
-          <div class="card-title-sm">📜 Nhật Ký Đấu Trường</div>
+          <div class="card-title-sm">📜 Nhật Ký</div>
           <div id="battle-log" class="battle-log"></div>
         </div>
       </aside>
@@ -164,8 +191,8 @@
       <section class="board-stage">
         <div class="phase-banner" id="phase-banner">
           <span class="turn-pill" id="turn-indicator">Lượt 1</span>
-          <span class="series-pill hidden" id="series-score-pill">BO3 · Ván 1 (0 - 0)</span>
-          <span class="phase-text" id="phase-instruction">Hãy chọn 3 viên xúc xắc và bấm ĐỔ XÚC XẮC!</span>
+          <span class="series-pill hidden" id="series-score-pill">BO3</span>
+          <span class="phase-text" id="phase-instruction">Hãy chọn 3 xúc xắc và bấm ĐỔ!</span>
           <span class="timer-pill hidden" id="turn-timer-pill">⏱️ 60s</span>
         </div>
 
@@ -178,24 +205,28 @@
           <div id="vfx-layer" class="vfx-layer"></div>
         </div>
 
-        <!-- Contextual Dimension Unfolding Toolbar with Visual Shape Previews -->
-        <div id="dimension-toolbar" class="context-toolbar dimension-bar-v3 hidden">
+        <!-- Contextual Dimension Unfolding Toolbar with AI Optimal Advisor & Bounded Swipeable Shape Picker -->
+        <div id="dimension-toolbar" class="context-toolbar dimension-bar-v4 hidden">
           <div class="dim-header-row">
             <div class="toolbar-info">
-              <span id="dim-monster-name">Triệu hồi</span>
-              <small>Chọn mẫu hình bên dưới · Chạm bàn cờ để ướm vị trí · Bấm Đặt Đường để xác nhận</small>
+              <div class="dim-title-line">
+                <span id="dim-monster-name">Triệu hồi</span>
+                <button id="btn-dim-skill-peek" class="skill-peek-inline hidden" type="button" title="Xem chi tiết kỹ năng quái thú">✨ Skill</button>
+              </div>
+              <small id="dim-ai-hint-msg">Vuốt chọn mẫu hình · Chạm bàn cờ đặt vị trí</small>
             </div>
             <div class="toolbar-buttons">
-              <button id="btn-net-rotate" class="btn btn-sm btn-cyber" type="button">↻ Xoay 90°</button>
+              <button id="btn-net-ai-hint" class="btn btn-sm btn-ai-hint" type="button" title="AI tính toán hình ghép &amp; vị trí tối ưu">🤖 AI Gợi Ý</button>
+              <button id="btn-net-rotate" class="btn btn-sm btn-cyber" type="button">↻ Xoay</button>
               <button id="btn-net-flip" class="btn btn-sm btn-cyber" type="button">⇄ Lật</button>
-              <button id="btn-net-confirm" class="btn btn-sm btn-gold" type="button" disabled>✅ Đặt Đường</button>
-              <button id="btn-net-skip" class="btn btn-sm btn-danger" type="button">✖ Bỏ Qua</button>
+              <button id="btn-net-confirm" class="btn btn-sm btn-gold" type="button" disabled>✅ Đặt</button>
+              <button id="btn-net-skip" class="btn btn-sm btn-danger" type="button">✖</button>
             </div>
           </div>
-          <div id="net-shape-picker" class="net-shape-picker"></div>
+          <div id="net-shape-picker" class="net-shape-picker swipe-track"></div>
         </div>
 
-        <!-- Unit Action Floating Bar (Skill + Range Preview + Cancel) -->
+        <!-- Unit Action Floating Bar (Manual Normal Attack vs Skill Choice!) -->
         <div id="unit-action-bar" class="context-toolbar hidden"></div>
       </section>
 
@@ -208,8 +239,9 @@
               <div class="lord-name-row">
                 <strong id="hud-p1-name">Yami Yugi</strong>
                 <span class="hearts-row" id="hud-p1-hearts">❤️❤️❤️</span>
+                <span class="turn-live-badge my-turn-pill" id="hud-p1-turn-badge">🟢 LƯỢT BẠN</span>
               </div>
-              <div class="online-room-pill hidden" id="hud-online-pill">🌐 Phòng Online</div>
+              <div class="online-room-pill hidden" id="hud-online-pill">🌐 Online</div>
             </div>
           </div>
 
@@ -218,28 +250,28 @@
 
           <!-- Monster Lord Awakening Master Skill Button -->
           <button id="btn-lord-master-skill" class="btn btn-sm btn-master-skill" type="button" disabled>
-            👑 Kỹ Năng Chúa Tể (Mở khi ≤2 ❤️)
+            👑 Thức Tỉnh Chúa Tể (≤2 ❤️)
           </button>
 
-          <!-- Selected 3 Dice Slots (Desktop) -->
+          <!-- Selected 3 Dice Slots (Strictly Bounded — NEVER overflows!) -->
           <div class="dice-hand-section" id="dice-hand-section">
             <div class="section-row-header">
-              <span>🎲 3 Xúc Xắc Ra Trận <small id="pool-remain-label">(Còn 12 viên)</small></span>
-              <button id="btn-pick-dice" class="btn btn-xs btn-outline" type="button">Đổi Viên Khác</button>
+              <span>🎲 3 Xúc Xắc <small id="pool-remain-label">(Còn 12)</small></span>
+              <button id="btn-pick-dice" class="btn btn-xs btn-outline" type="button">Đổi</button>
             </div>
-            <div id="selected-dice-slots" class="selected-dice-slots"></div>
+            <div id="selected-dice-slots" class="selected-dice-slots swipe-track"></div>
           </div>
 
           <!-- Primary Turn Action Buttons -->
           <div class="primary-actions">
             <button id="btn-mobile-pick-dice" class="btn btn-outline mobile-only-btn" type="button" title="Chọn 3 viên xúc xắc">
-              🎒 Chọn Xúc Xắc
+              🎒 Chọn
             </button>
             <button id="btn-roll-dice" class="btn btn-gold btn-action-main" type="button">
-              🎲 ĐỔ 3 XÚC XẮC!
+              🎲 ĐỔ 3 XÚC XẮC
             </button>
             <button id="btn-end-turn" class="btn btn-outline btn-action-sub" type="button" disabled>
-              ⏭️ Kết Thúc Lượt
+              ⏭️ Hết Lượt
             </button>
           </div>
         </div>
@@ -261,96 +293,83 @@
     </div>
   </div>
 
-  <!-- ======================== ONLINE P2P LOBBY MODAL (SEPARATE HOST & JOIN TABS) ======================== -->
+  <!-- ======================== ONLINE P2P LOBBY MODAL ======================== -->
   <div id="online-modal" class="modal-backdrop hidden">
     <div class="modal-box online-modal-v3">
       <div class="modal-header">
-        <h3>🌐 Đấu Trường Online Trực Tiếp</h3>
+        <h3>🌐 Đấu Trường Online</h3>
         <button id="btn-close-online" class="icon-btn" type="button">✖</button>
       </div>
 
-      <!-- Separate 2 Tabs: Create Room vs Join Room -->
       <div class="segmented-control" id="online-mode-tabs">
-        <button type="button" class="seg-btn active" data-otab="host">🏠 Tạo Phòng Đấu</button>
-        <button type="button" class="seg-btn" data-otab="join">🔑 Vào Phòng Bằng Mã</button>
+        <button type="button" class="seg-btn active" data-otab="host">🏠 Tạo Phòng</button>
+        <button type="button" class="seg-btn" data-otab="join">🔑 Vào Phòng</button>
       </div>
 
-      <!-- TAB 1: HOST / CREATE ROOM -->
       <div id="online-panel-host" class="online-subpanel">
         <div class="option-group">
-          <label class="group-label" for="input-host-username">Tên hiển thị (Username của Chủ Phòng):</label>
-          <input id="input-host-username" class="text-input" type="text" maxlength="18" placeholder="Nhập biệt danh của bạn (VD: YugiKing)" />
+          <label class="group-label" for="input-host-username">Biệt danh Chủ Phòng:</label>
+          <input id="input-host-username" class="text-input" type="text" maxlength="18" placeholder="VD: YugiKing" />
         </div>
-
         <div class="option-group">
-          <label class="group-label">Thể thức giải đấu Online:</label>
+          <label class="group-label">Thể thức:</label>
           <div class="segmented-control" id="online-bo-select">
-            <button type="button" class="seg-btn active" data-bo="1">⚡ 1 Trận (BO1)</button>
-            <button type="button" class="seg-btn" data-bo="3">🏆 Đấu BO3 (Chạm 2 thắng)</button>
+            <button type="button" class="seg-btn active" data-bo="1">⚡ BO1</button>
+            <button type="button" class="seg-btn" data-bo="3">🏆 BO3 (Chạm 2)</button>
           </div>
         </div>
-
-        <button id="btn-host-room" class="btn btn-gold" type="button" style="width:100%">
-          🏠 TẠO PHÒNG MỚI
-        </button>
+        <button id="btn-host-room" class="btn btn-gold" type="button" style="width:100%">🏠 TẠO PHÒNG MỚI</button>
 
         <div id="host-room-panel" class="online-room-box hidden">
           <div class="room-code-header">
             <div>
-              <div class="room-code-label">MÃ PHÒNG CỦA BẠN:</div>
+              <div class="room-code-label">MÃ PHÒNG:</div>
               <div class="room-code-big" id="online-room-code">------</div>
             </div>
-            <button id="btn-copy-invite" class="btn btn-cyber btn-sm" type="button">📋 Sao Chép Mã / Link</button>
+            <button id="btn-copy-invite" class="btn btn-cyber btn-sm" type="button">📋 Chép Mã</button>
           </div>
-
           <div class="participants-box">
-            <div class="participants-title">👥 Danh sách người tham gia (<span id="host-player-count">1/2</span>):</div>
+            <div class="participants-title">👥 Người chơi (<span id="host-player-count">1/2</span>):</div>
             <div id="host-participants-list" class="participants-list"></div>
           </div>
-
           <button id="btn-host-start-match" class="btn btn-gold btn-lg" type="button" style="width:100%" disabled>
-            ⏳ Đang chờ người chơi thứ 2 vào phòng...
+            ⏳ Chờ người chơi thứ 2...
           </button>
         </div>
       </div>
 
-      <!-- TAB 2: GUEST / JOIN ROOM -->
       <div id="online-panel-join" class="online-subpanel hidden">
         <div class="option-group">
-          <label class="group-label" for="input-join-username">Tên hiển thị (Username của bạn):</label>
-          <input id="input-join-username" class="text-input" type="text" maxlength="18" placeholder="Nhập biệt danh của bạn (VD: KaibaPro)" />
+          <label class="group-label" for="input-join-username">Biệt danh của bạn:</label>
+          <input id="input-join-username" class="text-input" type="text" maxlength="18" placeholder="VD: KaibaPro" />
         </div>
-
         <div class="option-group">
-          <label class="group-label" for="input-join-code">Nhập Mã Phòng 6 ký tự từ Chủ Phòng:</label>
+          <label class="group-label" for="input-join-code">Mã Phòng 6 ký tự:</label>
           <input id="input-join-code" class="room-input" type="text" maxlength="8" placeholder="VD: YUGI88" />
         </div>
-
-        <button id="btn-join-room" class="btn btn-gold" type="button" style="width:100%">
-          🔑 VÀO PHÒNG NGAY
-        </button>
+        <button id="btn-join-room" class="btn btn-gold" type="button" style="width:100%">🔑 VÀO PHÒNG</button>
 
         <div id="guest-lobby-panel" class="online-room-box hidden">
           <div class="participants-box" style="width:100%">
-            <div class="participants-title">👥 Đã vào phòng! Danh sách người tham gia:</div>
+            <div class="participants-title">👥 Trong phòng:</div>
             <div id="guest-participants-list" class="participants-list"></div>
           </div>
-          <div class="guest-wait-badge">⏳ Đang chờ Chủ Phòng bấm Bắt Đầu Trận Đấu...</div>
+          <div class="guest-wait-badge">⏳ Chờ Chủ Phòng bấm Bắt Đầu...</div>
         </div>
       </div>
 
-      <div id="online-status-msg" class="online-status-msg">Sẵn sàng kết nối trực tuyến đa thiết bị (Wi-Fi / 4G / 5G).</div>
+      <div id="online-status-msg" class="online-status-msg">Sẵn sàng kết nối Online (Wi-Fi / 4G / 5G).</div>
     </div>
   </div>
 
-  <!-- ======================== SKIP SUMMON WARNING CONFIRMATION MODAL ======================== -->
+  <!-- ======================== SKIP SUMMON CONFIRMATION MODAL ======================== -->
   <div id="confirm-skip-modal" class="modal-backdrop hidden">
     <div class="modal-box confirm-skip-box">
-      <div class="reaction-alert">⚠️ XÁC NHẬN BỎ QUA TRIỆU HỒI?</div>
-      <h3>Bạn đang có cơ hội Khai Mở Xúc Xắc gọi Quái Thú!</h3>
-      <p class="modal-hint">Nếu bỏ qua ngay bây giờ, bạn sẽ <strong>mất lượt triệu hồi quái thú và lát 6 ô đường hầm</strong> quý giá trong lượt này. Bạn có chắc chắn muốn bỏ qua không?</p>
+      <div class="reaction-alert">⚠️ BỎ QUA TRIỆU HỒI?</div>
+      <h3>Bạn đang có cơ hội gọi Quái Thú &amp; lát 6 ô đường hầm!</h3>
+      <p class="modal-hint">Nếu bỏ qua ngay bây giờ, bạn sẽ mất lượt triệu hồi trong lượt này.</p>
       <div class="modal-footer" style="justify-content:center">
-        <button id="btn-cancel-skip" class="btn btn-gold" type="button">🔙 Quay Lại Triệu Hồi</button>
+        <button id="btn-cancel-skip" class="btn btn-gold" type="button">🔙 Quay Lại</button>
         <button id="btn-confirm-skip-yes" class="btn btn-danger" type="button">✖ Vẫn Bỏ Qua</button>
       </div>
     </div>
@@ -360,13 +379,13 @@
   <div id="dice-modal" class="modal-backdrop hidden">
     <div class="modal-box dice-modal-box">
       <div class="modal-header">
-        <h3 id="dice-modal-title">🎲 ĐỔ XÚC XẮC KHAI MỞ!</h3>
+        <h3 id="dice-modal-title">🎲 ĐỔ XÚC XẮC!</h3>
       </div>
       <div class="dice-3d-stage" id="dice-3d-stage"></div>
       <div id="dice-roll-summary" class="dice-roll-summary">Đang gieo xúc xắc...</div>
       <div id="summon-choices" class="summon-choices hidden"></div>
       <div class="modal-footer" id="dice-modal-footer">
-        <button id="btn-dice-continue" class="btn btn-gold hidden" type="button">Tiếp Tục Vào Pha Hành Động</button>
+        <button id="btn-dice-continue" class="btn btn-gold hidden" type="button">Tiếp Tục</button>
       </div>
     </div>
   </div>
@@ -375,13 +394,13 @@
   <div id="pool-modal" class="modal-backdrop hidden">
     <div class="modal-box wide-modal">
       <div class="modal-header">
-        <h3 id="pool-modal-title">🎒 Chọn 3 Viên Xúc Xắc Cho Lượt Này</h3>
+        <h3 id="pool-modal-title">🎒 Chọn 3 Viên Xúc Xắc</h3>
         <button id="btn-close-pool" class="icon-btn" type="button">✖</button>
       </div>
-      <p class="modal-hint" id="pool-modal-hint">Mẹo chiến thuật: Hãy ghép 2–3 viên xúc xắc CÙNG CẤP ĐỘ (Lv) để có xác suất cao quay ra ≥2 mặt Ngôi Sao ⭐ triệu hồi!</p>
+      <p class="modal-hint" id="pool-modal-hint">Ghép 2–3 viên CÙNG CẤP (Lv) để tăng tỷ lệ ra ≥2 ⭐. Chạm biểu tượng ✨/⚡ trên thẻ để xem Skill!</p>
       <div id="pool-grid" class="pool-grid"></div>
       <div class="modal-footer">
-        <button id="btn-auto-pick-3" class="btn btn-outline" type="button">✨ Gợi Ý Nhanh 3 Viên</button>
+        <button id="btn-auto-pick-3" class="btn btn-outline" type="button">✨ Gợi Ý 3 Viên</button>
         <button id="btn-confirm-pool" class="btn btn-gold" type="button">Xác Nhận (3/3)</button>
       </div>
     </div>
@@ -391,16 +410,15 @@
   <div id="deck-modal" class="modal-backdrop hidden">
     <div class="modal-box wide-modal">
       <div class="modal-header">
-        <h3>🎒 Xếp Túi 12 Viên Xúc Xắc (<span id="deck-count-badge">12/12</span>)</h3>
+        <h3>🎒 Túi 12 Viên Xúc Xắc (<span id="deck-count-badge">12/12</span>)</h3>
         <button id="btn-close-deck" class="icon-btn" type="button">✖</button>
       </div>
-      <p class="modal-hint">Chạm vào kho bên dưới để thêm (tối đa 3 viên trùng tên). Có thể phối hợp tự do hoặc chọn theo từng Vũ Trụ!</p>
-      <div id="current-deck-strip" class="current-deck-strip"></div>
-      <div class="universe-tabs compact-tabs" id="deck-filter-tabs"></div>
+      <div id="current-deck-strip" class="current-deck-strip swipe-track"></div>
+      <div class="universe-tabs compact-tabs swipe-track" id="deck-filter-tabs"></div>
       <div id="catalog-grid" class="pool-grid"></div>
       <div class="modal-footer">
-        <button id="btn-reset-deck" class="btn btn-outline" type="button">🔄 Mặc Định Theo Nhân Vật</button>
-        <button id="btn-save-deck" class="btn btn-gold" type="button">Lưu Túi Xúc Xắc</button>
+        <button id="btn-reset-deck" class="btn btn-outline" type="button">🔄 Mặc Định</button>
+        <button id="btn-save-deck" class="btn btn-gold" type="button">Lưu Túi</button>
       </div>
     </div>
   </div>
@@ -415,18 +433,43 @@
     </div>
   </div>
 
-  <!-- ======================== GACHA / DICE SHOP MODAL ======================== -->
+  <!-- ======================== GACHA MODAL (LUCKY WHEEL + PACKS) ======================== -->
   <div id="gacha-modal" class="modal-backdrop hidden">
     <div class="modal-box wide-modal">
       <div class="modal-header">
-        <h3>🎰 Cửa Hàng Quay Gacha Xúc Xắc Đa Vũ Trụ</h3>
+        <h3>🎡 Cửa Hàng Gacha &amp; Vòng Quay Quà Tặng</h3>
         <button id="btn-close-gacha" class="icon-btn" type="button">✖</button>
       </div>
       <div class="gacha-top-wallet">
-        <span>Ví của bạn: <strong style="color:#fde047">🪙 <span id="gacha-gold-val">200</span> Vàng</strong></span>
-        <small id="gacha-collection-stat">Bộ sưu tập: 8/55 loại xúc xắc</small>
+        <span>Ví: <strong style="color:#fde047">🪙 <span id="gacha-gold-val">200</span> Vàng</strong></span>
+        <small id="gacha-collection-stat">Bộ sưu tập: 0/57</small>
       </div>
-      <div id="gacha-packs-grid" class="gacha-packs-grid"></div>
+
+      <div class="segmented-control" id="gacha-mode-tabs">
+        <button type="button" class="seg-btn active" data-gtab="wheel">🎡 Vòng Quay Bánh Xe</button>
+        <button type="button" class="seg-btn" data-gtab="packs">📦 Mở Gói Xúc Xắc</button>
+      </div>
+
+      <!-- TAB 1: SPINNING LUCKY PRIZE WHEEL -->
+      <div id="gacha-wheel-panel" class="gacha-wheel-panel">
+        <div class="wheel-stage">
+          <div class="wheel-pointer" aria-hidden="true">▼</div>
+          <div class="wheel-rotator" id="gacha-wheel-rotator">
+            <svg id="gacha-wheel-svg" viewBox="0 0 320 320" class="wheel-svg"></svg>
+          </div>
+          <div class="wheel-center-hub">🎲</div>
+        </div>
+        <div class="wheel-controls">
+          <button id="btn-spin-wheel" class="btn btn-gold btn-lg" type="button">🎡 QUAY BÁNH XE (🪙 90 Vàng)</button>
+          <small id="wheel-free-hint" class="modal-hint">🎁 Mỗi ngày có 1 lượt quay MIỄN PHÍ! Trúng Vàng, Xúc Xắc Lv.1–4 SSR &amp; x2 Hộp Quà.</small>
+        </div>
+      </div>
+
+      <!-- TAB 2: DICE PACKS -->
+      <div id="gacha-packs-panel" class="hidden">
+        <div id="gacha-packs-grid" class="gacha-packs-grid"></div>
+      </div>
+
       <div id="gacha-pull-result" class="gacha-pull-result hidden"></div>
     </div>
   </div>
@@ -435,19 +478,30 @@
   <div id="admin-modal" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>🔐 Nhập Mã Code Mở Khóa / Quà Tặng</h3>
+        <h3>🔐 Nhập Mã Code</h3>
         <button id="btn-close-admin" class="icon-btn" type="button">✖</button>
       </div>
-      <p class="modal-hint">Nhập mã quyền quản trị (Admin Code) để mở khóa toàn bộ 5 Vũ Trụ, 11 Chúa Tể, sở hữu đủ x3 mọi viên Xúc Xắc Huyền Thoại và +99,999 Vàng!</p>
+      <p class="modal-hint">Nhập mã quyền quản trị (Admin Code) để mở khóa toàn bộ 4 Vũ Trụ, 10 Chúa Tể, x3 mọi Xúc Xắc và +99,999 Vàng!</p>
       <div class="join-room-row">
         <input id="input-admin-code" class="room-input" type="text" maxlength="20" placeholder="Nhập mã Code..." />
         <button id="btn-submit-admin" class="btn btn-gold" type="button">Kích Hoạt</button>
       </div>
-      <div id="admin-code-msg" class="online-status-msg">Lưu ý: Mọi dữ liệu mở khóa sẽ được tự động lưu vĩnh viễn trên thiết bị.</div>
-      <div class="modal-footer" style="justify-content:space-between; border-top:1px solid rgba(148,163,184,0.2); padding-top:10px">
-        <button id="btn-reset-save" class="btn btn-danger btn-xs" type="button">🗑️ Xóa Save Chơi Lại Từ Đầu</button>
-        <span style="font-size:0.72rem; color:#94a3b8">Phiên bản v3.1</span>
+      <div id="admin-code-msg" class="online-status-msg">Tự động lưu vĩnh viễn trên thiết bị.</div>
+      <div class="modal-footer" style="justify-content:space-between; border-top:1px solid rgba(148,163,184,0.16); padding-top:10px">
+        <button id="btn-reset-save" class="btn btn-danger btn-xs" type="button">🗑️ Xóa Save</button>
+        <span style="font-size:0.72rem; color:#94a3b8">Phiên bản v4.0</span>
       </div>
+    </div>
+  </div>
+
+  <!-- ======================== PRE-SUMMON SKILL DETAIL POPOVER MODAL (z-index 120) ======================== -->
+  <div id="skill-preview-modal" class="modal-backdrop skill-modal-top hidden">
+    <div class="modal-box skill-preview-box">
+      <div class="modal-header">
+        <h3 id="skill-preview-title">✨ Chi Tiết Kỹ Năng Quái Thú</h3>
+        <button id="btn-close-skill-preview" class="icon-btn" type="button">✖</button>
+      </div>
+      <div id="skill-preview-body"></div>
     </div>
   </div>
 
@@ -455,7 +509,7 @@
   <div id="inspect-modal" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>🔍 Chi Tiết Quái Thú &amp; Kỹ Năng</h3>
+        <h3>🔍 Chi Tiết Quái Thú</h3>
         <button id="btn-close-inspect" class="icon-btn" type="button">✖</button>
       </div>
       <div id="inspect-modal-body"></div>
@@ -466,7 +520,7 @@
   <div id="rules-modal" class="modal-backdrop hidden">
     <div class="modal-box wide-modal rules-box">
       <div class="modal-header">
-        <h3>📖 Sổ Tay Luật Chơi &amp; Kỹ Năng Nâng Cao</h3>
+        <h3>📖 Sổ Tay Luật Chơi v4.0</h3>
         <button id="btn-close-rules" class="icon-btn" type="button">✖</button>
       </div>
       <div class="rules-content">
@@ -474,44 +528,26 @@
           <h4>🎯 1. Mục Tiêu Chiến Thắng</h4>
           <p>Mỗi bên có một <strong>Chúa Tể Ngục Tối</strong> sở hữu <strong>3 Trái Tim (❤️❤️❤️)</strong>. Hãy triệu hồi quái thú, lát đường hầm tiếp cận và chém trực diện Chúa Tể đối phương <strong>3 lần</strong> để chiến thắng!</p>
         </div>
-
         <div class="rule-block">
-          <h4>🎲 2. Tỷ Lệ Xúc Xắc Chuẩn Cấp Độ &amp; Giới Hạn Tối Đa 10 Ấn Ký</h4>
-          <p>Mỗi kho Ấn Ký chỉ lưu trữ tối đa <strong>10 biểu tượng</strong> mỗi loại (tránh tích trữ vô hạn). Mỗi cấp độ xúc xắc có tỷ lệ mặt xuất hiện riêng biệt đúng chuẩn gốc:</p>
+          <h4>⚔️ 2. Chọn Đánh Thường hoặc Kỹ Năng (Mới v4.0)</h4>
+          <p>Khi chạm vào quái thú của bạn trong Pha Hành Động: chạm ô xanh để di chuyển, hoặc chủ động bấm <strong>⚔️ Đánh Thường (1⚔️)</strong> để mở tầm đánh đỏ, hoặc bấm <strong>✨ Kỹ Năng</strong> để tung tuyệt kỹ. Đánh thường không còn tự kích hoạt nhầm!</p>
+        </div>
+        <div class="rule-block">
+          <h4>🎲 3. Tỷ Lệ 6 Mặt Xúc Xắc Chuẩn &amp; Giới Hạn 10 Ấn Ký</h4>
           <ul>
-            <li><strong>Xúc xắc Cấp 1 (Lv.1):</strong> 4 mặt ⭐ Triệu hồi (66.7%) · 2 mặt Ấn đơn (x1). Dễ mở đường đầu trận!</li>
-            <li><strong>Xúc xắc Cấp 2 (Lv.2):</strong> 3 mặt ⭐ Triệu hồi (50.0%) · 3 mặt Ấn (có mặt nhân x2).</li>
-            <li><strong>Xúc xắc Cấp 3 (Lv.3):</strong> 2 mặt ⭐ Triệu hồi (33.3%) · 4 mặt Ấn dồi dào (nhiều x2).</li>
-            <li><strong>Xúc xắc Cấp 4 (Lv.4 Boss):</strong> Chỉ 1 mặt ⭐ Triệu hồi (16.7%) nhưng tới 5 mặt Ấn cực mạnh (x2, x3)!</li>
+            <li><strong>Lv.1:</strong> 3 mặt ⭐ (50.0%) · 3 mặt Ấn x1 — Mở đường ổn định, không lặp chuỗi triệu hồi.</li>
+            <li><strong>Lv.2:</strong> 2 mặt ⭐ (33.3%) · 4 mặt Ấn (x1–x2).</li>
+            <li><strong>Lv.3:</strong> 2 mặt ⭐ (33.3%) · 4 mặt Ấn (x1–x2).</li>
+            <li><strong>Lv.4 Boss:</strong> 1 mặt ⭐ (16.7%) · 5 mặt Ấn khủng (x2–x3).</li>
           </ul>
           <ul class="crest-guide-list" id="rules-crest-list"></ul>
         </div>
-
         <div class="rule-block">
-          <h4>🌱⚔️👑 3. Phân Tầng Luật Chơi Theo 3 Cấp Độ</h4>
+          <h4>🤖 4. AI Gợi Ý Ghép Đường Hầm &amp; Thánh Tích 💎</h4>
           <ul>
-            <li><strong>🌱 Tập Sự:</strong> Luật tối giản dễ làm quen! Kỹ năng quái thú chỉ tốn 1 loại Ấn cơ bản, không hồi chiêu, không đòi đứng yên, không hiệu ứng Bỏng/Trói phức tạp.</li>
-            <li><strong>⚔️ Cao Thủ:</strong> Bổ sung yêu cầu đa Ấn Ký, Hồi chiêu, hiệu ứng Bỏng/Trói và tranh chấp 3 Thánh Tích Pha Lê 💎 giữa bản đồ!</li>
-            <li><strong>👑 Vua Trò Chơi:</strong> Toàn bộ luật đầy đủ nhất (tụ khí đứng yên, Vòng Khắc Tộc +10 ATK, Thánh Tích 💎 và Thức Tỉnh Chúa Tể 👑)!</li>
-          </ul>
-        </div>
-
-        <div class="rule-block">
-          <h4>🌀 3. Dịch Chuyển Không Gian &amp; Điều Kiện Tuyệt Kỹ Cấp Cao</h4>
-          <ul>
-            <li><strong>Hiển thị Phạm Vi Tung Chiêu:</strong> Khi bấm vào nút Kỹ Năng của quái thú, toàn bộ các ô nằm trong tầm chiêu sẽ sáng lên trên bàn cờ (ô Tím/Xanh ngọc).</li>
-            <li><strong>Quái Thú &amp; Cổng Dịch Chuyển:</strong> <em>Cổng Xoáy Warp Vortex</em> kéo đồng minh vượt địa hình, <em>Ninja Ám Sát / Mighty Mage / Minato</em> tốc biến qua chướng ngại, và <em>Hộ Vệ Rinnegan</em> hoán đổi vị trí giữa 2 quái thú!</li>
-            <li><strong>Yêu Cầu Tổ Hợp Ấn Ký Cấp Cao:</strong> Quái thú Lv.3–Lv.4 đòi hỏi kết hợp nhiều loại Ấn Ký (ví dụ <code>3✨ + 2⚔️</code>), có thời gian <strong>Hồi Chiêu (Cooldown)</strong> và một số đại chiêu tụ lực yêu cầu <strong>đứng yên chưa di chuyển</strong> hoặc ngắm trên <strong>trục thẳng hàng</strong>!</li>
-          </ul>
-        </div>
-
-        <div class="rule-block">
-          <h4>💎 4. Tương Khắc Tộc Hệ, Thánh Tích Pha Lê &amp; Thức Tỉnh Chúa Tể (Mới v3.0!)</h4>
-          <ul>
-            <li><strong>Vòng Tương Khắc (+10 ATK):</strong> <em>Chiến Binh / Nhẫn Giả</em> khắc <em>Phù Thủy / Huyết Kế</em> ➔ khắc <em>Rồng / Vĩ Thú / Bò Sát</em> ➔ khắc <em>Ác Quỷ / Thông Linh</em> ➔ khắc lại <em>Chiến Binh / Nhẫn Giả</em>!</li>
-            <li><strong>Thánh Tích Pha Lê Ngàn Năm 💎:</strong> 3 viên Pha Lê xuất hiện ở trung tâm bản đồ. Quái thú nào dẫm lên trước sẽ thu thập ngay rương Ấn Ký và hồi phục!</li>
-            <li><strong>Kỹ Năng Thức Tỉnh Chúa Tể 👑:</strong> Khi Chúa Tể mất máu (còn ≤2 ❤️), nút Kỹ Năng Chúa Tể mở khóa cho phép lật kèo 1 lần duy nhất mỗi ván!</li>
-            <li><strong>Bật Khiên (1🛡️) &amp; Trạng Thái:</strong> Giảm sát thương bằng DEF (nếu <code>DEF &gt; ATK địch</code> sẽ <strong>PHẢN ĐÒN</strong>). Hiệu ứng 🔥 <strong>Bỏng</strong> mất máu cuối lượt, ⛓️ <strong>Trói Chân</strong> khóa di chuyển.</li>
+            <li><strong>AI Gợi Ý Ghép Hình:</strong> Trong pha Triệu Hồi, bấm nút <strong>🤖 AI Gợi Ý</strong> để AI đề xuất hình 6 ô, góc xoay và vị trí tối ưu nhất!</li>
+            <li><strong>Vòng Khắc Tộc (+10 ATK):</strong> <em>Chiến Binh / Nhẫn Giả</em> ➔ <em>Phù Thủy / Huyết Kế</em> ➔ <em>Rồng / Vĩ Thú / Bò Sát</em> ➔ <em>Ác Quỷ / Thông Linh</em> ➔ <em>Chiến Binh</em>.</li>
+            <li><strong>Thức Tỉnh Chúa Tể 👑:</strong> Khi còn ≤2 ❤️ (chế độ Vua Trò Chơi), kích hoạt tuyệt kỹ lật kèo 1 lần duy nhất mỗi ván!</li>
           </ul>
         </div>
       </div>
@@ -522,14 +558,14 @@
   <div id="gameover-modal" class="modal-backdrop hidden">
     <div class="modal-box gameover-box">
       <div class="gameover-crown" id="gameover-icon">🏆</div>
-      <h2 id="gameover-title">CHIẾN THẮNG HUY HOÀNG!</h2>
+      <h2 id="gameover-title">CHIẾN THẮNG!</h2>
       <p id="gameover-subtitle">Bạn đã chinh phục đấu trường Dungeon Dice Monsters!</p>
       <div id="series-scoreboard" class="series-scoreboard hidden"></div>
       <div class="gameover-lord" id="gameover-avatar"></div>
       <blockquote id="gameover-quote"></blockquote>
       <div class="gameover-actions">
-        <button id="btn-rematch" class="btn btn-gold btn-lg" type="button">🔄 Đấu Lại Ván Mới</button>
-        <button id="btn-gameover-home" class="btn btn-outline" type="button">🏠 Đổi Nhân Vật / Chế Độ</button>
+        <button id="btn-rematch" class="btn btn-gold btn-lg" type="button">🔄 Đấu Lại</button>
+        <button id="btn-gameover-home" class="btn btn-outline" type="button">🏠 Màn Hình Chính</button>
       </div>
     </div>
   </div>

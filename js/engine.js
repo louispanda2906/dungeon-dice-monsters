@@ -1,7 +1,10 @@
 /**
- * Dungeon Dice Monsters - Core Game Engine v2.0
- * Pure Dice Probability (No 100% Pity), Multi-Crest Skill Requirements, Cooldowns,
- * Full Range Zone Computation, Teleport / Warp / Rinnegan Swap, Burn & Stun Statuses
+ * Dungeon Dice Monsters v4.0 - Core Game Engine
+ * Features:
+ * - Crypto Unbiased Fair-Bag 6-Face Dice Roller (eliminates consecutive summon-only streaks in Online & Offline)
+ * - Explicit Normal Attack Info (getNormalAttackInfo) for manual Normal Attack vs Skill choice
+ * - Multi-Crest Skill Requirements, Cooldowns, Teleport / Warp / Rinnegan Swap, Burn & Stun Statuses
+ * - 3-Tier Ruleset (Easy / Normal / Hard) & 10 Monster Lords (Bleach removed)
  */
 
 class DDMEngine {
@@ -9,8 +12,8 @@ class DDMEngine {
     this.cols = 11;
     this.rows = 15;
     this.mode = 'ai'; // 'ai' | 'campaign' | 'pvp' | 'online'
-    this.aiDifficulty = 'hard'; // 'easy' (Tập Sự) | 'normal' (Cao Thủ) | 'hard' (Vua Trò Chơi)
-    this.ruleTier = 'hard';     // 'easy' | 'normal' | 'hard'
+    this.aiDifficulty = 'hard';
+    this.ruleTier = 'hard';
     this.maxCrest = window.DDM_DATA ? (window.DDM_DATA.MAX_CREST_CAP || 10) : 10;
     this.turnNumber = 1;
     this.currentPlayer = 1;
@@ -27,23 +30,42 @@ class DDMEngine {
     this.logs = [];
   }
 
+  getSecureRandomInt(max) {
+    if (max <= 1) return 0;
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      const arr = new Uint32Array(1);
+      const limit = Math.floor(0x100000000 / max) * max;
+      let val = 0;
+      do {
+        window.crypto.getRandomValues(arr);
+        val = arr[0];
+      } while (val >= limit);
+      return val % max;
+    }
+    return Math.floor(Math.random() * max);
+  }
+
+  drawFairFaceIndex(dieObj) {
+    if (!Array.isArray(dieObj.faceBag) || dieObj.faceBag.length === 0) {
+      // Refill 6-face bag [0..5] and Fisher-Yates shuffle with Crypto RNG
+      // Guarantees exact 1/6 distribution per face and prevents broken summon-only streaks!
+      const bag = [0, 1, 2, 3, 4, 5];
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = this.getSecureRandomInt(i + 1);
+        const tmp = bag[i];
+        bag[i] = bag[j];
+        bag[j] = tmp;
+      }
+      dieObj.faceBag = bag;
+    }
+    return dieObj.faceBag.pop();
+  }
+
   addCrest(playerObj, crestType, amount) {
     const cap = window.DDM_DATA.MAX_CREST_CAP || 10;
     playerObj.crests[crestType] = Math.min(cap, (playerObj.crests[crestType] || 0) + amount);
   }
 
-  /**
-   * Rule Complexity Scaling across 3 Modes:
-   * - 'easy' (Tập Sự): Simple beginner rules!
-   *     + Skill costs simplified to single primary crest (max 2), 0 cooldown, no stationary lock!
-   *     + No Burn / Stun debuffs, no Tribe Affinity math, no Relics/Master skill clutter.
-   * - 'normal' (Cao Thủ): Intermediate tactical rules!
-   *     + Multi-crest skill costs + Cooldowns + Burn/Stun statuses + 3 Millennium Relics!
-   *     + No stationary lock, Master skill & Tribe affinity reserved for King of Games.
-   * - 'hard' (Vua Trò Chơi): Complete Master Ruleset!
-   *     + Full multi-crest costs, Cooldowns, Stationary channel requirement, Tribe Affinity (+10 ATK),
-   *       3 Millennium Relics, and Lord Awakening Master Skills!
-   */
   getEffectiveSkillCosts(rawCosts) {
     if (!rawCosts) return {};
     if (this.ruleTier === 'easy') {
@@ -103,11 +125,9 @@ class DDMEngine {
       this.grid.push(row);
     }
 
-    // Place Monster Lords: P2 at top (midX, 0), P1 at bottom (midX, rows - 1)
     this.grid[0][midX] = { tileOwner: 2, isLord: 2 };
     this.grid[this.rows - 1][midX] = { tileOwner: 1, isLord: 1 };
 
-    // Spawn 3 Symmetrical Millennium Crystal Relics in 'normal' (Cao Thủ) & 'hard' (Vua Trò Chơi) modes!
     if (this.ruleTier !== 'easy') {
       const offset = relicSeed ? (relicSeed % 2) : 0;
       const leftX = Math.max(1, 2 + offset);
@@ -122,25 +142,28 @@ class DDMEngine {
     const c1 = window.DDM_DATA.CHARACTERS[p1Char] || window.DDM_DATA.CHARACTERS.yugi;
     const c2 = window.DDM_DATA.CHARACTERS[p2Char] || window.DDM_DATA.CHARACTERS.duke;
 
-    const deck1Ids = (p1Deck && p1Deck.length === 12) ? [...p1Deck] : [...c1.defaultDeck];
-    const deck2Ids = (p2Deck && p2Deck.length === 12) ? [...p2Deck] : [...c2.defaultDeck];
+    const sanitizeDeck = (deck, fallback) => {
+      if (!Array.isArray(deck) || deck.length !== 12) return [...fallback];
+      return deck.map((id, idx) => (window.DDM_DATA.MONSTER_DB[id] ? id : fallback[idx % fallback.length]));
+    };
+
+    const deck1Ids = sanitizeDeck(p1Deck, c1.defaultDeck);
+    const deck2Ids = sanitizeDeck(p2Deck, c2.defaultDeck);
 
     this.players[1] = this.createPlayerState(1, c1, deck1Ids, midX, this.rows - 1, p1Name);
     this.players[2] = this.createPlayerState(2, c2, deck2Ids, midX, 0, p2Name);
 
-    // Beginner friendly bonus in Tập Sự mode: P1 starts with +1 MOVE & +1 MAGIC to learn fast!
     if (this.ruleTier === 'easy') {
       this.players[1].crests.MOVE = 1;
       this.players[1].crests.MAGIC = 1;
     }
 
-    // Going-second balance: P2 starts with 1 DEF crest
     this.players[2].crests.DEF = 1;
 
-    this.autoSelectThreeDice(1);
-    this.autoSelectThreeDice(2);
+    this.autoSelectThreeDice(1, false);
+    this.autoSelectThreeDice(2, false);
 
-    const ruleNames = { easy: 'Luật Tập Sự (Đơn giản, dễ chơi)', normal: 'Luật Cao Thủ (Chiến thuật nâng cao)', hard: 'Luật Vua Trò Chơi (Toàn diện tối đa)' };
+    const ruleNames = { easy: 'Luật Tập Sự', normal: 'Luật Cao Thủ', hard: 'Luật Vua Trò Chơi' };
     this.addLog(`⚡ Khai cuộc [${ruleNames[this.ruleTier]}]! ${this.players[1].name} đối đầu ${this.players[2].name}!`, 'alert');
   }
 
@@ -148,7 +171,8 @@ class DDMEngine {
     const pool = deckIds.map((mId, idx) => ({
       uid: `p${id}_d${idx + 1}`,
       monsterId: mId,
-      used: false
+      used: false,
+      faceBag: []
     }));
 
     return {
@@ -200,14 +224,11 @@ class DDMEngine {
     return { relic, bonusText, x: unit.x, y: unit.y };
   }
 
-  /**
-   * Monster Lord Awakening Master Skill (1x per Duel when Lord has <= 2 Hearts!)
-   */
   getMasterSkillInfo(playerId) {
     const p = this.players[playerId];
     if (!p) return { canCast: false, reason: 'Không hợp lệ' };
     const charObj = window.DDM_DATA.CHARACTERS[p.charId];
-    const skill = charObj.masterSkill;
+    const skill = charObj ? charObj.masterSkill : null;
     if (!skill) return { canCast: false, reason: 'Không có kỹ năng' };
 
     const missing = [];
@@ -344,20 +365,6 @@ class DDMEngine {
         summaryText = 'Nhận +2👟 +2⚔️ +2🛡️ & Hồi +15 HP toàn quân!';
         break;
 
-      case 'ichigo':
-        this.addCrest(p, 'ATK', 3);
-        this.addCrest(p, 'MOVE', 2);
-        for (const eu of [...this.units.filter(u => u.owner === enemyOwner)]) {
-          eu.hp = Math.max(0, eu.hp - 12);
-          hits.push({ x: eu.x, y: eu.y, dmg: 12 });
-          if (eu.hp <= 0) {
-            casualties.push({ ...eu });
-            this.removeUnitWithDeathEffects(eu, hits, casualties);
-          }
-        }
-        summaryText = 'Nhận +3⚔️ +2👟 & Chém Getsuga -12 HP toàn quân địch!';
-        break;
-
       case 'sasuke':
       default: {
         this.addCrest(p, 'MAGIC', 2);
@@ -394,9 +401,6 @@ class DDMEngine {
     };
   }
 
-  /**
-   * Helper: Can this unit perform ANY valid action right now in ACTION phase?
-   */
   canUnitActNow(unitId) {
     if (this.phase !== 'ACTION') return false;
     const u = this.getUnitById(unitId);
@@ -430,9 +434,19 @@ class DDMEngine {
     return unused;
   }
 
-  autoSelectThreeDice(playerId) {
+  autoSelectThreeDice(playerId, keepExisting = false) {
     const p = this.players[playerId];
     const unused = this.getAvailablePool(playerId);
+    const needCount = Math.min(3, unused.length);
+
+    if (keepExisting) {
+      const validCurrent = p.selectedDiceUids.filter(uid => unused.some(d => d.uid === uid));
+      if (validCurrent.length === needCount) {
+        p.selectedDiceUids = validCurrent;
+        return p.selectedDiceUids;
+      }
+    }
+
     if (unused.length <= 3) {
       p.selectedDiceUids = unused.map(d => d.uid);
       return p.selectedDiceUids;
@@ -441,11 +455,15 @@ class DDMEngine {
     const byLevel = { 1: [], 2: [], 3: [], 4: [] };
     unused.forEach(d => {
       const m = window.DDM_DATA.MONSTER_DB[d.monsterId];
-      byLevel[m.level].push(d);
+      if (m) byLevel[m.level].push(d);
     });
 
     const myTiles = this.countOwnedTiles(playerId);
-    const preferredOrder = myTiles < 13 ? [1, 2, 3, 4] : [2, 3, 1, 4];
+    const myUnitsCount = this.units.filter(u => u.owner === playerId && !u.isItem).length;
+    const lowCrests = (p.crests.MOVE + p.crests.ATK) <= 1;
+    const preferredOrder = (myTiles < 13 && myUnitsCount < 2)
+      ? [1, 2, 3, 4]
+      : (lowCrests ? [2, 3, 4, 1] : [2, 3, 1, 4]);
 
     for (const lv of preferredOrder) {
       if (byLevel[lv].length >= 3) {
@@ -476,22 +494,25 @@ class DDMEngine {
   }
 
   /**
-   * Pure Dice Roll (forcedFaceIndices optional for Online P2P exact sync!)
+   * Fair-Bag Crypto Dice Roll (forcedFaceIndices optional for exact Online P2P sync!)
    */
   rollSelectedDice(forcedFaceIndices = null) {
     const p = this.players[this.currentPlayer];
     const validUnused = this.getAvailablePool(this.currentPlayer);
     p.selectedDiceUids = p.selectedDiceUids.filter(uid => validUnused.some(d => d.uid === uid));
     if (p.selectedDiceUids.length < Math.min(3, validUnused.length)) {
-      this.autoSelectThreeDice(this.currentPlayer);
+      this.autoSelectThreeDice(this.currentPlayer, false);
     }
 
     const chosenDice = p.selectedDiceUids.map(uid => p.pool.find(d => d.uid === uid)).filter(Boolean);
     const results = chosenDice.map((d, idx) => {
       const m = window.DDM_DATA.MONSTER_DB[d.monsterId];
-      const faceIndex = (forcedFaceIndices && typeof forcedFaceIndices[idx] === 'number')
-        ? forcedFaceIndices[idx]
-        : Math.floor(Math.random() * 6);
+      let faceIndex;
+      if (forcedFaceIndices && typeof forcedFaceIndices[idx] === 'number' && forcedFaceIndices[idx] >= 0 && forcedFaceIndices[idx] < 6) {
+        faceIndex = forcedFaceIndices[idx];
+      } else {
+        faceIndex = this.drawFairFaceIndex(d);
+      }
       return {
         dieUid: d.uid,
         monsterId: d.monsterId,
@@ -518,7 +539,6 @@ class DDMEngine {
     Object.keys(summonByLevel).forEach(lvStr => {
       const lv = Number(lvStr);
       if (summonByLevel[lv].length >= 2) {
-        // Authentic DDM Rule Fix: Only dice that ACTUALLY rolled a SUMMON face of that level can be unfolded!
         summonByLevel[lv].forEach(r => {
           summonableDice.push({
             dieUid: r.dieUid,
@@ -641,14 +661,12 @@ class DDMEngine {
     this.units.push(unit);
 
     if (mData.onSummonCrest) {
-      const ct = mData.onSummonCrest.type;
-      const amt = mData.onSummonCrest.amount;
-      this.addCrest(p, ct, amt);
+      this.addCrest(p, mData.onSummonCrest.type, mData.onSummonCrest.amount);
     }
 
     const relicPickup = this.checkRelicPickup(unit);
 
-    this.autoSelectThreeDice(playerId);
+    this.autoSelectThreeDice(playerId, false);
     this.phase = 'ACTION';
     this.addLog(
       `✨ ${p.name} KHAI MỞ XÚC XẮC triệu hồi [${mData.name}] tại (${anchorX + 1}, ${anchorY + 1})!`,
@@ -707,7 +725,6 @@ class DDMEngine {
         const occ = this.getUnitAt(nx, ny);
         let addStepUnits = 1;
         if (occ) {
-          // Friendly Warp Vortex allows walking over it for 1 normal step!
           if (occ.monsterId === 'warp_vortex' && occ.owner === unit.owner) {
             addStepUnits = 1;
           } else if (unit.flying) {
@@ -789,6 +806,40 @@ class DDMEngine {
     }
 
     return targets;
+  }
+
+  /**
+   * Explicit Normal Attack inspection for v4.0 manual Attack vs Skill selection
+   */
+  getNormalAttackInfo(unitId) {
+    const unit = this.getUnitById(unitId);
+    if (!unit) return { canAttack: false, targets: [], missingReasons: ['Không hợp lệ'], atkVal: 0 };
+
+    const p = this.players[unit.owner];
+    const atkVal = this.getUnitAtk(unit);
+    const missingReasons = [];
+
+    if (unit.isItem || atkVal <= 0) {
+      missingReasons.push('Vật phẩm không có sức tấn công');
+    }
+    if (unit.attackedThisTurn) {
+      missingReasons.push('Đã đánh thường lượt này');
+    }
+    if (p.crests.ATK < 1) {
+      missingReasons.push('Thiếu 1⚔️ Kiếm');
+    }
+
+    const targets = missingReasons.length === 0 ? this.getAttackTargets(unitId) : [];
+    if (missingReasons.length === 0 && targets.length === 0) {
+      missingReasons.push('Chưa có mục tiêu kề cạnh (1 ô)');
+    }
+
+    return {
+      canAttack: missingReasons.length === 0 && targets.length > 0,
+      targets,
+      missingReasons,
+      atkVal
+    };
   }
 
   attackLord(unitId, targetPlayerId) {
@@ -986,9 +1037,6 @@ class DDMEngine {
     }
   }
 
-  /**
-   * Compute full castable Range Zone cells + Valid Target cells + Detailed Multi-Crest Requirements
-   */
   getSkillRangeCells(unit, skill) {
     const cells = [];
     const range = skill.range || 0;
@@ -1133,7 +1181,6 @@ class DDMEngine {
     const skill = info.skill;
     const casterSnapshot = { ...unit, currentAtk: this.getUnitAtk(unit) };
 
-    // Deduct multi-crest costs
     Object.entries(info.costs).forEach(([cType, amt]) => {
       p.crests[cType] -= amt;
     });
@@ -1147,62 +1194,27 @@ class DDMEngine {
     const hits = [];
     const fxStyle = skill.fxStyle || 'DARK_MAGIC';
 
-    // 1. BUFF_ATK
     if (skill.type === 'BUFF_ATK') {
       unit.tempAtk += skill.value;
       this.addLog(`✨ [${m.name}] thi triển [${skill.name}] tăng +${skill.value} ATK!`, unit.owner === 1 ? 'p1' : 'p2');
-      return {
-        ok: true,
-        skillName: skill.name,
-        fxStyle,
-        type: skill.type,
-        casterSnapshot,
-        casterPos: { x: unit.x, y: unit.y },
-        buff: skill.value,
-        hits,
-        casualties
-      };
+      return { ok: true, skillName: skill.name, fxStyle, type: skill.type, casterSnapshot, casterPos: { x: unit.x, y: unit.y }, buff: skill.value, hits, casualties };
     }
 
-    // 2. EXTRA_ATK (Knight of Twin Swords)
     if (skill.type === 'EXTRA_ATK') {
       unit.tempAtk += skill.value;
       unit.attackedThisTurn = false;
       this.addLog(`⚔️ [${m.name}] kích hoạt [${skill.name}]: +${skill.value} ATK & Chém Liên Hoàn!`, unit.owner === 1 ? 'p1' : 'p2');
-      return {
-        ok: true,
-        skillName: skill.name,
-        fxStyle,
-        type: skill.type,
-        casterSnapshot,
-        casterPos: { x: unit.x, y: unit.y },
-        buff: skill.value,
-        hits,
-        casualties
-      };
+      return { ok: true, skillName: skill.name, fxStyle, type: skill.type, casterSnapshot, casterPos: { x: unit.x, y: unit.y }, buff: skill.value, hits, casualties };
     }
 
-    // 3. ORGOTH_ROLL
     if (skill.type === 'ORGOTH_ROLL') {
-      const bonus = typeof forcedBonus === 'number' ? forcedBonus : [10, 15, 20][Math.floor(Math.random() * 3)];
+      const bonus = typeof forcedBonus === 'number' ? forcedBonus : [10, 15, 20][this.getSecureRandomInt(3)];
       unit.baseAtk += bonus;
       unit.hp = Math.min(unit.maxHp, unit.hp + 10);
       this.addLog(`🔥 [${m.name}] tung [${skill.name}]: Vĩnh viễn +${bonus} ATK & hồi 10 HP!`, 'alert');
-      return {
-        ok: true,
-        skillName: skill.name,
-        fxStyle,
-        type: skill.type,
-        casterSnapshot,
-        casterPos: { x: unit.x, y: unit.y },
-        buff: bonus,
-        forcedBonus: bonus,
-        hits,
-        casualties
-      };
+      return { ok: true, skillName: skill.name, fxStyle, type: skill.type, casterSnapshot, casterPos: { x: unit.x, y: unit.y }, buff: bonus, forcedBonus: bonus, hits, casualties };
     }
 
-    // 4. SELF_EXPLODE (Blast Orb)
     if (skill.type === 'SELF_EXPLODE') {
       const cx = unit.x;
       const cy = unit.y;
@@ -1211,7 +1223,7 @@ class DDMEngine {
       const victims = this.units.filter(
         u => u.owner === enemyOwner && Math.max(Math.abs(u.x - cx), Math.abs(u.y - cy)) <= 1
       );
-      let firstVictimSnap = victims.length > 0 ? { ...victims[0] } : null;
+      const firstVictimSnap = victims.length > 0 ? { ...victims[0] } : null;
       victims.forEach(v => {
         v.hp = Math.max(0, v.hp - skill.value);
         hits.push({ x: v.x, y: v.y, dmg: skill.value });
@@ -1221,20 +1233,9 @@ class DDMEngine {
         }
       });
       this.addLog(`💥 [${m.name}] KÍCH NỔ ĐỊA NGỤC quét ${victims.length} mục tiêu!`, 'alert');
-      return {
-        ok: true,
-        skillName: skill.name,
-        fxStyle,
-        type: skill.type,
-        casterSnapshot,
-        targetSnapshot: firstVictimSnap,
-        casterPos: { x: cx, y: cy },
-        hits,
-        casualties
-      };
+      return { ok: true, skillName: skill.name, fxStyle, type: skill.type, casterSnapshot, targetSnapshot: firstVictimSnap, casterPos: { x: cx, y: cy }, hits, casualties };
     }
 
-    // 5. TELEPORT / TELEPORT_SHOCK (Strike Ninja, Minato, Mighty Mage, Thunderball)
     if (skill.type === 'TELEPORT' || skill.type === 'TELEPORT_SHOCK') {
       const matchTile = info.targets.find(t => t.x === targetX && t.y === targetY);
       if (!matchTile) return { ok: false };
@@ -1271,23 +1272,9 @@ class DDMEngine {
         unit.owner === 1 ? 'p1' : 'p2'
       );
 
-      return {
-        ok: true,
-        skillName: skill.name,
-        fxStyle,
-        type: skill.type,
-        casterSnapshot,
-        targetSnapshot: shockedTargetSnap,
-        oldPos,
-        casterPos: { x: targetX, y: targetY },
-        buff: skill.buffAtk || 0,
-        relicPickup,
-        hits,
-        casualties
-      };
+      return { ok: true, skillName: skill.name, fxStyle, type: skill.type, casterSnapshot, targetSnapshot: shockedTargetSnap, oldPos, casterPos: { x: targetX, y: targetY }, buff: skill.buffAtk || 0, relicPickup, hits, casualties };
     }
 
-    // 6. SWAP_POS (Sasuke Rinnegan Amenotejikara)
     if (skill.type === 'SWAP_POS') {
       const targetMatch = info.targets.find(t => t.x === targetX && t.y === targetY);
       if (!targetMatch || !targetMatch.unit) return { ok: false };
@@ -1304,21 +1291,9 @@ class DDMEngine {
       const tm = window.DDM_DATA.MONSTER_DB[targetUnit.monsterId];
       this.addLog(`🌀 [${m.name}] dùng [${skill.name}] HOÁN ĐỔI VỊ TRÍ với [${tm.name}]!`, 'alert');
 
-      return {
-        ok: true,
-        skillName: skill.name,
-        fxStyle,
-        type: skill.type,
-        casterSnapshot,
-        targetSnapshot,
-        casterPos: { x: unit.x, y: unit.y },
-        targetPos: { x: targetUnit.x, y: targetUnit.y },
-        hits,
-        casualties
-      };
+      return { ok: true, skillName: skill.name, fxStyle, type: skill.type, casterSnapshot, targetSnapshot, casterPos: { x: unit.x, y: unit.y }, targetPos: { x: targetUnit.x, y: targetUnit.y }, hits, casualties };
     }
 
-    // 7. ALLY_WARP (Duke Devlin's Warp Vortex)
     if (skill.targetType === 'ALLY_WARP') {
       const targetMatch = info.targets.find(t => t.x === targetX && t.y === targetY);
       if (!targetMatch || !targetMatch.unit || !targetMatch.landing) return { ok: false };
@@ -1332,21 +1307,9 @@ class DDMEngine {
       const am = window.DDM_DATA.MONSTER_DB[ally.monsterId];
       this.addLog(`🌀 Cổng Warp kéo [${am.name}] dịch chuyển tức thời tới (${ally.x + 1}, ${ally.y + 1})!`, 'alert');
 
-      return {
-        ok: true,
-        skillName: skill.name,
-        fxStyle,
-        type: 'ALLY_WARP',
-        casterSnapshot,
-        targetSnapshot,
-        casterPos: { x: ally.x, y: ally.y },
-        relicPickup,
-        hits,
-        casualties
-      };
+      return { ok: true, skillName: skill.name, fxStyle, type: 'ALLY_WARP', casterSnapshot, targetSnapshot, casterPos: { x: ally.x, y: ally.y }, relicPickup, hits, casualties };
     }
 
-    // 8. Ranged Targeted Spell / Ninjutsu Damage (+ Splash, Burn, Stun)
     const targetMatch = info.targets.find(t => t.x === targetX && t.y === targetY);
     if (!targetMatch || !targetMatch.unit) return { ok: false };
 
@@ -1379,7 +1342,6 @@ class DDMEngine {
       this.removeUnitWithDeathEffects(target, hits, casualties);
     }
 
-    // Splash damage to adjacent enemy units
     if (skill.splash) {
       const enemyOwner = unit.owner === 1 ? 2 : 1;
       const adjEnemies = this.units.filter(
@@ -1411,15 +1373,10 @@ class DDMEngine {
     };
   }
 
-  /**
-   * End Turn: Apply Burn damage & clear Stun on ending player's units, advance turn & tick Cooldowns
-   */
   endTurn() {
     if (this.phase === 'GAMEOVER') return;
 
     const endingPlayer = this.currentPlayer;
-
-    // Tick Burn & clear Stun on units belonging to the player who just finished their turn
     const burnCasualties = [];
     for (const u of [...this.units]) {
       u.tempAtk = 0;
@@ -1428,14 +1385,12 @@ class DDMEngine {
       u.castedThisTurn = false;
 
       if (u.owner === endingPlayer) {
-        if (u.stunned) {
-          u.stunned = false;
-        }
+        if (u.stunned) u.stunned = false;
         if (u.burnDmg > 0) {
           u.hp = Math.max(0, u.hp - u.burnDmg);
           const m = window.DDM_DATA.MONSTER_DB[u.monsterId];
           this.addLog(`🔥 [${m.name}] chịu sát thương Bỏng -${u.burnDmg} HP!`, 'alert');
-          u.burnDmg = 0; // Burn lasts 1 full turn cycle
+          u.burnDmg = 0;
           if (u.hp <= 0) {
             this.removeUnitWithDeathEffects(u, [], burnCasualties);
           }
@@ -1448,7 +1403,6 @@ class DDMEngine {
       this.turnNumber += 1;
     }
 
-    // Decrement cooldowns for the newly active player's units!
     this.units.forEach(u => {
       if (u.owner === this.currentPlayer && u.cooldownLeft > 0) {
         u.cooldownLeft -= 1;
@@ -1457,7 +1411,8 @@ class DDMEngine {
 
     this.phase = 'ROLL';
     this.lastRoll = null;
-    this.autoSelectThreeDice(this.currentPlayer);
+    // Keep player's valid manual hand if they still have 3 unused dice, only auto-fill missing slots!
+    this.autoSelectThreeDice(this.currentPlayer, true);
   }
 }
 

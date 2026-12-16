@@ -1,10 +1,10 @@
 {
-  "name": "Dungeon Dice Monsters - Cờ Xúc Xắc Ngục Tối",
-  "short_name": "DDM Yu-Gi-Oh!",
-  "description": "Web Game chiến thuật đổ xúc xắc Kiếm Khiên Phép & trải đường hầm lấy cảm hứng từ Yu-Gi-Oh! Dungeon Dice Monsters",
+  "name": "Dungeon Dice Monsters v4.0 - Đấu Trường Xúc Xắc",
+  "short_name": "DDM v4.0",
+  "description": "Web Game chiến thuật đổ xúc xắc Đa Vũ Trụ v4.0: Giao diện tối giản Chakra Petch, Vòng Quay Gacha, AI Gợi Ý Ghép Đường Hầm & Đấu Online",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#070913",
-  "theme_color": "#0f1528",
+  "background_color": "#080c16",
+  "theme_color": "#0b1120",
   "orientation": "any"
 }

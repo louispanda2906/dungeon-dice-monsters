@@ -1,29 +1,22 @@
 /**
- * Dungeon Dice Monsters v3.0 - Multi-Transport Resilient Online P2P Manager
- * Fixes socket/CDN failures when opening via local file:// or blocked networks:
- *  - Transport 1 (Primary): WebSocket MQTT Relay over port 443 WSS (broker.emqx.io -> broker.hivemq.com -> test.mosquitto.org)
- *    Works across NAT/4G/5G/WiFi & Corporate Firewalls without external JS CDN or WebRTC UDP blocks!
- *  - Transport 2 (Instant Same-Browser Tab Sync): BroadcastChannel fallback for quick multi-tab testing!
- * Supports:
- *  - Separate Create Room (Host Lobby + Participant List + BO1/BO3 selector) & Join Room tabs
- *  - Custom Player Usernames for both Host & Guest
- *  - Match Series (BO1 / BO3) state tracking
+ * Dungeon Dice Monsters v4.0 - Resilient Online P2P Manager
+ * - Multi-Broker WebSocket MQTT Relay (EMQX -> HiveMQ -> Mosquitto) + BroadcastChannel local fallback
+ * - Sequential packet ordering & deduplication for exact dice roll sync
  */
 
 class DDMOnlineManager {
   constructor() {
     this.ws = null;
     this.bc = null;
-    this.transport = null; // 'mqtt' | 'broadcast'
-    this.brokerIndex = 0;
-    this.clientId = 'ddm_' + Math.random().toString(36).slice(2, 10);
+    this.transport = null;
+    this.clientId = 'ddm4_' + Math.random().toString(36).slice(2, 10);
 
     this.role = null;       // 'host' (Player 1) | 'guest' (Player 2)
     this.myPlayerId = 1;
     this.roomCode = '';
     this.username = 'Kiện Tướng';
-    this.bestOf = 1;        // 1 (BO1) | 3 (BO3)
-    this.participants = []; // [{ id: 1, name, charId, role: 'Chủ Phòng' }, ...]
+    this.bestOf = 1;
+    this.participants = [];
 
     this.connected = false;
     this.roomOpen = false;
@@ -31,7 +24,6 @@ class DDMOnlineManager {
     this.seenSeq = new Set();
     this.seqCounter = 1;
 
-    // Callbacks
     this.onMessage = null;
     this.onStatusChange = null;
     this.onRoomUpdate = null;
@@ -47,7 +39,7 @@ class DDMOnlineManager {
   }
 
   getTopic(roomCode) {
-    return `ddm-v3-arena/room/${roomCode}`;
+    return `ddm-v4-arena/room/${roomCode}`;
   }
 
   generateCode() {
@@ -67,11 +59,7 @@ class DDMOnlineManager {
   cleanup() {
     if (this.roomOpen && this.roomCode) {
       try {
-        this.rawSend({
-          _sys: 'LEAVE',
-          senderId: this.clientId,
-          playerId: this.myPlayerId
-        });
+        this.rawSend({ _sys: 'LEAVE', senderId: this.clientId, playerId: this.myPlayerId });
       } catch (_) {}
     }
 
@@ -96,14 +84,11 @@ class DDMOnlineManager {
     }
 
     if (this.bc) {
-      try {
-        this.bc.close();
-      } catch (_) {}
+      try { this.bc.close(); } catch (_) {}
       this.bc = null;
     }
   }
 
-  // ==================== MINIMAL MQTT v3.1.1 BINARY ENCODER OVER WSS ====================
   encodeUTF8(str) {
     return new TextEncoder().encode(str);
   }
@@ -125,12 +110,7 @@ class DDMOnlineManager {
   }
 
   buildConnectPacket(clientId) {
-    const vh = [
-      ...this.buildMqttString('MQTT'),
-      0x04, // Protocol Level 4 (MQTT 3.1.1)
-      0x02, // Clean Session
-      0x00, 0x3c // KeepAlive 60s
-    ];
+    const vh = [...this.buildMqttString('MQTT'), 0x04, 0x02, 0x00, 0x3c];
     const pl = this.buildMqttString(clientId);
     const rem = vh.length + pl.length;
     return new Uint8Array([0x10, ...this.encodeRemainingLength(rem), ...vh, ...pl]);
@@ -138,7 +118,7 @@ class DDMOnlineManager {
 
   buildSubscribePacket(topic, packetId = 1) {
     const vh = [(packetId >> 8) & 0xff, packetId & 0xff];
-    const pl = [...this.buildMqttString(topic), 0x00]; // QoS 0
+    const pl = [...this.buildMqttString(topic), 0x00];
     const rem = vh.length + pl.length;
     return new Uint8Array([0x82, ...this.encodeRemainingLength(rem), ...vh, ...pl]);
   }
@@ -181,13 +161,10 @@ class DDMOnlineManager {
       if (!validLen || idx + remLen > bytes.length) break;
 
       if (packetType === 2) {
-        // CONNACK
         messages.push({ mqttType: 'CONNACK', returnCode: bytes[idx + 1] });
       } else if (packetType === 9) {
-        // SUBACK
         messages.push({ mqttType: 'SUBACK' });
       } else if (packetType === 3) {
-        // PUBLISH
         const topicLen = (bytes[idx] << 8) | bytes[idx + 1];
         const payloadStart = idx + 2 + topicLen + (((header & 0x06) >> 1) > 0 ? 2 : 0);
         const payloadEnd = idx + remLen;
@@ -206,7 +183,6 @@ class DDMOnlineManager {
   connectBroker(roomCode) {
     const brokers = this.getBrokers();
 
-    // Always attach BroadcastChannel as instant zero-latency local-device bridge alongside WSS!
     if (typeof window.BroadcastChannel !== 'undefined') {
       try {
         this.bc = new window.BroadcastChannel(this.getTopic(roomCode));
@@ -224,13 +200,13 @@ class DDMOnlineManager {
             resolve({ brokerName: 'Mạng Nội Bộ Trình Duyệt' });
             return;
           }
-          reject(new Error('Không thể kết nối máy chủ phòng đấu! Vui lòng kiểm tra kết nối mạng Wi-Fi / 4G.'));
+          reject(new Error('Không thể kết nối máy chủ phòng đấu! Vui lòng kiểm tra Wi-Fi / 4G.'));
           return;
         }
 
         const broker = brokers[idx];
         if (this.onStatusChange) {
-          this.onStatusChange(`🔄 Đang kết nối máy chủ tín hiệu #${idx + 1} (${broker.name})...`);
+          this.onStatusChange(`🔄 Đang kết nối máy chủ #${idx + 1} (${broker.name})...`);
         }
 
         let settled = false;
@@ -252,9 +228,7 @@ class DDMOnlineManager {
         }, 5500);
 
         ws.onopen = () => {
-          try {
-            ws.send(this.buildConnectPacket(`${this.clientId}_${idx}`));
-          } catch (_) {}
+          try { ws.send(this.buildConnectPacket(`${this.clientId}_${idx}`)); } catch (_) {}
         };
 
         ws.onmessage = (event) => {
@@ -295,12 +269,9 @@ class DDMOnlineManager {
             clearTimeout(timer);
             tryNext(idx + 1).then(resolve).catch(reject);
           } else if (this.ws === ws && this.roomOpen) {
-            // Unexpected mid-game socket drop -> Notify disconnect
             const wasConn = this.connected;
             this.connected = false;
-            if (wasConn && this.onDisconnect) {
-              this.onDisconnect();
-            }
+            if (wasConn && this.onDisconnect) this.onDisconnect();
           }
         };
       });
@@ -313,9 +284,7 @@ class DDMOnlineManager {
     if (this.pingTimer) clearInterval(this.pingTimer);
     this.pingTimer = setInterval(() => {
       if (this.ws && this.ws.readyState === 1) {
-        try {
-          this.ws.send(this.buildPingReqPacket());
-        } catch (_) {}
+        try { this.ws.send(this.buildPingReqPacket()); } catch (_) {}
       }
     }, 22000);
   }
@@ -330,15 +299,11 @@ class DDMOnlineManager {
     const json = JSON.stringify(envelope);
 
     if (this.ws && this.ws.readyState === 1) {
-      try {
-        this.ws.send(this.buildPublishPacket(this.getTopic(this.roomCode), json));
-      } catch (_) {}
+      try { this.ws.send(this.buildPublishPacket(this.getTopic(this.roomCode), json)); } catch (_) {}
     }
 
     if (this.bc) {
-      try {
-        this.bc.postMessage(envelope);
-      } catch (_) {}
+      try { this.bc.postMessage(envelope); } catch (_) {}
     }
   }
 
@@ -347,13 +312,12 @@ class DDMOnlineManager {
     if (env._seq && this.seenSeq.has(env._seq)) return;
     if (env._seq) {
       this.seenSeq.add(env._seq);
-      if (this.seenSeq.size > 300) {
+      if (this.seenSeq.size > 400) {
         const first = this.seenSeq.values().next().value;
         this.seenSeq.delete(first);
       }
     }
 
-    // System handshake events
     if (env._sys === 'JOIN_REQUEST' && this.role === 'host') {
       if (this.participants.length >= 2 && this.participants[1].clientId !== env._from) {
         this.rawSend({ _sys: 'ROOM_FULL', targetClient: env._from });
@@ -377,15 +341,12 @@ class DDMOnlineManager {
         targetClient: env._from,
         bestOf: this.bestOf,
         participants: this.participants.map(p => ({
-          id: p.id,
-          name: p.name,
-          charId: p.charId,
-          roleLabel: p.roleLabel
+          id: p.id, name: p.name, charId: p.charId, roleLabel: p.roleLabel
         }))
       });
 
       if (this.onStatusChange) {
-        this.onStatusChange(`✅ [${guestEntry.name}] đã vào phòng! Bạn có thể bấm BẮT ĐẦU TRẬN ĐẤU ngay.`);
+        this.onStatusChange(`✅ [${guestEntry.name}] đã vào phòng! Bấm BẮT ĐẦU TRẬN ĐẤU ngay.`);
       }
       if (this.onRoomUpdate) {
         this.onRoomUpdate(this.participants, this.bestOf);
@@ -404,9 +365,7 @@ class DDMOnlineManager {
         this.rejectPendingJoin = null;
         fn({ roomCode: this.roomCode, participants: this.participants, bestOf: this.bestOf });
       }
-      if (this.onRoomUpdate) {
-        this.onRoomUpdate(this.participants, this.bestOf);
-      }
+      if (this.onRoomUpdate) this.onRoomUpdate(this.participants, this.bestOf);
       return;
     }
 
@@ -423,9 +382,7 @@ class DDMOnlineManager {
     if (env._sys === 'HOST_SETTINGS' && this.role === 'guest') {
       this.bestOf = env.bestOf || 1;
       if (env.participants) this.participants = env.participants;
-      if (this.onRoomUpdate) {
-        this.onRoomUpdate(this.participants, this.bestOf);
-      }
+      if (this.onRoomUpdate) this.onRoomUpdate(this.participants, this.bestOf);
       return;
     }
 
@@ -433,20 +390,13 @@ class DDMOnlineManager {
       if (this.role === 'host' && env.playerId === 2) {
         this.connected = false;
         this.participants = this.participants.slice(0, 1);
-        if (this.onStatusChange) {
-          this.onStatusChange('⚠️ Người tham gia đã rời phòng. Đang chờ người chơi mới...');
-        }
-        if (this.onRoomUpdate) {
-          this.onRoomUpdate(this.participants, this.bestOf);
-        }
+        if (this.onStatusChange) this.onStatusChange('⚠️ Đối thủ đã rời phòng. Đang chờ người chơi mới...');
+        if (this.onRoomUpdate) this.onRoomUpdate(this.participants, this.bestOf);
       }
-      if (this.onDisconnect) {
-        this.onDisconnect();
-      }
+      if (this.onDisconnect) this.onDisconnect();
       return;
     }
 
-    // Regular Gameplay Packet
     if (env.payload && this.onMessage) {
       this.onMessage(env.payload);
     }
@@ -462,24 +412,19 @@ class DDMOnlineManager {
 
     const connInfo = await this.connectBroker(this.roomCode);
     this.roomOpen = true;
-    this.participants = [
-      {
-        id: 1,
-        clientId: this.clientId,
-        name: this.username,
-        charId: charId || 'yugi',
-        deck: deck || null,
-        roleLabel: 'Chủ Phòng (P1)'
-      }
-    ];
+    this.participants = [{
+      id: 1,
+      clientId: this.clientId,
+      name: this.username,
+      charId: charId || 'yugi',
+      deck: deck || null,
+      roleLabel: 'Chủ Phòng (P1)'
+    }];
 
     if (this.onStatusChange) {
-      this.onStatusChange(`🟢 Đã tạo phòng [${this.roomCode}] qua ${connInfo.brokerName}. Đang chờ đối thủ vào...`);
+      this.onStatusChange(`🟢 Đã tạo phòng [${this.roomCode}] qua ${connInfo.brokerName}. Đang chờ đối thủ...`);
     }
-    if (this.onRoomUpdate) {
-      this.onRoomUpdate(this.participants, this.bestOf);
-    }
-
+    if (this.onRoomUpdate) this.onRoomUpdate(this.participants, this.bestOf);
     return this.roomCode;
   }
 
@@ -490,15 +435,10 @@ class DDMOnlineManager {
         _sys: 'HOST_SETTINGS',
         bestOf: this.bestOf,
         participants: this.participants.map(p => ({
-          id: p.id,
-          name: p.name,
-          charId: p.charId,
-          roleLabel: p.roleLabel
+          id: p.id, name: p.name, charId: p.charId, roleLabel: p.roleLabel
         }))
       });
-      if (this.onRoomUpdate) {
-        this.onRoomUpdate(this.participants, this.bestOf);
-      }
+      if (this.onRoomUpdate) this.onRoomUpdate(this.participants, this.bestOf);
     }
   }
 
@@ -518,7 +458,7 @@ class DDMOnlineManager {
     this.roomOpen = true;
 
     if (this.onStatusChange) {
-      this.onStatusChange(`🔍 Đang tìm và xin vào phòng [${clean}]...`);
+      this.onStatusChange(`🔍 Đang tìm phòng [${clean}]...`);
     }
 
     return new Promise((resolve, reject) => {
@@ -538,11 +478,8 @@ class DDMOnlineManager {
 
       sendJoinReq();
       const retryInterval = setInterval(() => {
-        if (this.connected || !this.roomOpen) {
-          clearInterval(retryInterval);
-        } else {
-          sendJoinReq();
-        }
+        if (this.connected || !this.roomOpen) clearInterval(retryInterval);
+        else sendJoinReq();
       }, 1800);
 
       setTimeout(() => {

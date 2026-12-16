@@ -1,14 +1,10 @@
 /**
- * Dungeon Dice Monsters v3.0 - Balanced 3-Tier Tactical AI
- * Tiers:
- * - 'easy' (Tập Sự): Nhập môn dễ thở, ngẫu nhiên vừa phải, ít phòng ngự gắt.
- * - 'normal' (Cao Thủ): Chiến thuật cân bằng, biết rút 1 quân về bọc lót & tranh Thánh Tích.
- * - 'hard' (Vua Trò Chơi): Đỉnh cao AI toàn diện nhất! Kết hợp tối ưu Mọi Chiến Thuật:
- *   + Lord Threat Radar & Defensive Recall (điều 1–2 quân bọc lót Chúa Tể)
- *   + Tranh chấp Thánh Tích Pha Lê Ngàn Năm giữa sân (Relic Control)
- *   + Kích hoạt Thức Tỉnh Chúa Tể (Master Ability) đúng thời điểm nguy cấp / tổng tấn công
- *   + Tính toán Tương Khắc Tộc Hệ (+10 ATK) & Phản Đòn Khiên / Cạm Bẫy
- *   + Dịch Chuyển / Tốc Biến / Hoán Vị Rinnegan / Cổng Warp Vortex
+ * Dungeon Dice Monsters v4.0 - Tactical AI & Human Dungeon-Net Placement Advisor
+ * Includes:
+ * - 3-Tier Enemy AI (Tập Sự / Cao Thủ / Vua Trò Chơi)
+ * - NEW v4.0: suggestBestPlacementsForPlayer(playerId, monsterId, maxResults)
+ *   Evaluates all 8 Cube Nets x 4 Rotations x 2 Flips x Board Positions to recommend
+ *   optimal dungeon shapes & anchor points for human players with tactical reasoning!
  */
 
 class DDM_AI {
@@ -17,23 +13,23 @@ class DDM_AI {
   }
 
   /**
-   * Analyze if Player 1's monsters are threatening AI's Monster Lord (P2 at top)
+   * Analyze if enemy monsters are threatening `ownerId`'s Monster Lord
    */
-  evaluateLordThreat() {
-    const aiLord = this.engine.players[2];
+  evaluateLordThreatFor(ownerId = 2) {
+    const myLord = this.engine.players[ownerId];
+    const enemyId = ownerId === 1 ? 2 : 1;
     const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
 
-    // BFS distance from AI Lord outward along opened dungeon tiles
-    const distFromAILord = new Map();
+    const distFromMyLord = new Map();
     const queue = [];
 
     for (const [dx, dy] of dirs) {
-      const nx = aiLord.lordX + dx;
-      const ny = aiLord.lordY + dy;
+      const nx = myLord.lordX + dx;
+      const ny = myLord.lordY + dy;
       if (nx >= 0 && nx < this.engine.cols && ny >= 0 && ny < this.engine.rows) {
         if (this.engine.grid[ny][nx].tileOwner !== 0 && this.engine.grid[ny][nx].isLord === 0) {
           const k = `${nx},${ny}`;
-          distFromAILord.set(k, 1);
+          distFromMyLord.set(k, 1);
           queue.push([nx, ny]);
         }
       }
@@ -41,15 +37,15 @@ class DDM_AI {
 
     while (queue.length > 0) {
       const [cx, cy] = queue.shift();
-      const cd = distFromAILord.get(`${cx},${cy}`);
+      const cd = distFromMyLord.get(`${cx},${cy}`);
       for (const [dx, dy] of dirs) {
         const nx = cx + dx;
         const ny = cy + dy;
         if (nx < 0 || nx >= this.engine.cols || ny < 0 || ny >= this.engine.rows) continue;
         if (this.engine.grid[ny][nx].tileOwner === 0 || this.engine.grid[ny][nx].isLord !== 0) continue;
         const nk = `${nx},${ny}`;
-        if (!distFromAILord.has(nk)) {
-          distFromAILord.set(nk, cd + 1);
+        if (!distFromMyLord.has(nk)) {
+          distFromMyLord.set(nk, cd + 1);
           queue.push([nx, ny]);
         }
       }
@@ -57,9 +53,9 @@ class DDM_AI {
 
     const invaders = [];
     for (const u of this.engine.units) {
-      if (u.owner !== 1 || u.isItem || this.engine.getUnitAtk(u) <= 0) continue;
-      const walkDist = distFromAILord.has(`${u.x},${u.y}`) ? distFromAILord.get(`${u.x},${u.y}`) : Infinity;
-      const manhattan = Math.abs(u.x - aiLord.lordX) + Math.abs(u.y - aiLord.lordY);
+      if (u.owner !== enemyId || u.isItem || this.engine.getUnitAtk(u) <= 0) continue;
+      const walkDist = distFromMyLord.has(`${u.x},${u.y}`) ? distFromMyLord.get(`${u.x},${u.y}`) : Infinity;
+      const manhattan = Math.abs(u.x - myLord.lordX) + Math.abs(u.y - myLord.lordY);
 
       if (walkDist <= 6 || manhattan <= 4) {
         invaders.push({
@@ -73,10 +69,9 @@ class DDM_AI {
 
     invaders.sort((a, b) => Math.min(a.walkDist, a.manhattan) - Math.min(b.walkDist, b.manhattan));
 
-    // Check how many AI defenders are already near AI Lord
     const currentGuards = this.engine.units.filter(u => {
-      if (u.owner !== 2 || u.isItem) return false;
-      const d = Math.abs(u.x - aiLord.lordX) + Math.abs(u.y - aiLord.lordY);
+      if (u.owner !== ownerId || u.isItem) return false;
+      const d = Math.abs(u.x - myLord.lordX) + Math.abs(u.y - myLord.lordY);
       return d <= 3;
     });
 
@@ -84,9 +79,146 @@ class DDM_AI {
       underThreat: invaders.length > 0,
       critical: invaders.some(inv => inv.urgency === 'CRITICAL'),
       invaders,
-      distFromAILord,
+      distFromAILord: distFromMyLord,
       currentGuardsCount: currentGuards.length
     };
+  }
+
+  evaluateLordThreat() {
+    return this.evaluateLordThreatFor(2);
+  }
+
+  /**
+   * NEW v4.0: AI Optimal Dungeon Shape & Placement Advisor for Human Players (P1 or P2!)
+   * Returns top `maxResults` ranked candidates: { x, y, netIdx, rot, flip, score, reason }
+   */
+  suggestBestPlacementsForPlayer(playerId, monsterId, maxResults = 3) {
+    const me = this.engine.players[playerId];
+    const enemyId = playerId === 1 ? 2 : 1;
+    const enemy = this.engine.players[enemyId];
+    const mData = window.DDM_DATA.MONSTER_DB[monsterId];
+    if (!me || !enemy || !mData) return [];
+
+    const threat = this.evaluateLordThreatFor(playerId);
+    const netsCount = window.DDM_DATA.CUBE_NETS.length;
+    const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+    const candidates = [];
+
+    for (let netIdx = 0; netIdx < netsCount; netIdx++) {
+      for (let rot = 0; rot < 4; rot++) {
+        for (const flip of [false, true]) {
+          for (let y = 0; y < this.engine.rows; y++) {
+            for (let x = 0; x < this.engine.cols; x++) {
+              const check = this.engine.canPlaceDungeon(playerId, x, y, netIdx, rot, flip);
+              if (!check.valid) continue;
+
+              let score = 0;
+              let reason = 'Mở rộng đường tiến về Chúa Tể địch';
+
+              // 1. Defensive emergency protection
+              if (threat.critical && !mData.isItem) {
+                const topInvader = threat.invaders[0].unit;
+                const distToInvader = Math.abs(x - topInvader.x) + Math.abs(y - topInvader.y);
+                const distToMyLord = Math.abs(x - me.lordX) + Math.abs(y - me.lordY);
+                score += (22 - distToInvader) * 16 + (16 - distToMyLord) * 10;
+                if (distToInvader === 1 && me.crests.ATK >= 1) {
+                  score += 95;
+                  reason = 'Bọc lót & phản công kẻ địch đang áp sát Chúa Tể!';
+                } else {
+                  reason = 'Chặn đường bảo vệ Chúa Tể của bạn!';
+                }
+                const helpsInvader = check.coords.some(
+                  ([tx, ty]) => (Math.abs(tx - me.lordX) + Math.abs(ty - me.lordY)) === 1 && !(tx === x && ty === y)
+                );
+                if (helpsInvader) score -= 50;
+              } else {
+                // 2. Offensive progress toward Enemy Lord
+                let minTileDistToEnemyLord = Infinity;
+                let touchesEnemyTile = false;
+
+                for (const [tx, ty] of check.coords) {
+                  const d = Math.abs(tx - enemy.lordX) + Math.abs(ty - enemy.lordY);
+                  if (d < minTileDistToEnemyLord) minTileDistToEnemyLord = d;
+
+                  for (const [dx, dy] of dirs) {
+                    const nx = tx + dx;
+                    const ny = ty + dy;
+                    if (nx >= 0 && nx < this.engine.cols && ny >= 0 && ny < this.engine.rows) {
+                      if (this.engine.grid[ny][nx].tileOwner === enemyId) {
+                        touchesEnemyTile = true;
+                      }
+                    }
+                  }
+                }
+
+                const anchorDistToEnemyLord = Math.abs(x - enemy.lordX) + Math.abs(y - enemy.lordY);
+                score += (42 - minTileDistToEnemyLord) * 14 + (42 - anchorDistToEnemyLord) * 6;
+
+                if (touchesEnemyTile) {
+                  score += 36;
+                  reason = 'Nối thông trực tiếp sang đường hầm đối thủ!';
+                }
+                if (anchorDistToEnemyLord === 1 && !mData.isItem) {
+                  score += 210;
+                  reason = 'Đặt sát cạnh Chúa Tể địch để tấn công trực diện!';
+                }
+
+                // 3. Relic capture bonus
+                if (this.engine.relics && this.engine.relics.length > 0) {
+                  for (const rel of this.engine.relics) {
+                    if (x === rel.x && y === rel.y && !mData.isItem) {
+                      score += 88;
+                      reason = `Chiếm ngay ${rel.name} 💎 nhận Ấn Ký miễn phí!`;
+                    } else if (check.coords.some(([tx, ty]) => tx === rel.x && ty === rel.y)) {
+                      score += 32;
+                      if (!touchesEnemyTile) reason = 'Mở đường thẳng tới Thánh Tích Pha Lê 💎!';
+                    }
+                  }
+                }
+              }
+
+              // 4. Adjacent enemy unit combat awareness
+              for (const [dx, dy] of dirs) {
+                const occ = this.engine.getUnitAt(x + dx, y + dy);
+                if (occ && occ.owner === enemyId) {
+                  const occM = window.DDM_DATA.MONSTER_DB[occ.monsterId];
+                  const tBonus = this.engine.ruleTier === 'hard'
+                    ? window.DDM_DATA.getTribeAdvantageBonus(mData.tribe, occM.tribe)
+                    : 0;
+                  if (mData.id === 'blast_orb') {
+                    score += 72;
+                    reason = 'Đặt Quả Cầu Bẫy Nổ sát quái địch để kích nổ!';
+                  } else if (!mData.isItem && (mData.atk + tBonus) >= occ.hp && me.crests.ATK >= 1) {
+                    score += 62;
+                    reason = `Triệu hồi sát [${occM.name}] để dứt điểm ngay!`;
+                  } else if (!mData.isItem && this.engine.getUnitAtk(occ) >= mData.hp && !threat.critical) {
+                    score -= 30;
+                  }
+                }
+              }
+
+              // Slight preference for centered x-axis expansion early game
+              const midX = Math.floor(this.engine.cols / 2);
+              score -= Math.abs(x - midX) * 0.6;
+
+              candidates.push({ x, y, netIdx, rot, flip, score, reason });
+            }
+          }
+        }
+      }
+    }
+
+    if (candidates.length === 0) return [];
+    candidates.sort((a, b) => b.score - a.score);
+
+    // Pick diverse top suggestions (different net shape or anchor spot)
+    const picked = [];
+    for (const c of candidates) {
+      if (picked.length >= maxResults) break;
+      const tooSimilar = picked.some(p => p.netIdx === c.netIdx && Math.abs(p.x - c.x) + Math.abs(p.y - c.y) <= 1);
+      if (!tooSimilar) picked.push(c);
+    }
+    return picked.length > 0 ? picked : [candidates[0]];
   }
 
   chooseDice() {
@@ -102,7 +234,7 @@ class DDM_AI {
     const byLv = { 1: [], 2: [], 3: [], 4: [] };
     unused.forEach(d => {
       const m = window.DDM_DATA.MONSTER_DB[d.monsterId];
-      byLv[m.level].push(d);
+      if (m) byLv[m.level].push(d);
     });
 
     const threat = this.evaluateLordThreat();
@@ -111,7 +243,6 @@ class DDM_AI {
 
     let lvOrder;
     if (diff === 'easy') {
-      // Tập Sự: thích gọi quái nhỏ mở đường, đôi khi chọn ngẫu nhiên không tối ưu
       if (Math.random() < 0.35) {
         const shuffled = [...unused].sort(() => Math.random() - 0.5);
         p.selectedDiceUids = shuffled.slice(0, 3).map(d => d.uid);
@@ -119,13 +250,10 @@ class DDM_AI {
       }
       lvOrder = [1, 2, 3, 4];
     } else if (threat.critical && myCombatUnits < 2) {
-      // Need an emergency defender RIGHT NOW -> high probability Lv2 or Lv1 summon!
       lvOrder = [2, 1, 3, 4];
     } else if (!connected || this.engine.countOwnedTiles(2) < 13) {
-      // Fast path expansion early game
       lvOrder = [1, 2, 3, 4];
     } else if (diff === 'hard') {
-      // Vua Trò Chơi: Mid-late game: prioritize Lv3/Lv2 elites and mix Lv4 boss dice when crests needed
       lvOrder = [3, 2, 1, 4];
       if (myCombatUnits >= 2 && byLv[4].length >= 1 && Math.random() < 0.42) {
         const bossDie = byLv[4][0];
@@ -136,11 +264,9 @@ class DDM_AI {
         }
       }
     } else {
-      // Cao Thủ
       lvOrder = [2, 3, 1, 4];
     }
 
-    // Prefer combat monsters over pure items if under threat
     for (const lv of lvOrder) {
       const sortedLv = [...byLv[lv]].sort((a, b) => {
         const ma = window.DDM_DATA.MONSTER_DB[a.monsterId];
@@ -198,7 +324,6 @@ class DDM_AI {
     const sorted = [...summonableDice].sort((a, b) => {
       const ma = window.DDM_DATA.MONSTER_DB[a.monsterId];
       const mb = window.DDM_DATA.MONSTER_DB[b.monsterId];
-      // Under threat: prioritize Blast Orb ambush or high DEF/ATK combat monster, avoid passive Warp Vortex
       if (threat.underThreat) {
         if (ma.id === 'warp_vortex' && mb.id !== 'warp_vortex') return 1;
         if (mb.id === 'warp_vortex' && ma.id !== 'warp_vortex') return -1;
@@ -211,125 +336,19 @@ class DDM_AI {
   }
 
   findBestDungeonPlacement(dieChoice) {
-    const p1 = this.engine.players[1];
-    const p2 = this.engine.players[2];
-    const mData = window.DDM_DATA.MONSTER_DB[dieChoice.monsterId];
-    const diff = this.engine.aiDifficulty;
-    const threat = this.evaluateLordThreat();
-
-    const candidates = [];
-    const netsCount = window.DDM_DATA.CUBE_NETS.length;
-    const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-
-    for (let netIdx = 0; netIdx < netsCount; netIdx++) {
-      for (let rot = 0; rot < 4; rot++) {
-        for (const flip of [false, true]) {
-          for (let y = 0; y < this.engine.rows; y++) {
-            for (let x = 0; x < this.engine.cols; x++) {
-              const check = this.engine.canPlaceDungeon(2, x, y, netIdx, rot, flip);
-              if (!check.valid) continue;
-
-              let score = 0;
-
-              // CASE A: DEFENSIVE PLACEMENT WHEN AI LORD IS THREATENED!
-              if (threat.underThreat && diff !== 'easy' && !mData.isItem) {
-                const topInvader = threat.invaders[0].unit;
-                const distToInvader = Math.abs(x - topInvader.x) + Math.abs(y - topInvader.y);
-                const distToAILord = Math.abs(x - p2.lordX) + Math.abs(y - p2.lordY);
-
-                // Reward spawning right between the invader and AI's Lord, or right next to invader to kill it!
-                score += (20 - distToInvader) * 16 + (15 - distToAILord) * 10;
-                if (distToInvader === 1 && this.engine.players[2].crests.ATK >= 1) {
-                  score += 90; // Immediate counter-strike!
-                }
-                // Penalize opening a bridge directly from invader into AI Lord!
-                let helpsInvaderReachLord = false;
-                for (const [tx, ty] of check.coords) {
-                  if (Math.abs(tx - p2.lordX) + Math.abs(ty - p2.lordY) === 1 && !(tx === x && ty === y)) {
-                    helpsInvaderReachLord = true;
-                  }
-                }
-                if (helpsInvaderReachLord) score -= 45;
-              } else {
-                // CASE B: OFFENSIVE MARCH TOWARD PLAYER 1 LORD
-                let minTileDistToEnemyLord = Infinity;
-                let touchesP1Tile = false;
-
-                for (const [tx, ty] of check.coords) {
-                  const d = Math.abs(tx - p1.lordX) + Math.abs(ty - p1.lordY);
-                  if (d < minTileDistToEnemyLord) minTileDistToEnemyLord = d;
-
-                  for (const [dx, dy] of dirs) {
-                    const nx = tx + dx;
-                    const ny = ty + dy;
-                    if (nx >= 0 && nx < this.engine.cols && ny >= 0 && ny < this.engine.rows) {
-                      if (this.engine.grid[ny][nx].tileOwner === 1) {
-                        touchesP1Tile = true;
-                      }
-                    }
-                  }
-                }
-
-                const anchorDistToLord = Math.abs(x - p1.lordX) + Math.abs(y - p1.lordY);
-                score += (40 - minTileDistToEnemyLord) * 13 + (40 - anchorDistToLord) * 6;
-                if (touchesP1Tile) score += 32;
-                if (anchorDistToLord === 1 && !mData.isItem) score += 185; // Spawn right beside P1 Lord!
-
-                // Vua Trò Chơi & Cao Thủ: Contested Millennium Relic capture bonus!
-                if (diff !== 'easy' && this.engine.relics && this.engine.relics.length > 0) {
-                  for (const rel of this.engine.relics) {
-                    if (x === rel.x && y === rel.y && !mData.isItem) {
-                      score += (diff === 'hard' ? 75 : 40); // Instant Relic capture on summon!
-                    } else if (check.coords.some(([tx, ty]) => tx === rel.x && ty === rel.y)) {
-                      score += (diff === 'hard' ? 28 : 15);
-                    }
-                  }
-                }
-              }
-
-              // Adjacent enemy unit tactics (with Tribe Affinity awareness in Hard mode!)
-              for (const [dx, dy] of dirs) {
-                const occ = this.engine.getUnitAt(x + dx, y + dy);
-                if (occ && occ.owner === 1) {
-                  const occM = window.DDM_DATA.MONSTER_DB[occ.monsterId];
-                  const tBonus = diff === 'hard' ? window.DDM_DATA.getTribeAdvantageBonus(mData.tribe, occM.tribe) : 0;
-                  if (mData.id === 'blast_orb') {
-                    score += 65; // Plant bomb right next to enemy!
-                  } else if (!mData.isItem && (mData.atk + tBonus) >= occ.hp && this.engine.players[2].crests.ATK >= 1) {
-                    score += 55;
-                  } else if (!mData.isItem && this.engine.getUnitAtk(occ) >= mData.hp && !threat.critical) {
-                    score -= 24;
-                  }
-                }
-              }
-
-              if (diff === 'easy') {
-                score += (Math.random() - 0.5) * 65;
-              } else if (diff === 'normal') {
-                score += (Math.random() - 0.5) * 18;
-              }
-
-              candidates.push({ x, y, netIdx, rot, flip, score });
-            }
-          }
-        }
-      }
+    const suggestions = this.suggestBestPlacementsForPlayer(2, dieChoice.monsterId, 3);
+    if (suggestions.length === 0) return null;
+    if (this.engine.aiDifficulty === 'easy' && suggestions.length > 1 && Math.random() < 0.45) {
+      return suggestions[Math.floor(Math.random() * suggestions.length)];
     }
-
-    if (candidates.length === 0) return null;
-    candidates.sort((a, b) => b.score - a.score);
-    return candidates[0];
+    return suggestions[0];
   }
 
-  /**
-   * Compute distance map to target coordinate (txGoal, tyGoal) along opened dungeon tiles
-   */
   computeDistanceMapTo(txGoal, tyGoal) {
     const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
     const distMap = new Map();
     const seeds = [];
 
-    // If goal itself is a walkable dungeon tile
     if (
       txGoal >= 0 && txGoal < this.engine.cols &&
       tyGoal >= 0 && tyGoal < this.engine.rows &&
@@ -338,7 +357,6 @@ class DDM_AI {
     ) {
       seeds.push([txGoal, tyGoal]);
     } else {
-      // Seed orthogonal dungeon tiles next to goal (e.g., Lord pedestal)
       for (const [dx, dy] of dirs) {
         const nx = txGoal + dx;
         const ny = tyGoal + dy;
@@ -401,9 +419,6 @@ class DDM_AI {
     return this.computeDistanceMapTo(p1.lordX, p1.lordY);
   }
 
-  /**
-   * Decide whether AI should unleash its 1x-per-match Monster Lord Awakening Master Skill!
-   */
   shouldCastMasterSkill() {
     const info = this.engine.getMasterSkillInfo(2);
     if (!info.canCast) return false;
@@ -414,16 +429,12 @@ class DDM_AI {
     const enemyUnits = this.engine.units.filter(u => u.owner === 1 && !u.isItem);
     const threat = this.evaluateLordThreat();
 
-    // Vua Trò Chơi & Cao Thủ: fire immediately when down to 1 heart, OR when >=2 units are on field ready to benefit!
     if (this.engine.players[2].hearts === 1) return true;
     if (threat.critical && (myUnits.length >= 1 || enemyUnits.length >= 1)) return true;
     if (myUnits.length >= 2 || enemyUnits.length >= 2) return true;
     return false;
   }
 
-  /**
-   * Choose best Skill action for an AI unit (supports Damage, Buff, Teleport, Rinnegan Swap, Warp Vortex!)
-   */
   chooseSkillTarget(unit) {
     const mInfo = this.engine.getMagicInfo(unit.id);
     if (!mInfo.canCast) return null;
@@ -433,7 +444,6 @@ class DDM_AI {
     const p2 = this.engine.players[2];
     const threat = this.evaluateLordThreat();
 
-    // 1. Blast Orb Self Explode: only if >= 1 Player 1 unit is in 8-way blast radius!
     if (skill.type === 'SELF_EXPLODE') {
       const adjEnemies = this.engine.units.filter(
         eu => eu.owner === 1 && Math.max(Math.abs(eu.x - unit.x), Math.abs(eu.y - unit.y)) <= 1
@@ -441,10 +451,8 @@ class DDM_AI {
       return adjEnemies.length > 0 ? { x: unit.x, y: unit.y } : null;
     }
 
-    // 2. Self Buffs (Orgoth, Celtic, Twin Swords)
     if (mInfo.selfCast) {
       if (skill.type === 'EXTRA_ATK') {
-        // Only cast Extra Attack AFTER having attacked once AND still adjacent to an enemy or Lord!
         if (!unit.attackedThisTurn) return null;
         const hasAdj = (Math.abs(unit.x - p1.lordX) + Math.abs(unit.y - p1.lordY) === 1) ||
           this.engine.units.some(eu => eu.owner === 1 && (Math.abs(eu.x - unit.x) + Math.abs(eu.y - unit.y)) === 1);
@@ -455,29 +463,26 @@ class DDM_AI {
           this.engine.units.some(eu => eu.owner === 1 && (Math.abs(eu.x - unit.x) + Math.abs(eu.y - unit.y)) <= 2);
         return nearAction ? { x: unit.x, y: unit.y } : null;
       }
-      return { x: unit.x, y: unit.y }; // Orgoth permanent buff always great!
+      return { x: unit.x, y: unit.y };
     }
 
-    // 3. Teleport / Teleport-Shock (Strike Ninja, Minato, Mighty Mage, Thunderball)
     if (skill.type === 'TELEPORT' || skill.type === 'TELEPORT_SHOCK') {
       const curDistLord = Math.abs(unit.x - p1.lordX) + Math.abs(unit.y - p1.lordY);
       let bestTile = null;
-      let bestVal = 4; // Must gain meaningful advantage to spend crests
+      let bestVal = 4;
 
       mInfo.targets.forEach(t => {
         let val = 0;
         if (threat.critical && threat.currentGuardsCount === 0) {
-          // Teleport BACK to intercept invader threatening AI Lord!
           const inv = threat.invaders[0].unit;
           const oldD = Math.abs(unit.x - inv.x) + Math.abs(unit.y - inv.y);
           const newD = Math.abs(t.x - inv.x) + Math.abs(t.y - inv.y);
           val = (oldD - newD) * 6;
           if (newD === 1) val += 30;
         } else {
-          // Teleport closer to P1 Lord!
           const newDistLord = Math.abs(t.x - p1.lordX) + Math.abs(t.y - p1.lordY);
           val = (curDistLord - newDistLord) * 5;
-          if (newDistLord === 1) val += 80; // Teleport right onto P1 Lord's doorstep!
+          if (newDistLord === 1) val += 80;
         }
 
         if (skill.landingShock) {
@@ -496,7 +501,6 @@ class DDM_AI {
       return bestTile;
     }
 
-    // 4. Rinnegan Swap Position (Amenotejikara)
     if (skill.type === 'SWAP_POS') {
       let bestSwap = null;
       let bestVal = 10;
@@ -505,15 +509,12 @@ class DDM_AI {
         const tu = t.unit;
         if (!tu) return;
         let val = 0;
-
         if (tu.owner === 1) {
-          // Swap an enemy invader AWAY from AI Lord!
           const enemyDistAILord = Math.abs(tu.x - p2.lordX) + Math.abs(tu.y - p2.lordY);
           const myDistAILord = Math.abs(unit.x - p2.lordX) + Math.abs(unit.y - p2.lordY);
           if (enemyDistAILord <= 3 && myDistAILord > enemyDistAILord + 1) {
             val += (myDistAILord - enemyDistAILord) * 15;
           }
-          // Or swap self with an enemy standing near P1 Lord to infiltrate P1 base!
           const enemyDistP1Lord = Math.abs(tu.x - p1.lordX) + Math.abs(tu.y - p1.lordY);
           const myDistP1Lord = Math.abs(unit.x - p1.lordX) + Math.abs(unit.y - p1.lordY);
           if (enemyDistP1Lord <= 2 && myDistP1Lord > enemyDistP1Lord + 1) {
@@ -529,7 +530,6 @@ class DDM_AI {
       return bestSwap;
     }
 
-    // 5. Warp Vortex Pull Ally
     if (skill.targetType === 'ALLY_WARP') {
       const portalDistGoal = Math.abs(unit.x - p1.lordX) + Math.abs(unit.y - p1.lordY);
       let bestAlly = null;
@@ -546,14 +546,13 @@ class DDM_AI {
       return bestAlly;
     }
 
-    // 6. Ranged Enemy Damage (Prioritize Lethal > Invader near AI Lord > High ATK threat)
     if (mInfo.targets.length > 0) {
       const scored = mInfo.targets.map(t => {
         const eu = t.unit;
         let sc = 20;
-        if (eu.hp <= (skill.value || 15)) sc += 50; // Lethal kill!
+        if (eu.hp <= (skill.value || 15)) sc += 50;
         const distAILord = Math.abs(eu.x - p2.lordX) + Math.abs(eu.y - p2.lordY);
-        if (distAILord <= 4) sc += 35; // Protect AI Lord!
+        if (distAILord <= 4) sc += 35;
         sc += this.engine.getUnitAtk(eu);
         return { t, sc };
       });
@@ -564,9 +563,6 @@ class DDM_AI {
     return null;
   }
 
-  /**
-   * Smart Movement Planner: Supports both Offensive Push & Defensive Recall to protect AI Lord!
-   */
   chooseMoveDestination(unit, assignAsDefender = false) {
     const reach = this.engine.getReachableCells(unit.id);
     if (reach.size === 0) return null;
@@ -575,7 +571,6 @@ class DDM_AI {
     const p2 = this.engine.players[2];
     const threat = this.evaluateLordThreat();
 
-    // If assigned as Home Guard while AI Lord is under threat, march toward the top invader / AI Lord!
     if (assignAsDefender && threat.underThreat && this.engine.aiDifficulty !== 'easy') {
       const inv = threat.invaders[0].unit;
       const defDistMap = this.computeDistanceMapTo(inv.x, inv.y);
@@ -590,8 +585,8 @@ class DDM_AI {
         const adjAILord = (Math.abs(dest.x - p2.lordX) + Math.abs(dest.y - p2.lordY)) <= 2;
 
         let sc = (curD - dInv) * 22 - dest.crestCost;
-        if (adjInv && p2.crests.ATK >= 1) sc += 95; // Intercept & strike invader!
-        if (adjAILord) sc += 35; // Bodyblock around AI Lord!
+        if (adjInv && p2.crests.ATK >= 1) sc += 95;
+        if (adjAILord) sc += 35;
 
         if (sc > bestDefScore) {
           bestDefScore = sc;
@@ -604,11 +599,8 @@ class DDM_AI {
       }
     }
 
-    // Standard Offensive Advance toward Player 1's Monster Lord
     const distMap = this.computeGoalDistanceMap();
     const curDist = distMap.has(`${unit.x},${unit.y}`) ? distMap.get(`${unit.x},${unit.y}`) : 999;
-
-    // Preserve MOVE crests if needed for an imminent deadly skill (King of Games / Vua Trò Chơi)
     const mData = window.DDM_DATA.MONSTER_DB[unit.monsterId];
     const diff = this.engine.aiDifficulty;
     const keepMoveReserve = (diff === 'hard' && p2.crests.MOVE <= 2 && curDist > 6) ? 1 : 0;
@@ -630,7 +622,6 @@ class DDM_AI {
       let sc = (curDist - dGoal) * 20 - dest.crestCost * 1.4;
       if (adjLord) sc += 260;
 
-      // Step onto Millennium Crystal Relic for instant free crests!
       if (diff !== 'easy' && this.engine.getRelicAt(dest.x, dest.y)) {
         sc += (diff === 'hard' ? 85 : 48);
       }
@@ -642,7 +633,6 @@ class DDM_AI {
         else sc += 25 + (tBonus > 0 ? 15 : 0);
       }
 
-      // Avoid moving if monster has a stationary ultimate ready next check unless reaching Lord
       if (mData.magic && mData.magic.mustNotMoved && !adjLord && unit.cooldownLeft === 0 && p2.crests.MAGIC >= 3) {
         sc -= 45;
       }
@@ -678,9 +668,9 @@ class DDM_AI {
     }
 
     if (opts.canDefend) {
-      if (opts.reflectIfDef > 0) return 'DEF'; // Free counter damage!
-      if (opts.dmgIfNone >= defender.hp && opts.dmgIfDef < defender.hp) return 'DEF'; // Save life!
-      if (isHomeGuard && opts.dmgIfDef < opts.dmgIfNone) return 'DEF'; // Protect Lord guard at all costs!
+      if (opts.reflectIfDef > 0) return 'DEF';
+      if (opts.dmgIfNone >= defender.hp && opts.dmgIfDef < defender.hp) return 'DEF';
+      if (isHomeGuard && opts.dmgIfDef < opts.dmgIfNone) return 'DEF';
       if (opts.dmgIfNone - opts.dmgIfDef >= 15) return 'DEF';
     }
 
