@@ -356,6 +356,80 @@ class SoundManager {
     });
   }
 
+  /**
+   * Unique Procedural Entry Cry for Every Individual Monster (v.5)
+   * Deterministically seeded by monster.id + tribe + level + universe + flying!
+   */
+  playMonsterCry(monster) {
+    if (this.muted || !monster) return;
+    this.init();
+    if (!this.ctx) return;
+
+    // Deterministic per-monster hash so each of the 130 monsters has its own signature voice!
+    let hash = 2166136261;
+    const key = String(monster.id || 'mon');
+    for (let i = 0; i < key.length; i++) {
+      hash ^= key.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const u0 = ((hash >>> 0) % 1000) / 1000;
+    const u1 = (((hash >>> 10) & 1023) / 1023);
+    const u2 = (((hash >>> 20) & 1023) / 1023);
+
+    const lv = Number(monster.level) || 1;
+    const tribe = String(monster.tribe || '');
+    const uni = String(monster.universe || '');
+
+    // Wing flap whoosh for flying monsters
+    if (monster.flying) {
+      this.playNoise(0.18, 0.14, 1500 + u0 * 900, 0.02);
+    }
+
+    if (uni === 'pokemon') {
+      // Classic melodic creature cry (unique 3-note pitch envelope per Pokémon!)
+      const base = lv === 4 ? 190 + u0 * 90 : (lv === 3 ? 280 + u0 * 140 : (lv === 2 ? 360 + u0 * 180 : 540 + u0 * 320));
+      const wave = lv >= 3 ? 'sawtooth' : 'square';
+      this.playTone(base, wave, 0.11, 0.15, base * (1.2 + u1 * 0.45), 0.08);
+      this.playTone(base * (1.35 + u1 * 0.3), wave, 0.13, 0.16, base * (0.72 + u2 * 0.35), 0.17);
+      this.playTone(base * (0.9 + u2 * 0.4), 'triangle', 0.18, 0.15, base * (1.15 - u0 * 0.25), 0.27);
+      return;
+    }
+
+    if (tribe.includes('Rồng') || tribe.includes('Vĩ Thú')) {
+      // Deep resonant dragon / tailed-beast roar
+      const roarRoot = 105 + (4 - lv) * 28 + u0 * 65;
+      this.playNoise(0.32, 0.2, 520 + u1 * 480, 0.08);
+      this.playTone(roarRoot * 1.6, 'sawtooth', 0.22, 0.18, roarRoot * 0.72, 0.08);
+      this.playTone(roarRoot, 'sawtooth', 0.3, 0.2, roarRoot * (0.55 + u2 * 0.2), 0.16);
+      return;
+    }
+
+    if (tribe.includes('Phù Thủy') || tribe.includes('Huyết Kế')) {
+      // Mystical arcane harmonic chime
+      const root = 330 + u0 * 240;
+      const ratios = [1, 1.2 + u1 * 0.15, 1.5 + u2 * 0.25];
+      ratios.forEach((r, idx) => {
+        this.playTone(root * r, idx === 0 ? 'sine' : 'triangle', 0.2, 0.14, root * r * 1.08, 0.09 + idx * 0.065);
+      });
+      return;
+    }
+
+    if (tribe.includes('Ác Quỷ')) {
+      // Eerie dark screech / shadow pulse
+      const root = 220 + u0 * 180;
+      this.playTone(root * 1.4, 'sawtooth', 0.18, 0.15, root * 0.65, 0.08);
+      this.playTone(root * 1.48, 'square', 0.2, 0.12, root * 0.58, 0.14);
+      this.playNoise(0.2, 0.14, 1800 + u2 * 900, 0.1);
+      return;
+    }
+
+    // Chiến Binh / Nhẫn Giả / Thông Linh — crisp battle entrance (blade draw + heroic call)
+    const root = 250 + (4 - lv) * 45 + u0 * 160;
+    this.playNoise(0.12, 0.16, 2600 + u1 * 1200, 0.08);
+    this.playTone(root, 'triangle', 0.14, 0.16, root * (1.25 + u2 * 0.35), 0.09);
+    this.playTone(root * (1.45 + u1 * 0.2), 'sawtooth', 0.18, 0.14, root * (1.1 + u0 * 0.2), 0.19);
+  }
+
   step() {
     this.playTone(210, 'sine', 0.08, 0.12, 140);
   }

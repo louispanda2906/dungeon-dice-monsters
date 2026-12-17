@@ -18,6 +18,21 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <!-- ======================== SPLASH LOADING SCREEN (v.5) ======================== -->
+  <div id="splash-screen" class="splash-screen" title="Chạm để vào game ngay">
+    <div class="splash-center">
+      <div class="splash-logo-wrap">
+        <img src="img/icon-192.png" alt="Dungeon Dice Monsters" class="splash-logo" />
+      </div>
+      <div class="splash-title">DUNGEON DICE <span>MONSTERS</span></div>
+      <span class="version-pill splash-ver">v.5</span>
+      <div class="splash-progress-track">
+        <div class="splash-progress-fill"></div>
+      </div>
+    </div>
+    <div class="splash-footer">Developed by <strong>Louis Panda</strong></div>
+  </div>
+
   <!-- ======================== SETUP / START SCREEN (MINIMALIST v4.0) ======================== -->
   <div id="setup-screen" class="screen active">
     <div class="setup-bg-decor"></div>
@@ -32,6 +47,7 @@
           </div>
         </div>
         <h1 class="game-title">DUNGEON DICE <span>MONSTERS</span></h1>
+        <p class="hero-tagline">Hồi ức tuổi thơ cho fan Yu-Gi-Oh! &amp; đam mê chiến thuật xúc xắc ngẫu nhiên — Khai mở đường hầm, triệu hồi quái thú đa vũ trụ!</p>
       </header>
 
       <div class="setup-grid">
@@ -83,11 +99,17 @@
             <div class="rule-tier-hint" id="rule-tier-hint">👑 Luật đầy đủ: Đa Ấn Ký, Hồi chiêu, Khắc Tộc +10⚔️, Thánh Tích 💎 &amp; Thức Tỉnh!</div>
           </div>
 
-          <div class="option-group">
-            <label class="group-label">Bàn cờ:</label>
+          <div class="option-group hidden" id="board-select-group">
+            <label class="group-label">Kích thước bàn cờ:</label>
             <div class="segmented-control" id="board-select">
-              <button type="button" class="seg-btn active" data-board="compact">11×15</button>
-              <button type="button" class="seg-btn" data-board="classic">13×19</button>
+              <button type="button" class="seg-btn board-opt-btn" data-board="compact">
+                <strong class="board-dim">11 × 15</strong>
+                <span class="board-time-sub">⏱️ ~5–8 phút</span>
+              </button>
+              <button type="button" class="seg-btn board-opt-btn active" data-board="classic">
+                <strong class="board-dim">13 × 19</strong>
+                <span class="board-time-sub">⏱️ ~10–15 phút</span>
+              </button>
             </div>
           </div>
 
@@ -187,16 +209,14 @@
         <div class="phase-banner" id="phase-banner">
           <span class="turn-pill" id="turn-indicator">Lượt 1</span>
           <span class="phase-text" id="phase-instruction">Hãy chọn 3 xúc xắc và bấm ĐỔ!</span>
+          <span class="match-clock-pill" id="match-elapsed-pill" title="Thời gian trận đấu">⏱️ 00:00</span>
           <span class="timer-pill hidden" id="turn-timer-pill">⏱️ 60s</span>
         </div>
 
         <!-- Mobile Selected Unit Quick Strip -->
         <div id="mobile-unit-strip" class="mobile-unit-strip hidden"></div>
 
-        <!-- Unit Action Floating Bar (Manual Normal Attack vs Skill Choice — placed above board on mobile so home base is NEVER covered!) -->
-        <div id="unit-action-bar" class="context-toolbar unit-action-bar hidden"></div>
-
-        <!-- Board Scroll/Zoom Viewport with Pinch & Button Zoom -->
+        <!-- Board Scroll/Zoom Viewport with Pinch, Drag & Button Zoom -->
         <div class="board-viewport" id="board-viewport">
           <div id="dungeon-board" class="dungeon-board"></div>
           <div id="vfx-layer" class="vfx-layer"></div>
@@ -207,7 +227,7 @@
           <button id="btn-zoom-in" class="zoom-ctl-btn" type="button" title="Phóng to bàn cờ">➕</button>
         </div>
 
-        <!-- Contextual Dimension Unfolding Toolbar with AI Optimal Advisor & Bounded Swipeable Shape Picker -->
+        <!-- Contextual Dimension Unfolding Toolbar with AI Optimal Advisor & Hide/Show Toggle -->
         <div id="dimension-toolbar" class="context-toolbar dimension-bar-v4 hidden">
           <div class="dim-header-row">
             <div class="toolbar-info">
@@ -218,15 +238,19 @@
               <small id="dim-ai-hint-msg">Vuốt chọn mẫu hình · Chạm bàn cờ đặt vị trí</small>
             </div>
             <div class="toolbar-buttons">
-              <button id="btn-net-ai-hint" class="btn btn-sm btn-ai-hint" type="button" title="AI tính toán hình ghép &amp; vị trí tối ưu">🤖 AI Gợi Ý</button>
-              <button id="btn-net-rotate" class="btn btn-sm btn-cyber" type="button">↻ Xoay</button>
-              <button id="btn-net-flip" class="btn btn-sm btn-cyber" type="button">⇄ Lật</button>
+              <button id="btn-dim-collapse" class="btn btn-sm btn-outline" type="button" title="Ẩn/Hiện thanh chọn hình để nhìn rõ bàn cờ">👁️ Ẩn</button>
+              <button id="btn-net-ai-hint" class="btn btn-sm btn-ai-hint" type="button" title="AI tính toán hình ghép &amp; vị trí tối ưu">🤖 AI</button>
+              <button id="btn-net-rotate" class="btn btn-sm btn-cyber" type="button">↻</button>
+              <button id="btn-net-flip" class="btn btn-sm btn-cyber" type="button">⇄</button>
               <button id="btn-net-confirm" class="btn btn-sm btn-gold" type="button" disabled>✅ Đặt</button>
               <button id="btn-net-skip" class="btn btn-sm btn-danger" type="button">✖</button>
             </div>
           </div>
           <div id="net-shape-picker" class="net-shape-picker swipe-track"></div>
         </div>
+
+        <!-- Unit Action Bar (Same bottom slot as Dimension Placement Toolbar!) -->
+        <div id="unit-action-bar" class="context-toolbar hidden"></div>
       </section>
 
       <!-- RIGHT PANEL (Desktop) / BOTTOM HUD (Mobile): Active Player Controls -->
@@ -553,7 +577,50 @@
           <h4>🤖 4. AI Gợi Ý Ghép Đường Hầm &amp; Thánh Tích 💎</h4>
           <ul>
             <li><strong>AI Gợi Ý Ghép Hình:</strong> Trong pha Triệu Hồi, bấm nút <strong>🤖 AI Gợi Ý</strong> để AI đề xuất hình 6 ô, góc xoay và vị trí tối ưu nhất!</li>
-            <li><strong>Vòng Khắc Tộc (+10 ATK):</strong> <em>Chiến Binh / Nhẫn Giả</em> ➔ <em>Phù Thủy / Huyết Kế</em> ➔ <em>Rồng / Vĩ Thú / Bò Sát</em> ➔ <em>Ác Quỷ / Thông Linh</em> ➔ <em>Chiến Binh</em>.</li>
+            <li><strong>Vòng Khắc Tộc Ngũ Giác (+10 ⚔️ ATK):</strong> Theo chiều mũi tên trên hình ngũ giác, tộc khắc chế được cộng thẳng <strong>+10 ATK</strong> khi giao chiến (chế độ Vua Trò Chơi):</li>
+          </ul>
+          <div class="tribe-pentagon-wrap">
+            <svg viewBox="0 0 360 286" class="tribe-pentagon-svg" role="img" aria-label="Sơ đồ ngũ giác vòng khắc tộc +10 ATK">
+              <defs>
+                <marker id="pentArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 9 5 L 0 9 z" fill="#ffd166" />
+                </marker>
+              </defs>
+              <!-- Soft inner pentagon guide -->
+              <polygon points="180,46 300,130 254,244 106,244 60,130" fill="rgba(255,209,102,0.05)" stroke="rgba(255,209,102,0.2)" stroke-width="1.2" stroke-dasharray="4 4" />
+              <!-- 5 Clockwise Counter Arrows -->
+              <line x1="218" y1="68" x2="276" y2="108" stroke="#ffd166" stroke-width="2.4" marker-end="url(#pentArrow)" />
+              <line x1="292" y1="164" x2="269" y2="216" stroke="#ffd166" stroke-width="2.4" marker-end="url(#pentArrow)" />
+              <line x1="214" y1="244" x2="148" y2="244" stroke="#ffd166" stroke-width="2.4" marker-end="url(#pentArrow)" />
+              <line x1="91" y1="216" x2="68" y2="164" stroke="#ffd166" stroke-width="2.4" marker-end="url(#pentArrow)" />
+              <line x1="84" y1="108" x2="142" y2="68" stroke="#ffd166" stroke-width="2.4" marker-end="url(#pentArrow)" />
+              <!-- Center Badge -->
+              <circle cx="180" cy="152" r="36" fill="rgba(11,13,24,0.94)" stroke="rgba(255,42,95,0.6)" stroke-width="1.6" />
+              <text x="180" y="148" text-anchor="middle" fill="#ffd166" font-size="11" font-weight="700" font-family="'Chakra Petch', sans-serif">KHẮC TỘC</text>
+              <text x="180" y="164" text-anchor="middle" fill="#ff2a5f" font-size="12" font-weight="700" font-family="'Chakra Petch', sans-serif">+10 ⚔️</text>
+              <!-- Node 1 (Top): MARTIAL -->
+              <rect x="116" y="16" width="128" height="44" rx="10" fill="rgba(239,68,68,0.22)" stroke="#f87171" stroke-width="1.6" />
+              <text x="180" y="35" text-anchor="middle" fill="#fecaca" font-size="11.5" font-weight="700" font-family="'Chakra Petch', sans-serif">⚔️ Chiến Binh</text>
+              <text x="180" y="51" text-anchor="middle" fill="#fca5a5" font-size="9.5" font-family="'Chakra Petch', sans-serif">Nhẫn Giả</text>
+              <!-- Node 2 (Top-Right): ARCANE -->
+              <rect x="242" y="108" width="112" height="44" rx="10" fill="rgba(168,85,247,0.22)" stroke="#c084fc" stroke-width="1.6" />
+              <text x="298" y="127" text-anchor="middle" fill="#f3e8ff" font-size="11.5" font-weight="700" font-family="'Chakra Petch', sans-serif">🔮 Phù Thủy</text>
+              <text x="298" y="143" text-anchor="middle" fill="#d8b4fe" font-size="9.5" font-family="'Chakra Petch', sans-serif">Huyết Kế</text>
+              <!-- Node 3 (Bottom-Right): BEAST -->
+              <rect x="196" y="222" width="120" height="44" rx="10" fill="rgba(249,115,22,0.22)" stroke="#fb923c" stroke-width="1.6" />
+              <text x="256" y="241" text-anchor="middle" fill="#ffedd5" font-size="11.5" font-weight="700" font-family="'Chakra Petch', sans-serif">🐉 Rồng · Vĩ Thú</text>
+              <text x="256" y="257" text-anchor="middle" fill="#fdba74" font-size="9.5" font-family="'Chakra Petch', sans-serif">Bò Sát</text>
+              <!-- Node 4 (Bottom-Left): SPIRIT -->
+              <rect x="44" y="222" width="118" height="44" rx="10" fill="rgba(34,197,94,0.22)" stroke="#4ade80" stroke-width="1.6" />
+              <text x="103" y="241" text-anchor="middle" fill="#dcfce7" font-size="11.5" font-weight="700" font-family="'Chakra Petch', sans-serif">🐾 Thông Linh</text>
+              <text x="103" y="257" text-anchor="middle" fill="#86efac" font-size="9.5" font-family="'Chakra Petch', sans-serif">Pokémon · Linh Thú</text>
+              <!-- Node 5 (Top-Left): FIEND -->
+              <rect x="6" y="108" width="112" height="44" rx="10" fill="rgba(244,63,94,0.22)" stroke="#fb7185" stroke-width="1.6" />
+              <text x="62" y="127" text-anchor="middle" fill="#ffe4e6" font-size="11.5" font-weight="700" font-family="'Chakra Petch', sans-serif">😈 Ác Quỷ</text>
+              <text x="62" y="143" text-anchor="middle" fill="#fda4af" font-size="9.5" font-family="'Chakra Petch', sans-serif">Ma Tộc · Bóng Tối</text>
+            </svg>
+          </div>
+          <ul>
             <li><strong>Thức Tỉnh Chúa Tể 👑:</strong> Khi còn ≤2 ❤️ (chế độ Vua Trò Chơi), kích hoạt tuyệt kỹ lật kèo 1 lần duy nhất mỗi ván!</li>
           </ul>
         </div>

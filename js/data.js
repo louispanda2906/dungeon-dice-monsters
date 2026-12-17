@@ -205,15 +205,17 @@ const TRIBE_GROUPS = {
   'Rồng': 'BEAST',
   'Bò Sát': 'BEAST',
   'Vĩ Thú': 'BEAST',
+  'Thông Linh': 'SPIRIT',
   'Ác Quỷ': 'FIEND',
-  'Thông Linh': 'FIEND',
   'Vật Phẩm': 'NEUTRAL'
 };
 
+// 5-Way Pentagon Tribe Counter Cycle (+10 ATK)
 const GROUP_BEATS = {
   MARTIAL: 'ARCANE',
   ARCANE: 'BEAST',
-  BEAST: 'FIEND',
+  BEAST: 'SPIRIT',
+  SPIRIT: 'FIEND',
   FIEND: 'MARTIAL'
 };
 
