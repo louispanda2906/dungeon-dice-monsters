@@ -60,7 +60,7 @@
           <div class="universe-tabs swipe-track" id="p1-universe-tabs"></div>
           <div id="p1-char-list" class="char-slider swipe-track"></div>
           <div class="deck-summary-bar">
-            <span id="p1-deck-label">Túi Xúc Xắc: 12/12 viên</span>
+            <span id="p1-deck-label">Túi Xúc Xắc: 15/15 viên</span>
             <button id="btn-open-deck" class="btn btn-outline btn-sm" type="button">🎒 Chỉnh Túi</button>
           </div>
           <div id="home-deck-preview" class="home-deck-preview"></div>
@@ -279,7 +279,7 @@
           <!-- Selected 3 Dice Slots (Strictly Bounded — NEVER overflows!) -->
           <div class="dice-hand-section" id="dice-hand-section">
             <div class="section-row-header">
-              <span>🎲 3 Xúc Xắc <small id="pool-remain-label">(Còn 12)</small></span>
+              <span>🎲 3 Xúc Xắc <small id="pool-remain-label">(Còn 15)</small></span>
               <button id="btn-pick-dice" class="btn btn-xs btn-outline" type="button">Đổi</button>
             </div>
             <div id="selected-dice-slots" class="selected-dice-slots swipe-track"></div>
@@ -416,6 +416,7 @@
       <p class="modal-hint" id="pool-modal-hint">Ghép 2–3 viên CÙNG CẤP (Lv) để tăng tỷ lệ ra ≥2 ⭐. Chạm biểu tượng ✨/⚡ trên thẻ để xem Skill!</p>
       <div id="pool-grid" class="pool-grid"></div>
       <div class="modal-footer">
+        <button id="btn-pick-max-atk" class="btn btn-cyber" type="button" title="Chọn nhanh 3 viên có nhiều mặt ⚔️ Kiếm nhất">⚔️ 3 Viên Nhiều Kiếm</button>
         <button id="btn-auto-pick-3" class="btn btn-outline" type="button">✨ Gợi Ý 3 Viên</button>
         <button id="btn-confirm-pool" class="btn btn-gold" type="button">Xác Nhận (3/3)</button>
       </div>
@@ -426,7 +427,7 @@
   <div id="deck-modal" class="modal-backdrop hidden">
     <div class="modal-box wide-modal">
       <div class="modal-header">
-        <h3>🎒 Túi 12 Viên Xúc Xắc (<span id="deck-count-badge">12/12</span>)</h3>
+        <h3>🎒 Túi 15 Viên Xúc Xắc (<span id="deck-count-badge">15/15</span>)</h3>
         <button id="btn-close-deck" class="icon-btn" type="button">✖</button>
       </div>
       <div id="current-deck-strip" class="current-deck-strip"></div>

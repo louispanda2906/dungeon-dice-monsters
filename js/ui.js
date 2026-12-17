@@ -15,6 +15,7 @@
   const ai = new window.DDM_AI(engine);
   const online = window.DDMOnline;
 
+  const DECK_SIZE = window.DDM_DATA.DECK_SIZE || 15;
   const SAVE_STORAGE_KEY = 'ddm_v40_player_save';
   const LEGACY_SAVE_KEY = 'ddm_v31_player_save';
 
@@ -63,8 +64,19 @@
     }
 
     let savedDeck = [...base.savedDeck];
-    if (Array.isArray(rawObj.savedDeck) && rawObj.savedDeck.length === 12) {
-      savedDeck = rawObj.savedDeck.map((mid, idx) => (validMons[mid] ? mid : base.savedDeck[idx]));
+    if (Array.isArray(rawObj.savedDeck) && rawObj.savedDeck.length >= 12) {
+      const cleaned = rawObj.savedDeck.slice(0, DECK_SIZE).map((mid, idx) => (validMons[mid] ? mid : base.savedDeck[idx % base.savedDeck.length]));
+      // Seamlessly upgrade legacy 12-die saves to authentic 15-die pool!
+      const counts = {};
+      cleaned.forEach(mid => { counts[mid] = (counts[mid] || 0) + 1; });
+      for (const fallbackId of base.savedDeck) {
+        if (cleaned.length >= DECK_SIZE) break;
+        if ((counts[fallbackId] || 0) < 3) {
+          cleaned.push(fallbackId);
+          counts[fallbackId] = (counts[fallbackId] || 0) + 1;
+        }
+      }
+      if (cleaned.length === DECK_SIZE) savedDeck = cleaned;
     }
 
     return {
@@ -465,7 +477,7 @@
     updateRuleTierHint();
     syncModePanels();
     initAllSwipeTracks();
-    el('p1-deck-label').textContent = `Túi Xúc Xắc: ${UIState.customDeck.length}/12 viên`;
+    el('p1-deck-label').textContent = `Túi Xúc Xắc: ${UIState.customDeck.length}/${DECK_SIZE} viên`;
     renderHomeDeckPreview();
 
     document.querySelectorAll('#mode-select .seg-btn').forEach(btn => {
@@ -513,18 +525,18 @@
           tempCounts[mid] = used + 1;
         }
       });
-      UIState.tempDeck = availableDefault.length === 12
+      UIState.tempDeck = availableDefault.length === DECK_SIZE
         ? availableDefault
         : [...window.DDM_DATA.STARTER_BASIC_DECK];
       renderDeckBuilder();
     });
     el('btn-save-deck').addEventListener('click', () => {
-      if (UIState.tempDeck.length !== 12) return;
+      if (UIState.tempDeck.length !== DECK_SIZE) return;
       window.SFX.click();
       UIState.customDeck = [...UIState.tempDeck];
       Profile.savedDeck = [...UIState.customDeck];
       saveProfile('💾 Đã lưu Túi!');
-      el('p1-deck-label').textContent = `Túi Xúc Xắc: 12/12 viên`;
+      el('p1-deck-label').textContent = `Túi Xúc Xắc: ${DECK_SIZE}/${DECK_SIZE} viên`;
       renderHomeDeckPreview();
       el('deck-modal').classList.add('hidden');
     });
@@ -711,6 +723,23 @@
     el('btn-pick-dice').addEventListener('click', openPoolHandler);
     el('btn-mobile-pick-dice').addEventListener('click', openPoolHandler);
     el('btn-close-pool').addEventListener('click', () => el('pool-modal').classList.add('hidden'));
+    el('btn-pick-max-atk').addEventListener('click', () => {
+      window.SFX.click();
+      const avail = engine.getAvailablePool(engine.currentPlayer);
+      const maxNeed = Math.min(3, avail.length);
+      const ranked = [...avail].sort((a, b) => {
+        const mA = window.DDM_DATA.MONSTER_DB[a.monsterId];
+        const mB = window.DDM_DATA.MONSTER_DB[b.monsterId];
+        const atkA = mA ? mA.faces.reduce((s, f) => s + (f.type === 'ATK' ? f.mult : 0), 0) : 0;
+        const atkB = mB ? mB.faces.reduce((s, f) => s + (f.type === 'ATK' ? f.mult : 0), 0) : 0;
+        if (atkB !== atkA) return atkB - atkA;
+        const facesA = mA ? mA.faces.filter(f => f.type === 'ATK').length : 0;
+        const facesB = mB ? mB.faces.filter(f => f.type === 'ATK').length : 0;
+        return facesB - facesA;
+      });
+      UIState.tempPoolSelection = ranked.slice(0, maxNeed).map(d => d.uid);
+      renderPoolModal();
+    });
     el('btn-auto-pick-3').addEventListener('click', () => {
       window.SFX.click();
       engine.autoSelectThreeDice(engine.currentPlayer, false);
@@ -1377,7 +1406,7 @@
       UIState.customDeck = [...charObj.defaultDeck];
       Profile.savedDeck = [...UIState.customDeck];
       saveProfile();
-      el('p1-deck-label').textContent = `Túi Xúc Xắc: 12/12 (${charObj.name})`;
+      el('p1-deck-label').textContent = `Túi Xúc Xắc: ${DECK_SIZE}/${DECK_SIZE} (${charObj.name})`;
       renderHomeDeckPreview();
     }
   }
@@ -1448,7 +1477,7 @@
     if (!previewEl) return;
     const deck = UIState.customDeck || [];
     const slots = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < DECK_SIZE; i++) {
       const mId = deck[i];
       const m = mId ? window.DDM_DATA.MONSTER_DB[mId] : null;
       if (m) {
@@ -1482,11 +1511,11 @@
   }
 
   function renderDeckBuilder() {
-    el('deck-count-badge').textContent = `${UIState.tempDeck.length}/12`;
-    el('btn-save-deck').disabled = UIState.tempDeck.length !== 12;
+    el('deck-count-badge').textContent = `${UIState.tempDeck.length}/${DECK_SIZE}`;
+    el('btn-save-deck').disabled = UIState.tempDeck.length !== DECK_SIZE;
 
     const stripHtml = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < DECK_SIZE; i++) {
       const mId = UIState.tempDeck[i];
       if (mId && window.DDM_DATA.MONSTER_DB[mId]) {
         const m = window.DDM_DATA.MONSTER_DB[mId];
@@ -1528,7 +1557,7 @@
     el('catalog-grid').innerHTML = monsters.map(m => {
       const ownedMax = Profile.adminUnlocked ? 3 : (Profile.ownedDice[m.id] || 0);
       const countInDeck = UIState.tempDeck.filter(id => id === m.id).length;
-      const maxed = ownedMax === 0 || countInDeck >= Math.min(3, ownedMax) || UIState.tempDeck.length >= 12;
+      const maxed = ownedMax === 0 || countInDeck >= Math.min(3, ownedMax) || UIState.tempDeck.length >= DECK_SIZE;
       return `
         <div class="pool-item ${maxed ? 'used' : ''}" data-mid="${m.id}">
           ${buildSkillPeekBadge(m)}
@@ -1550,7 +1579,7 @@
         const mid = card.dataset.mid;
         const ownedMax = Profile.adminUnlocked ? 3 : (Profile.ownedDice[mid] || 0);
         const count = UIState.tempDeck.filter(id => id === mid).length;
-        if (ownedMax <= 0 || count >= Math.min(3, ownedMax) || UIState.tempDeck.length >= 12) return;
+        if (ownedMax <= 0 || count >= Math.min(3, ownedMax) || UIState.tempDeck.length >= DECK_SIZE) return;
         window.SFX.click();
         UIState.tempDeck.push(mid);
         renderDeckBuilder();

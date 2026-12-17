@@ -2345,11 +2345,14 @@ const CAMPAIGN_STAGES = [
   { stage: 12, arc: 'multiverse', opponentId: 'yugi', name: 'Ải 12 [ĐỈNH THÁP]: Pharaoh Yami Yugi', diff: 'hard', rewardGold: 800, unlockChar: 'yugi', desc: 'Trận chiến tối thượng giành danh hiệu Vua Trò Chơi Đa Vũ Trụ!' }
 ];
 
-// Rebalanced Starter Basic Deck: 4x Lv.1, 4x Lv.2, 3x Lv.3, 1x Lv.4 (NO 9x Lv.1 spam!)
+const DECK_SIZE = 15;
+
+// Authentic 15-Die Starter Basic Deck (Yu-Gi-Oh! DDM Original Pool Size: 15 Dice)
 const STARTER_BASIC_DECK = [
   'kuriboh', 'imp', 'baby_dragon', 'warp_vortex',
-  'celtic', 'dark_magician_girl', 'croco', 'blast_orb',
-  'gaia', 'buster_blader', 'skull', 'dark_magician'
+  'celtic', 'celtic', 'dark_magician_girl', 'croco', 'blast_orb',
+  'gaia', 'buster_blader', 'buster_blader', 'skull',
+  'dark_magician', 'red_eyes'
 ];
 
 /**
@@ -2387,8 +2390,33 @@ const GACHA_PACKS = [
 
 const ADMIN_CODES = ['LOUISPANDA'];
 
+// Authentic 15-Die Pool Expansion: Pad every Lord's defaultDeck to 15 dice using their own universe's monsters (max 3 copies each)
+Object.values(CHARACTERS).forEach(charObj => {
+  if (!Array.isArray(charObj.defaultDeck)) return;
+  const counts = {};
+  charObj.defaultDeck.forEach(mid => { counts[mid] = (counts[mid] || 0) + 1; });
+  const uniMons = Object.values(MONSTER_DB).filter(m => m.universe === charObj.universe);
+  // Prioritize signature ownerChar monsters with ATK faces first, then same universe monsters
+  const sortedCandidates = [
+    ...uniMons.filter(m => m.ownerChar === charObj.id),
+    ...uniMons.filter(m => m.ownerChar !== charObj.id)
+  ].sort((a, b) => {
+    const atkA = a.faces.reduce((s, f) => s + (f.type === 'ATK' ? f.mult : 0), 0);
+    const atkB = b.faces.reduce((s, f) => s + (f.type === 'ATK' ? f.mult : 0), 0);
+    return atkB - atkA;
+  });
+  for (const m of sortedCandidates) {
+    if (charObj.defaultDeck.length >= DECK_SIZE) break;
+    if ((counts[m.id] || 0) < 3) {
+      charObj.defaultDeck.push(m.id);
+      counts[m.id] = (counts[m.id] || 0) + 1;
+    }
+  }
+});
+
 window.DDM_DATA = {
   UNIVERSES,
+  DECK_SIZE,
   formatLevelStars,
   MAX_CREST_CAP,
   DICE_LV_PROBABILITY,

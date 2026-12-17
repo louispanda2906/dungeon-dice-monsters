@@ -480,10 +480,10 @@ button:disabled {
   font-weight: 700;
 }
 
-/* Home 12-Dice Full Preview Grid (Shows ALL 12 selected monsters cleanly!) */
+/* Home 15-Dice Full Preview Grid (5x3 — Authentic 15 Dice!) */
 .home-deck-preview {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 5px;
   padding: 6px;
   background: rgba(6, 7, 13, 0.78);
@@ -2469,7 +2469,7 @@ button:disabled {
 .current-deck-strip {
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   padding: 8px;
   background: rgba(6, 7, 13, 0.9);
