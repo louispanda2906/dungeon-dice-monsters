@@ -2324,6 +2324,48 @@ const MONSTER_DB = {
     magic: { name: 'Ám Sát Tốc Biến — Faker Outplay!', costs: { ATK: 2, MAGIC: 2 }, cooldown: 2, shape: 'DIAMOND', range: 4, targetType: 'ENEMY', type: 'DAMAGE', value: 39, fxStyle: 'DARK_MAGIC', desc: 'Cần 2⚔️ + 2✨ (Hồi 2 lượt): Tung combo Phi Tiêu Bóng Tối tầm 4 ô gây 39 sát thương xuyên giáp!' },
     trap: { name: 'Tốc Biến Né Đòn', cost: 1, type: 'EVADE', desc: 'Tốn 1⚡ khi bị đánh: Tốc Biến cực nhanh né 100% sát thương!' },
     svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M16 68 L24 38 L56 38 L64 68 Z" fill="#090d16" stroke="#ff2a5f" stroke-width="2.4"/><polygon points="26,34 40,6 54,34 46,44 34,44" fill="#dc2626" stroke="#ffd166" stroke-width="2"/><circle cx="36" cy="30" r="2.4" fill="#ffd166"/><circle cx="44" cy="30" r="2.4" fill="#ffd166"/></svg>`
+  },
+  viktor_faker: {
+    id: 'viktor_faker', universe: 'lol', ownerChar: 'faker', name: 'Viktor Sứ Giả Máy Móc', tribe: 'Phù Thủy', level: 1,
+    hp: 15, atk: 16, def: 13, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 1 }, { type: 'ATK', mult: 1 }, { type: 'MOVE', mult: 1 }
+    ],
+    magic: { name: 'Tia Chết Chóc (Death Ray)', costs: { MAGIC: 1 }, cooldown: 0, shape: 'LINE', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 13, fxStyle: 'LIGHT_BEAM', desc: 'Cần 1✨ (Trục thẳng 3 ô): Bắn tia laser máy móc gây 13 sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M22 68 L28 40 L52 40 L58 68 Z" fill="#7f1d1d" stroke="#facc15" stroke-width="2"/><polygon points="28,36 32,16 48,16 52,36" fill="#475569" stroke="#facc15" stroke-width="2"/><circle cx="40" cy="26" r="4" fill="#facc15"/><line x1="56" y1="36" x2="72" y2="16" stroke="#ef4444" stroke-width="3.5"/></svg>`
+  },
+  cassiopeia_faker: {
+    id: 'cassiopeia_faker', universe: 'lol', ownerChar: 'faker', name: 'Cassiopeia Xà Nữ Hóa Đá', tribe: 'Phù Thủy', level: 2,
+    hp: 23, atk: 24, def: 16, flying: false, speed: 2,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 2 }, { type: 'TRAP', mult: 2 }, { type: 'MOVE', mult: 1 }, { type: 'ATK', mult: 1 }
+    ],
+    magic: { name: 'Hóa Đá (Petrifying Gaze)', costs: { MAGIC: 1, TRAP: 1 }, cooldown: 1, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 19, stun: true, fxStyle: 'DARK_MAGIC', desc: 'Cần 1✨ + 1⚡: Ánh mắt xà nữ tầm 3 ô gây 19 sát thương + Hóa Đá Trói Chân!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M18 68 Q40 50 62 68 Q40 42 28 38" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round"/><circle cx="40" cy="30" r="11" fill="#fde68a" stroke="#16a34a" stroke-width="2"/><polygon points="28,22 40,8 52,22" fill="#facc15"/></svg>`
+  },
+  lissandra_faker: {
+    id: 'lissandra_faker', universe: 'lol', ownerChar: 'faker', name: 'Lissandra Phù Thủy Băng', tribe: 'Phù Thủy', level: 3,
+    hp: 34, atk: 33, def: 26, flying: false, speed: 1,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'MAGIC', mult: 2 }, { type: 'DEF', mult: 2 }, { type: 'TRAP', mult: 2 }, { type: 'MOVE', mult: 1 }
+    ],
+    magic: { name: 'Hầm Mộ Hàn Băng (Frozen Tomb)', costs: { MAGIC: 2, DEF: 1 }, cooldown: 2, shape: 'DIAMOND', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 26, stun: true, fxStyle: 'WATER', desc: 'Cần 2✨ + 1🛡️ (Hồi 2 lượt): Đóng băng mục tiêu tầm 3 ô gây 26 sát thương + Trói Chân!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M20 68 L28 38 L52 38 L60 68 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/><polygon points="24,38 30,8 40,18 50,8 56,38" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/></svg>`
+  },
+  akali_faker: {
+    id: 'akali_faker', universe: 'lol', ownerChar: 'faker', name: 'Akali Sát Thủ Đơn Độc', tribe: 'Nhẫn Giả', level: 3,
+    hp: 31, atk: 37, def: 20, flying: false, speed: 2,
+    faces: [
+      { type: 'SUMMON', mult: 1 }, { type: 'SUMMON', mult: 1 },
+      { type: 'ATK', mult: 2 }, { type: 'MOVE', mult: 2 }, { type: 'TRAP', mult: 2 }, { type: 'MAGIC', mult: 1 }
+    ],
+    passiveDesc: 'Sát thủ cơ động cực cao: Đi 2 ô mỗi 1👟 & Bom Khói Né Đòn!',
+    magic: { name: 'Sát Chiêu Hoàn Hảo (Perfect Execution)', costs: { ATK: 2, MOVE: 1 }, cooldown: 2, shape: 'LINE', range: 3, targetType: 'ENEMY', type: 'DAMAGE', value: 29, fxStyle: 'WIND_SPIRAL', desc: 'Cần 2⚔️ + 1👟 (Trục thẳng 3 ô, Hồi 2 lượt): Lướt kết liễu gây 29 sát thương!' },
+    trap: { name: 'Bom Khói Ẩn Thân', cost: 1, type: 'EVADE', desc: 'Tốn 1⚡ khi bị đánh: Ẩn vào màn khói né 100% sát thương!' },
+    svg: `<svg viewBox="0 0 80 80" class="unit-svg"><path d="M20 68 L28 40 L52 40 L60 68 Z" fill="#14532d" stroke="#22c55e" stroke-width="2"/><circle cx="40" cy="32" r="11" fill="#fed7aa"/><path d="M28 32 L52 32 L50 42 L30 42 Z" fill="#0f172a"/><line x1="12" y1="56" x2="68" y2="24" stroke="#22c55e" stroke-width="3"/></svg>`
   }
 };
 
@@ -2347,11 +2389,11 @@ const CAMPAIGN_STAGES = [
 
 const DECK_SIZE = 15;
 
-// Authentic 15-Die Starter Basic Deck (Yu-Gi-Oh! DDM Original Pool Size: 15 Dice)
+// Authentic 15-Die Starter Basic Deck (15 UNIQUE monsters, 0 duplicates, sorted ⭐ -> ⭐⭐⭐⭐)
 const STARTER_BASIC_DECK = [
   'kuriboh', 'imp', 'baby_dragon', 'warp_vortex',
-  'celtic', 'celtic', 'dark_magician_girl', 'croco', 'blast_orb',
-  'gaia', 'buster_blader', 'buster_blader', 'skull',
+  'celtic', 'dark_magician_girl', 'croco', 'blast_orb', 'twin_swords',
+  'gaia', 'buster_blader', 'skull', 'mighty_mage',
   'dark_magician', 'red_eyes'
 ];
 
@@ -2390,28 +2432,45 @@ const GACHA_PACKS = [
 
 const ADMIN_CODES = ['LOUISPANDA'];
 
-// Authentic 15-Die Pool Expansion: Pad every Lord's defaultDeck to 15 dice using their own universe's monsters (max 3 copies each)
+// Authentic 15-Die Pool: Every Lord gets 15 STRICTLY UNIQUE monsters (0 duplicates!) from their own universe, sorted ⭐ -> ⭐⭐⭐⭐
 Object.values(CHARACTERS).forEach(charObj => {
   if (!Array.isArray(charObj.defaultDeck)) return;
-  const counts = {};
-  charObj.defaultDeck.forEach(mid => { counts[mid] = (counts[mid] || 0) + 1; });
-  const uniMons = Object.values(MONSTER_DB).filter(m => m.universe === charObj.universe);
-  // Prioritize signature ownerChar monsters with ATK faces first, then same universe monsters
-  const sortedCandidates = [
+  // Deduplicate existing defaultDeck first while keeping signature order
+  const uniqueList = [];
+  const seen = new Set();
+  charObj.defaultDeck.forEach(mid => {
+    if (MONSTER_DB[mid] && !seen.has(mid)) {
+      seen.add(mid);
+      uniqueList.push(mid);
+    }
+  });
+  const uniMons = Object.values(MONSTER_DB).filter(m => m.universe === charObj.universe && !seen.has(m.id));
+  // Prioritize signature monsters of this Lord first, then remaining unique monsters in the same universe
+  const candidates = [
     ...uniMons.filter(m => m.ownerChar === charObj.id),
     ...uniMons.filter(m => m.ownerChar !== charObj.id)
-  ].sort((a, b) => {
-    const atkA = a.faces.reduce((s, f) => s + (f.type === 'ATK' ? f.mult : 0), 0);
-    const atkB = b.faces.reduce((s, f) => s + (f.type === 'ATK' ? f.mult : 0), 0);
-    return atkB - atkA;
-  });
-  for (const m of sortedCandidates) {
-    if (charObj.defaultDeck.length >= DECK_SIZE) break;
-    if ((counts[m.id] || 0) < 3) {
-      charObj.defaultDeck.push(m.id);
-      counts[m.id] = (counts[m.id] || 0) + 1;
-    }
+  ];
+  for (const m of candidates) {
+    if (uniqueList.length >= DECK_SIZE) break;
+    seen.add(m.id);
+    uniqueList.push(m.id);
   }
+  // Always sort each Lord's 15-die unique deck ascending by star level (⭐ -> ⭐⭐⭐⭐)
+  charObj.defaultDeck = uniqueList.sort((idA, idB) => {
+    const a = MONSTER_DB[idA];
+    const b = MONSTER_DB[idB];
+    const lvDiff = (a ? a.level : 0) - (b ? b.level : 0);
+    if (lvDiff !== 0) return lvDiff;
+    return (a ? a.name : idA).localeCompare(b ? b.name : idB, 'vi');
+  });
+});
+
+STARTER_BASIC_DECK.sort((idA, idB) => {
+  const a = MONSTER_DB[idA];
+  const b = MONSTER_DB[idB];
+  const lvDiff = (a ? a.level : 0) - (b ? b.level : 0);
+  if (lvDiff !== 0) return lvDiff;
+  return (a ? a.name : idA).localeCompare(b ? b.name : idB, 'vi');
 });
 
 window.DDM_DATA = {

@@ -17,6 +17,18 @@
 
   const DECK_SIZE = window.DDM_DATA.DECK_SIZE || 15;
   const SAVE_STORAGE_KEY = 'ddm_v40_player_save';
+
+  function sortDeckByLevel(deckArr) {
+    if (!Array.isArray(deckArr)) return [];
+    const db = window.DDM_DATA.MONSTER_DB;
+    return [...deckArr].sort((idA, idB) => {
+      const a = db[idA];
+      const b = db[idB];
+      const lvDiff = (a ? a.level : 0) - (b ? b.level : 0);
+      if (lvDiff !== 0) return lvDiff;
+      return (a ? a.name : idA).localeCompare(b ? b.name : idB, 'vi');
+    });
+  }
   const LEGACY_SAVE_KEY = 'ddm_v31_player_save';
 
   function createDefaultProfile() {
@@ -65,18 +77,22 @@
 
     let savedDeck = [...base.savedDeck];
     if (Array.isArray(rawObj.savedDeck) && rawObj.savedDeck.length >= 12) {
-      const cleaned = rawObj.savedDeck.slice(0, DECK_SIZE).map((mid, idx) => (validMons[mid] ? mid : base.savedDeck[idx % base.savedDeck.length]));
-      // Seamlessly upgrade legacy 12-die saves to authentic 15-die pool!
-      const counts = {};
-      cleaned.forEach(mid => { counts[mid] = (counts[mid] || 0) + 1; });
+      const seen = new Set();
+      const cleaned = [];
+      rawObj.savedDeck.forEach(mid => {
+        if (cleaned.length < DECK_SIZE && validMons[mid] && !seen.has(mid)) {
+          seen.add(mid);
+          cleaned.push(mid);
+        }
+      });
       for (const fallbackId of base.savedDeck) {
         if (cleaned.length >= DECK_SIZE) break;
-        if ((counts[fallbackId] || 0) < 3) {
+        if (!seen.has(fallbackId)) {
+          seen.add(fallbackId);
           cleaned.push(fallbackId);
-          counts[fallbackId] = (counts[fallbackId] || 0) + 1;
         }
       }
-      if (cleaned.length === DECK_SIZE) savedDeck = cleaned;
+      if (cleaned.length === DECK_SIZE) savedDeck = sortDeckByLevel(cleaned);
     }
 
     return {
@@ -525,15 +541,15 @@
           tempCounts[mid] = used + 1;
         }
       });
-      UIState.tempDeck = availableDefault.length === DECK_SIZE
+      UIState.tempDeck = sortDeckByLevel(availableDefault.length === DECK_SIZE
         ? availableDefault
-        : [...window.DDM_DATA.STARTER_BASIC_DECK];
+        : [...window.DDM_DATA.STARTER_BASIC_DECK]);
       renderDeckBuilder();
     });
     el('btn-save-deck').addEventListener('click', () => {
       if (UIState.tempDeck.length !== DECK_SIZE) return;
       window.SFX.click();
-      UIState.customDeck = [...UIState.tempDeck];
+      UIState.customDeck = sortDeckByLevel(UIState.tempDeck);
       Profile.savedDeck = [...UIState.customDeck];
       saveProfile('💾 Đã lưu Túi!');
       el('p1-deck-label').textContent = `Túi Xúc Xắc: ${DECK_SIZE}/${DECK_SIZE} viên`;
@@ -1403,7 +1419,7 @@
 
   function applyCharacterDeckIfOwned(charObj) {
     if (Profile.adminUnlocked) {
-      UIState.customDeck = [...charObj.defaultDeck];
+      UIState.customDeck = sortDeckByLevel(charObj.defaultDeck);
       Profile.savedDeck = [...UIState.customDeck];
       saveProfile();
       el('p1-deck-label').textContent = `Túi Xúc Xắc: ${DECK_SIZE}/${DECK_SIZE} (${charObj.name})`;
@@ -1475,7 +1491,8 @@
   function renderHomeDeckPreview() {
     const previewEl = el('home-deck-preview');
     if (!previewEl) return;
-    const deck = UIState.customDeck || [];
+    const deck = sortDeckByLevel(UIState.customDeck || []);
+    UIState.customDeck = deck;
     const slots = [];
     for (let i = 0; i < DECK_SIZE; i++) {
       const mId = deck[i];
@@ -1511,6 +1528,7 @@
   }
 
   function renderDeckBuilder() {
+    UIState.tempDeck = sortDeckByLevel(UIState.tempDeck);
     el('deck-count-badge').textContent = `${UIState.tempDeck.length}/${DECK_SIZE}`;
     el('btn-save-deck').disabled = UIState.tempDeck.length !== DECK_SIZE;
 
@@ -2412,7 +2430,15 @@
     el('btn-confirm-pool').textContent = `Xác Nhận (${UIState.tempPoolSelection.length}/${needCount})`;
     el('btn-confirm-pool').disabled = UIState.tempPoolSelection.length !== needCount;
 
-    el('pool-grid').innerHTML = p.pool.map(d => {
+    const sortedPool = [...p.pool].sort((a, b) => {
+      const mA = window.DDM_DATA.MONSTER_DB[a.monsterId];
+      const mB = window.DDM_DATA.MONSTER_DB[b.monsterId];
+      const lvDiff = (mA ? mA.level : 0) - (mB ? mB.level : 0);
+      if (lvDiff !== 0) return lvDiff;
+      return (mA ? mA.name : '').localeCompare(mB ? mB.name : '', 'vi');
+    });
+
+    el('pool-grid').innerHTML = sortedPool.map(d => {
       const m = window.DDM_DATA.MONSTER_DB[d.monsterId];
       const isPicked = UIState.tempPoolSelection.includes(d.uid);
       const facesHtml = m.faces.map(f => `<div class="face-mini">${window.DDM_DATA.getCrestSVG(f.type, f.mult, m.level)}</div>`).join('');
