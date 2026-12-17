@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Dungeon Dice Monsters v.4 — Đấu Trường Xúc Xắc</title>
+  <title>Dungeon Dice Monsters v.5 — Đấu Trường Xúc Xắc</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Dungeon Dice" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -24,7 +24,7 @@
     <div class="setup-container">
       <header class="hero-header">
         <div class="hero-top-row">
-          <span class="version-pill">v.4</span>
+          <span class="version-pill">v.5</span>
           <div class="profile-status-bar">
             <div class="gold-pill" title="Vàng dùng quay Vòng Quay Gacha">🪙 <strong id="profile-gold-val">200</strong></div>
             <button id="btn-open-gacha" class="btn btn-gold btn-xs" type="button">🎡 Gacha</button>
@@ -193,10 +193,18 @@
         <!-- Mobile Selected Unit Quick Strip -->
         <div id="mobile-unit-strip" class="mobile-unit-strip hidden"></div>
 
-        <!-- Board Scroll/Zoom Viewport -->
+        <!-- Unit Action Floating Bar (Manual Normal Attack vs Skill Choice — placed above board on mobile so home base is NEVER covered!) -->
+        <div id="unit-action-bar" class="context-toolbar unit-action-bar hidden"></div>
+
+        <!-- Board Scroll/Zoom Viewport with Pinch & Button Zoom -->
         <div class="board-viewport" id="board-viewport">
           <div id="dungeon-board" class="dungeon-board"></div>
           <div id="vfx-layer" class="vfx-layer"></div>
+        </div>
+        <div class="board-zoom-controls" id="board-zoom-controls">
+          <button id="btn-zoom-out" class="zoom-ctl-btn" type="button" title="Thu nhỏ bàn cờ">➖</button>
+          <button id="btn-zoom-reset" class="zoom-ctl-btn zoom-pct-btn" type="button" title="Đặt lại tỷ lệ 100%">100%</button>
+          <button id="btn-zoom-in" class="zoom-ctl-btn" type="button" title="Phóng to bàn cờ">➕</button>
         </div>
 
         <!-- Contextual Dimension Unfolding Toolbar with AI Optimal Advisor & Bounded Swipeable Shape Picker -->
@@ -219,9 +227,6 @@
           </div>
           <div id="net-shape-picker" class="net-shape-picker swipe-track"></div>
         </div>
-
-        <!-- Unit Action Floating Bar (Manual Normal Attack vs Skill Choice!) -->
-        <div id="unit-action-bar" class="context-toolbar hidden"></div>
       </section>
 
       <!-- RIGHT PANEL (Desktop) / BOTTOM HUD (Mobile): Active Player Controls -->
@@ -491,7 +496,7 @@
       <div id="admin-code-msg" class="online-status-msg">Nhấn Enter hoặc bấm Kích Hoạt để xác nhận.</div>
       <div class="modal-footer" style="justify-content:space-between; border-top:1px solid rgba(148,163,184,0.16); padding-top:10px">
         <button id="btn-reset-save" class="btn btn-danger btn-xs" type="button">🗑️ Xóa Save</button>
-        <span style="font-size:0.72rem; color:#94a3b8">v.4</span>
+        <span style="font-size:0.72rem; color:#94a3b8">v.5</span>
       </div>
     </div>
   </div>
@@ -522,7 +527,7 @@
   <div id="rules-modal" class="modal-backdrop hidden">
     <div class="modal-box wide-modal rules-box">
       <div class="modal-header">
-        <h3>📖 Sổ Tay Luật Chơi v4.0</h3>
+        <h3>📖 Sổ Tay Luật Chơi v.5</h3>
         <button id="btn-close-rules" class="icon-btn" type="button">✖</button>
       </div>
       <div class="rules-content">

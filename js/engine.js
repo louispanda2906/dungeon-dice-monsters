@@ -1512,10 +1512,11 @@ class DDMEngine {
   }
 
   endTurn() {
-    if (this.phase === 'GAMEOVER') return;
+    if (this.phase === 'GAMEOVER') return { burnEvents: [] };
 
     const endingPlayer = this.currentPlayer;
     const burnCasualties = [];
+    const burnEvents = [];
     for (const u of [...this.units]) {
       u.tempAtk = 0;
       u.movedThisTurn = false;
@@ -1525,11 +1526,24 @@ class DDMEngine {
       if (u.owner === endingPlayer) {
         if (u.stunned) u.stunned = false;
         if (u.burnDmg > 0) {
-          u.hp = Math.max(0, u.hp - u.burnDmg);
+          const dmg = u.burnDmg;
+          const snap = { ...u, hpBefore: u.hp };
+          u.hp = Math.max(0, u.hp - dmg);
+          snap.hpAfter = u.hp;
+          const died = u.hp <= 0;
           const m = window.DDM_DATA.MONSTER_DB[u.monsterId];
-          this.addLog(`🔥 [${m.name}] chịu sát thương Bỏng -${u.burnDmg} HP!`, 'alert');
+          this.addLog(`🔥 [${m.name}] chịu sát thương Bỏng/Độc -${dmg} HP${died ? ' và gục ngã!' : '!'}`, 'alert');
+          burnEvents.push({
+            unitSnapshot: snap,
+            monsterName: m ? m.name : '',
+            x: u.x,
+            y: u.y,
+            dmg,
+            died,
+            isPoison: !!(u.poisoned)
+          });
           u.burnDmg = 0;
-          if (u.hp <= 0) {
+          if (died) {
             this.removeUnitWithDeathEffects(u, [], burnCasualties);
           }
         }
@@ -1551,6 +1565,7 @@ class DDMEngine {
     this.lastRoll = null;
     // Keep player's valid manual hand if they still have 3 unused dice, only auto-fill missing slots!
     this.autoSelectThreeDice(this.currentPlayer, true);
+    return { burnEvents };
   }
 }
 

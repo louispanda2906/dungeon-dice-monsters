@@ -1,7 +1,7 @@
 {
-  "name": "Dungeon Dice Monsters v.4 - Đấu Trường Xúc Xắc",
+  "name": "Dungeon Dice Monsters v.5 - Đấu Trường Xúc Xắc",
   "short_name": "Dungeon Dice",
-  "description": "Web Game chiến thuật đổ xúc xắc Đa Vũ Trụ v.4: Giao diện chiến đấu Chakra Petch, Vòng Quay Gacha, AI Gợi Ý Ghép Đường Hầm & Đấu Online",
+  "description": "Web Game chiến thuật đổ xúc xắc Đa Vũ Trụ v.5: Mở Xúc Xắc 3D, Nhạc nền theo Nhân Vật, Hiệu ứng Skill VFX & Zoom Mobile",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#06070d",

@@ -129,6 +129,7 @@
     tempPoolSelection: [],
 
     zoomedIn: false,
+    boardZoom: 1.0,
     aiBusy: false,
     waitingRemote: false,
     turnSecondsLeft: 60,
@@ -144,7 +145,8 @@
     aiNetSuggestions: [],
     aiNetSuggestIdx: 0,
     aiNetHintText: '',
-    unfoldedCellsAnim: new Set(),
+    unfoldedCellsAnim: new Map(),
+    dyingUnitsAnim: new Map(),
     pendingSkipOrigin: null,
 
     // Unit selection & Explicit Action Mode: 'MOVE' | 'ATTACK' | 'MAGIC'
@@ -508,12 +510,55 @@
     el('btn-sound-toggle').addEventListener('click', handleSFXToggle);
     el('btn-desk-sfx').addEventListener('click', handleSFXToggle);
 
+    const setBoardZoom = (nextZoom) => {
+      UIState.boardZoom = Math.max(0.75, Math.min(2.0, Math.round(nextZoom * 20) / 20));
+      UIState.zoomedIn = UIState.boardZoom > 1.05;
+      el('btn-zoom-toggle').textContent = UIState.zoomedIn ? '🔎' : '🗺️';
+      const pctBtn = el('btn-zoom-reset');
+      if (pctBtn) pctBtn.textContent = `${Math.round(UIState.boardZoom * 100)}%`;
+      updateBoardCellSize();
+    };
+
     el('btn-zoom-toggle').addEventListener('click', () => {
       window.SFX.click();
-      UIState.zoomedIn = !UIState.zoomedIn;
-      el('btn-zoom-toggle').textContent = UIState.zoomedIn ? '🔎' : '🗺️';
-      updateBoardCellSize();
+      setBoardZoom(UIState.boardZoom > 1.05 ? 1.0 : 1.45);
     });
+    el('btn-zoom-in').addEventListener('click', () => {
+      window.SFX.click();
+      setBoardZoom(UIState.boardZoom + 0.2);
+    });
+    el('btn-zoom-out').addEventListener('click', () => {
+      window.SFX.click();
+      setBoardZoom(UIState.boardZoom - 0.2);
+    });
+    el('btn-zoom-reset').addEventListener('click', () => {
+      window.SFX.click();
+      setBoardZoom(1.0);
+    });
+
+    // Mobile 2-finger pinch-to-zoom on board viewport
+    const bv = el('board-viewport');
+    if (bv) {
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1.0;
+      bv.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartZoom = UIState.boardZoom;
+        }
+      }, { passive: true });
+      bv.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length === 2 && pinchStartDist > 10) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const curDist = Math.hypot(dx, dy);
+          setBoardZoom(pinchStartZoom * (curDist / pinchStartDist));
+        }
+      }, { passive: true });
+      bv.addEventListener('touchend', () => { pinchStartDist = 0; }, { passive: true });
+    }
 
     const exitHomeHandler = () => {
       window.SFX.click();
@@ -1610,9 +1655,9 @@
         if (res.ok) {
           window.SFX.dimensionUnfold();
           if (res.relicPickup) spawnFloatingText(res.relicPickup.x, res.relicPickup.y, `💎 ${res.relicPickup.bonusText}`, '#fde047');
-          UIState.unfoldedCellsAnim = new Set(res.coords.map(([cx, cy]) => `${cx},${cy}`));
+          setUnfoldStagger(res.coords, msg.x, msg.y);
           renderAll();
-          setTimeout(() => UIState.unfoldedCellsAnim.clear(), 500);
+          setTimeout(() => UIState.unfoldedCellsAnim.clear(), 540);
         }
         break;
       }
@@ -1686,12 +1731,16 @@
         break;
       }
 
-      case 'END_TURN':
-        engine.endTurn();
+      case 'END_TURN': {
+        const endRes = engine.endTurn();
+        if (endRes && endRes.burnEvents && endRes.burnEvents.length > 0) {
+          await presentBurnEvents(endRes.burnEvents);
+        }
         resetOnlineTurnTimer();
         renderAll();
         showTurnNotificationBanner();
         break;
+      }
     }
   }
 
@@ -1782,11 +1831,19 @@
     UIState.inspectedEntity = null;
     UIState.actionSubMode = 'MOVE';
     UIState.unfoldedCellsAnim.clear();
+    UIState.dyingUnitsAnim.clear();
+    UIState.boardZoom = 1.0;
+    UIState.zoomedIn = false;
+    const pctBtn = el('btn-zoom-reset');
+    if (pctBtn) pctBtn.textContent = '100%';
 
     el('setup-screen').classList.remove('active');
     el('game-screen').classList.add('active');
 
-    window.SFX.startBGM(false);
+    const localCharId = engine.mode === 'online'
+      ? (engine.players[online.myPlayerId]?.charId || config.p1Char)
+      : config.p1Char;
+    window.SFX.startBGM(false, localCharId);
     resetOnlineTurnTimer();
 
     requestAnimationFrame(() => {
@@ -1822,11 +1879,6 @@
     if (!viewport) return;
     const isMobile = window.innerWidth < 960;
 
-    if (UIState.zoomedIn) {
-      document.documentElement.style.setProperty('--cell-size', isMobile ? '36px' : '42px');
-      return;
-    }
-
     const padAllowance = isMobile ? 10 : 20;
     const vw = viewport.clientWidth - padAllowance;
     const vh = viewport.clientHeight - padAllowance;
@@ -1838,8 +1890,69 @@
     const maxCellW = Math.floor((vw - gapTotalX) / engine.cols);
     const maxCellH = Math.floor((vh - gapTotalY) / engine.rows);
     const minCell = isMobile ? 14 : 20;
-    const optimal = Math.max(minCell, Math.min(44, Math.min(maxCellW, maxCellH)));
-    document.documentElement.style.setProperty('--cell-size', `${optimal}px`);
+    const baseOptimal = Math.max(minCell, Math.min(44, Math.min(maxCellW, maxCellH)));
+    const scaled = Math.max(12, Math.min(64, Math.round(baseOptimal * (UIState.boardZoom || 1.0))));
+    document.documentElement.style.setProperty('--cell-size', `${scaled}px`);
+  }
+
+  function setUnfoldStagger(coords, anchorX, anchorY) {
+    UIState.unfoldedCellsAnim = new Map();
+    (coords || []).forEach(([cx, cy]) => {
+      const dist = Math.abs(cx - anchorX) + Math.abs(cy - anchorY);
+      UIState.unfoldedCellsAnim.set(`${cx},${cy}`, Math.min(200, dist * 55));
+    });
+  }
+
+  async function presentBurnEvents(burnEvents) {
+    if (!Array.isArray(burnEvents) || burnEvents.length === 0) return;
+    let hasDeath = false;
+    burnEvents.forEach(ev => {
+      if (window.SFX && typeof window.SFX.burnTick === 'function') {
+        window.SFX.burnTick(ev.isPoison);
+      }
+      const icon = ev.isPoison ? '☠️' : '🔥';
+      spawnFloatingText(ev.x, ev.y, `${icon} -${ev.dmg} HP${ev.died ? ' 💀' : ''}`, ev.isPoison ? '#4ade80' : '#ff6b00');
+      if (ev.died && ev.unitSnapshot) {
+        hasDeath = true;
+        UIState.dyingUnitsAnim.set(`${ev.x},${ev.y}`, {
+          unit: ev.unitSnapshot,
+          isPoison: !!ev.isPoison
+        });
+      }
+    });
+    if (hasDeath) {
+      if (window.SFX && typeof window.SFX.koFall === 'function') {
+        window.SFX.koFall();
+      }
+      renderBoard();
+      await sleep(560);
+      UIState.dyingUnitsAnim.clear();
+      renderBoard();
+    } else {
+      await sleep(240);
+    }
+  }
+
+  function buildSkillVFXMarkup(fxStyle = 'DARK_MAGIC') {
+    switch (fxStyle) {
+      case 'FIRE':
+        return `<div class="vfx-scene"><div class="vfx-fire-proj"><div class="vfx-fire-tail"></div><div class="vfx-fire-core"></div></div><div class="vfx-impact-ring" style="border-color:#ff6b00"></div></div>`;
+      case 'LIGHTNING':
+        return `<div class="vfx-scene"><svg class="vfx-bolt-svg" viewBox="0 0 180 84"><polyline class="vfx-bolt-glow" points="4,46 42,18 68,54 108,14 132,48 176,34"/><polyline class="vfx-bolt-path" points="4,46 42,18 68,54 108,14 132,48 176,34"/></svg><div class="vfx-impact-ring" style="border-color:#00e5ff"></div></div>`;
+      case 'WATER':
+        return `<div class="vfx-scene"><div class="vfx-water-stream"></div><div class="vfx-water-ring"></div><div class="vfx-impact-ring" style="border-color:#38bdf8"></div></div>`;
+      case 'WIND_SPIRAL':
+        return `<div class="vfx-scene"><div class="vfx-cyclone"></div><div class="vfx-impact-ring" style="border-color:#34d399"></div></div>`;
+      case 'LIGHT_BEAM':
+        return `<div class="vfx-scene"><div class="vfx-beam-core"></div><div class="vfx-impact-ring" style="border-color:#ffd166"></div></div>`;
+      case 'TELEPORT':
+        return `<div class="vfx-scene"><div class="vfx-warp-portal"></div></div>`;
+      case 'BUFF':
+        return `<div class="vfx-scene"><div class="vfx-buff-aura"></div></div>`;
+      case 'DARK_MAGIC':
+      default:
+        return `<div class="vfx-scene"><div class="vfx-dark-orb"></div><div class="vfx-impact-ring" style="border-color:#c084fc"></div></div>`;
+    }
   }
 
   // ==================== 2-MONSTER ACTION CUT-IN CINEMATICS ====================
@@ -1956,6 +2069,9 @@
     }
     if (defenderKO) summary += ' 💀 HẠ GỤC!';
     if (attackerKO) summary += ' 💀 PHẢN ĐÒN HẠ GỤC!';
+    if ((defenderKO || attackerKO) && window.SFX && typeof window.SFX.koFall === 'function') {
+      setTimeout(() => window.SFX.koFall(), 420);
+    }
 
     await showCutinOverlay({
       theme,
@@ -2008,18 +2124,7 @@
 
   async function presentSkillEffectsAndCutin(res) {
     if (res.type === 'SELF_EXPLODE') window.SFX.explosion();
-    else window.SFX.playSkillSFX(res.fxStyle);
-
-    const fxIcons = {
-      LIGHTNING: `<div class="fx-projectile" style="color:#38bdf8">⚡🌩️⚡</div>`,
-      FIRE: `<div class="fx-projectile" style="color:#f97316">🔥☄️🔥</div>`,
-      WIND_SPIRAL: `<div class="fx-projectile" style="color:#34d399">🌀💠💨</div>`,
-      LIGHT_BEAM: `<div class="fx-beam-bar"></div>`,
-      TELEPORT: `<div class="fx-projectile" style="color:#2dd4bf">🌀✨🌌</div>`,
-      BUFF: `<div class="fx-projectile" style="color:#fde047">⬆️✨🔥</div>`,
-      WATER: `<div class="fx-projectile" style="color:#38bdf8">🌊💧🌊</div>`,
-      DARK_MAGIC: `<div class="fx-projectile" style="color:#c084fc">🔮✨💥</div>`
-    };
+    else window.SFX.playSkillSFX(res.fxStyle, res.skillName);
 
     let rightHtml = '';
     let summary = '';
@@ -2029,23 +2134,28 @@
     } else if (res.type === 'SWAP_POS' || res.type === 'ALLY_WARP') {
       rightHtml = buildFighterCard(res.targetSnapshot);
       summary = res.type === 'SWAP_POS' ? '🌀 Hoán đổi vị trí tức thời!' : '🌀 Triệu tập đồng minh vượt bản đồ!';
-    } else if (res.type === 'BUFF_ATK' || res.type === 'EXTRA_ATK' || res.type === 'ORGOTH_ROLL') {
-      rightHtml = buildFighterCard(res.casterSnapshot, `⚡ +${res.buff} ATK!`);
-      summary = `🔥 Bùng nổ chiến khí: +${res.buff} ATK!`;
+    } else if (res.type === 'BUFF_ATK' || res.type === 'EXTRA_ATK' || res.type === 'ORGOTH_ROLL' || res.type === 'BUFF_SELF') {
+      rightHtml = buildFighterCard(res.casterSnapshot, `⚡ +${res.buff || 10} ATK!`);
+      summary = `🔥 Bùng nổ chiến khí: +${res.buff || 10} ATK!`;
     } else {
       rightHtml = buildFighterCard(res.targetSnapshot, '', 'cutin-skill-def');
       summary = `💥 Gây -${res.primaryDmg || 25} HP${res.statusNote ? ` · ${res.statusNote}` : ''}${res.hits.length > 1 ? ` (Lan ${res.hits.length} địch)` : ''}!`;
     }
 
     const skillTargetKO = !!(res.targetSnapshot && typeof res.targetSnapshot.hpAfter === 'number' && res.targetSnapshot.hpAfter <= 0);
-    if (skillTargetKO) summary += ' 💀 HẠ GỤC!';
+    if (skillTargetKO) {
+      summary += ' 💀 HẠ GỤC!';
+      if (window.SFX && typeof window.SFX.koFall === 'function') {
+        setTimeout(() => window.SFX.koFall(), 420);
+      }
+    }
 
     await showCutinOverlay({
       theme: res.fxStyle || 'DARK_MAGIC',
       bannerText: `✨ ${res.skillName.toUpperCase()}!`,
       leftHtml: buildFighterCard(res.casterSnapshot, '', 'cutin-skill-atk'),
       leftAnim: 'anim-lunge',
-      fxHtml: fxIcons[res.fxStyle] || fxIcons.DARK_MAGIC,
+      fxHtml: buildSkillVFXMarkup(res.fxStyle || 'DARK_MAGIC'),
       rightHtml,
       rightAnim: skillTargetKO ? 'anim-hit anim-ko-right' : 'anim-hit',
       resultText: summary,
@@ -2066,14 +2176,14 @@
   }
 
   async function presentMasterSkillCutin(res) {
-    window.SFX.playSkillSFX(res.fxStyle || 'LIGHT_BEAM');
+    window.SFX.playSkillSFX(res.fxStyle || 'LIGHT_BEAM', res.skillName);
     const c = window.DDM_DATA.CHARACTERS[res.charId];
     await showCutinOverlay({
       theme: res.fxStyle || 'LIGHT_BEAM',
       bannerText: `👑 THỨC TỈNH: ${res.skillName.toUpperCase()}!`,
       leftHtml: `<div class="cf-art">${c.svg}</div><div class="cf-name">${res.lordName}</div><div class="cf-stat">👑 Chúa Tể</div>`,
       leftAnim: 'anim-lunge',
-      fxHtml: `<div class="fx-beam-bar"></div>`,
+      fxHtml: buildSkillVFXMarkup(res.fxStyle || 'LIGHT_BEAM'),
       rightHtml: `<div class="cf-art">⚡👑⚡</div><div class="cf-name">${res.skillName}</div>`,
       rightAnim: 'anim-hit',
       resultText: res.summaryText,
@@ -2370,7 +2480,7 @@
 
     window.SFX.dimensionUnfold();
     if (res.relicPickup) spawnFloatingText(res.relicPickup.x, res.relicPickup.y, `💎 ${res.relicPickup.bonusText}`, '#fde047');
-    UIState.unfoldedCellsAnim = new Set(res.coords.map(([cx, cy]) => `${cx},${cy}`));
+    setUnfoldStagger(res.coords, x, y);
     UIState.placingDieUid = null;
     UIState.previewAnchor = null;
     UIState.aiNetSuggestions = [];
@@ -2380,7 +2490,7 @@
     UIState.inspectedEntity = { type: 'UNIT', data: res.unit };
 
     renderAll();
-    setTimeout(() => UIState.unfoldedCellsAnim.clear(), 500);
+    setTimeout(() => UIState.unfoldedCellsAnim.clear(), 540);
   }
 
   // ==================== BOARD TAP HANDLER (MANUAL NORMAL ATTACK VS SKILL!) ====================
@@ -2612,10 +2722,13 @@
     UIState.selectedUnitId = null;
     UIState.placingDieUid = null;
     UIState.actionSubMode = 'MOVE';
-    engine.endTurn();
+    const endRes = engine.endTurn();
     if (engine.mode === 'online') {
       online.send({ type: 'END_TURN' });
       resetOnlineTurnTimer();
+    }
+    if (endRes && endRes.burnEvents && endRes.burnEvents.length > 0) {
+      await presentBurnEvents(endRes.burnEvents);
     }
     renderAll();
     showTurnNotificationBanner();
@@ -2646,9 +2759,9 @@
           const sumRes = engine.placeDungeonAndSummon(2, chosenDie.dieUid, placement.x, placement.y, placement.netIdx, placement.rot, placement.flip);
           if (sumRes.ok) {
             window.SFX.dimensionUnfold();
-            UIState.unfoldedCellsAnim = new Set(sumRes.coords.map(([cx, cy]) => `${cx},${cy}`));
+            setUnfoldStagger(sumRes.coords, placement.x, placement.y);
             renderAll();
-            await sleep(550);
+            await sleep(540);
             UIState.unfoldedCellsAnim.clear();
           } else engine.skipSummon();
         } else engine.skipSummon();
@@ -2731,7 +2844,10 @@
 
       if (engine.phase !== 'GAMEOVER' && engine.currentPlayer === 2) {
         await sleep(380);
-        engine.endTurn();
+        const aiEndRes = engine.endTurn();
+        if (aiEndRes && aiEndRes.burnEvents && aiEndRes.burnEvents.length > 0) {
+          await presentBurnEvents(aiEndRes.burnEvents);
+        }
       }
     } catch (err) {
       if (typeof console !== 'undefined' && console.error) console.error('AI turn error:', err);
@@ -3323,7 +3439,14 @@
 
         if (gCell.tileOwner === 1) classes.push('tile-p1');
         if (gCell.tileOwner === 2) classes.push('tile-p2');
-        if (UIState.unfoldedCellsAnim.has(key)) classes.push('tile-unfold-anim');
+        let cellStyle = '';
+        if (UIState.unfoldedCellsAnim.has(key)) {
+          classes.push('tile-unfold-anim');
+          const dMs = UIState.unfoldedCellsAnim.get(key) || 0;
+          cellStyle = ` style="animation-delay:${dMs}ms"`;
+        }
+        const dyingInfo = UIState.dyingUnitsAnim.get(key);
+        if (dyingInfo) classes.push('status-burn-burst');
 
         if (previewMap.has(key)) {
           const pv = previewMap.get(key);
@@ -3366,11 +3489,19 @@
               <div class="unit-hp-bar"><div class="unit-hp-fill ${hpPct <= 40 ? 'low' : ''}" style="width:${hpPct}%"></div></div>
             </div>
           `;
+        } else if (dyingInfo && dyingInfo.unit) {
+          const dm = window.DDM_DATA.MONSTER_DB[dyingInfo.unit.monsterId];
+          inner = `
+            <div class="board-entity ${dyingInfo.unit.owner === 1 ? 'p1-unit' : 'p2-unit'} dying-status-anim ${dyingInfo.isPoison ? 'poison-ko' : ''}">
+              <div class="unit-owner-ring"></div>
+              ${dm ? dm.svg : ''}
+            </div>
+          `;
         } else if (relic) {
           inner = `<div class="relic-entity" title="${relic.name}: ${relic.desc}">💎</div>`;
         }
 
-        cellsHtml.push(`<div class="${classes.join(' ')}" data-x="${x}" data-y="${y}">${inner}</div>`);
+        cellsHtml.push(`<div class="${classes.join(' ')}" data-x="${x}" data-y="${y}"${cellStyle}>${inner}</div>`);
       }
     }
 

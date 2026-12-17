@@ -10,8 +10,23 @@ class SoundManager {
     this.bgmMuted = false;  // BGM mute
     this.bgmPlaying = false;
     this.bgmClimax = false;
+    this.bgmTheme = 'pharaoh';
     this.bgmStep = 0;
     this.bgmTimer = null;
+  }
+
+  getThemeForChar(charId = 'yugi') {
+    const map = {
+      yugi: 'pharaoh', marik: 'pharaoh',
+      kaiba: 'cyber', duke: 'cyber',
+      joey: 'duelist', mai: 'duelist',
+      naruto: 'shinobi', sasuke: 'shinobi', kakashi: 'shinobi',
+      goku: 'saiyan', vegeta: 'saiyan', gohan: 'saiyan',
+      luffy: 'pirate', zoro: 'pirate', shanks: 'pirate',
+      ash: 'pokemon', misty: 'pokemon', brock: 'pokemon',
+      faker: 'esports'
+    };
+    return map[charId] || 'pharaoh';
   }
 
   init() {
@@ -36,7 +51,7 @@ class SoundManager {
     if (this.bgmMuted) {
       this.stopBGM();
     } else {
-      this.startBGM(this.bgmClimax);
+      this.startBGM(this.bgmClimax, this.bgmTheme);
     }
     return this.bgmMuted;
   }
@@ -46,16 +61,21 @@ class SoundManager {
     this.bgmClimax = isClimax;
     if (this.bgmPlaying && !this.bgmMuted) {
       this.stopBGM();
-      this.startBGM(isClimax);
+      this.startBGM(isClimax, this.bgmTheme);
     }
   }
 
   /**
-   * Procedural Egyptian-Anime Tactical Duel BGM (Phrygian Dominant / D Minor)
-   * Sounds energetic & dramatic like GBA/PS1 Yu-Gi-Oh! & Shinobi battle themes!
+   * Character-Specific Procedural Battle BGM Engine (v.5)
+   * 8 distinct character/universe themes with Normal & 1-Heart Climax modes!
    */
-  startBGM(climax = false) {
+  startBGM(climax = false, charOrTheme = null) {
     this.bgmClimax = climax;
+    if (charOrTheme) {
+      this.bgmTheme = this.getThemeForChar(charOrTheme) !== 'pharaoh' || charOrTheme === 'yugi' || charOrTheme === 'marik'
+        ? this.getThemeForChar(charOrTheme)
+        : charOrTheme;
+    }
     if (this.bgmMuted) return;
     this.init();
     if (!this.ctx) return;
@@ -65,71 +85,94 @@ class SoundManager {
       this.bgmTimer = null;
     }
 
+    const THEMES = {
+      pharaoh: {
+        bpm: 126, climaxBpm: 148, bassWave: 'sawtooth', leadWave: 'triangle', padRoots: [146.83, 155.56],
+        bass: [73.42,0,73.42,73.42, 77.78,0,73.42,0, 73.42,0,92.5,0, 98,0,87.31,77.78, 73.42,0,73.42,73.42, 110,0,98,0, 116.54,0,110,0, 92.5,0,77.78,87.31],
+        lead: [293.66,0,0,311.13, 369.99,0,392,0, 440,0,466.16,440, 392,0,369.99,0, 293.66,0,392,0, 440,0,523.25,0, 466.16,0,440,392, 369.99,0,311.13,0],
+        climax: [587.33,0,440,587.33, 622.25,0,587.33,440, 739.99,0,783.99,0, 880,0,783.99,739.99, 587.33,0,698.46,0, 880,0,932.33,880, 783.99,0,739.99,622.25, 587.33,0,440,0]
+      },
+      cyber: { // Kaiba / Duke — High-tech synth arpeggio (E minor)
+        bpm: 134, climaxBpm: 154, bassWave: 'sawtooth', leadWave: 'square', padRoots: [164.81, 196.0],
+        bass: [82.41,82.41,0,82.41, 98,0,110,0, 82.41,82.41,0,123.47, 110,0,98,82.41, 65.41,65.41,0,65.41, 73.42,0,82.41,0, 98,0,110,0, 123.47,0,110,98],
+        lead: [329.63,392,493.88,0, 659.25,0,493.88,392, 440,0,493.88,587.33, 493.88,0,392,0, 329.63,0,392,440, 493.88,0,659.25,587.33, 493.88,0,440,392, 329.63,0,0,0],
+        climax: [659.25,0,783.99,659.25, 987.77,0,880,783.99, 659.25,783.99,880,987.77, 880,0,783.99,0, 523.25,0,587.33,659.25, 783.99,0,987.77,0, 880,783.99,659.25,587.33, 659.25,0,493.88,0]
+      },
+      duelist: { // Joey / Mai — Heroic rock-synth groove (A minor)
+        bpm: 130, climaxBpm: 150, bassWave: 'sawtooth', leadWave: 'triangle', padRoots: [110, 130.81],
+        bass: [110,0,110,0, 130.81,0,110,98, 87.31,0,87.31,0, 98,0,110,0, 110,0,130.81,0, 146.83,0,130.81,0, 98,0,110,0, 87.31,98,110,0],
+        lead: [440,0,523.25,0, 587.33,0,659.25,587.33, 523.25,0,440,392, 440,0,0,0, 523.25,0,587.33,0, 659.25,0,783.99,0, 659.25,587.33,523.25,440, 392,0,440,0],
+        climax: [880,0,783.99,659.25, 587.33,659.25,783.99,0, 880,0,1046.5,880, 783.99,0,659.25,0, 698.46,0,783.99,880, 1046.5,0,880,783.99, 659.25,0,587.33,523.25, 440,0,659.25,0]
+      },
+      shinobi: { // Naruto / Sasuke / Kakashi — Energetic Japanese Pentatonic (D Hirajoshi / Minor Pentatonic)
+        bpm: 138, climaxBpm: 158, bassWave: 'sawtooth', leadWave: 'triangle', padRoots: [146.83, 130.81],
+        bass: [73.42,0,73.42,110, 73.42,0,87.31,0, 65.41,0,65.41,98, 73.42,0,110,98, 73.42,0,73.42,110, 87.31,0,98,0, 110,0,98,87.31, 73.42,0,65.41,73.42],
+        lead: [293.66,349.23,440,0, 523.25,440,349.23,293.66, 392,0,440,523.25, 587.33,0,440,0, 587.33,523.25,440,392, 349.23,0,293.66,349.23, 440,0,523.25,440, 293.66,0,0,0],
+        climax: [587.33,698.46,880,0, 1046.5,880,698.46,587.33, 783.99,880,1046.5,0, 1174.66,0,880,0, 1046.5,880,783.99,698.46, 587.33,698.46,880,0, 783.99,698.46,587.33,523.25, 587.33,0,440,0]
+      },
+      saiyan: { // Goku / Vegeta / Gohan — High-tempo Super Saiyan Power Synth (C minor)
+        bpm: 144, climaxBpm: 164, bassWave: 'sawtooth', leadWave: 'sawtooth', padRoots: [130.81, 155.56],
+        bass: [65.41,65.41,65.41,0, 77.78,77.78,65.41,0, 87.31,87.31,0,98, 77.78,0,65.41,58.27, 65.41,65.41,65.41,0, 98,98,87.31,0, 77.78,0,87.31,98, 116.54,0,98,77.78],
+        lead: [523.25,0,587.33,622.25, 698.46,0,622.25,587.33, 523.25,0,392,466.16, 523.25,0,0,0, 622.25,0,698.46,783.99, 932.33,0,783.99,698.46, 622.25,587.33,523.25,466.16, 523.25,0,0,0],
+        climax: [1046.5,0,932.33,783.99, 698.46,783.99,932.33,1046.5, 1244.5,0,1046.5,932.33, 783.99,0,698.46,0, 932.33,0,1046.5,1174.66, 1244.5,0,1046.5,0, 932.33,783.99,698.46,622.25, 523.25,0,783.99,0]
+      },
+      pirate: { // Luffy / Zoro / Shanks — Grand Line Pirate Brass March (G major / E minor heroic)
+        bpm: 132, climaxBpm: 152, bassWave: 'triangle', leadWave: 'sawtooth', padRoots: [196, 146.83],
+        bass: [98,0,146.83,0, 98,0,123.47,146.83, 130.81,0,98,0, 146.83,0,110,146.83, 98,0,146.83,0, 130.81,0,146.83,0, 164.81,0,146.83,130.81, 146.83,0,98,0],
+        lead: [392,0,493.88,587.33, 783.99,0,659.25,587.33, 523.25,0,587.33,659.25, 587.33,0,493.88,0, 392,493.88,587.33,0, 659.25,0,783.99,659.25, 587.33,0,493.88,440, 392,0,0,0],
+        climax: [783.99,0,659.25,783.99, 987.77,0,880,783.99, 659.25,783.99,880,0, 783.99,0,587.33,0, 659.25,0,783.99,880, 987.77,0,1174.66,987.77, 880,783.99,659.25,587.33, 783.99,0,0,0]
+      },
+      pokemon: { // Ash / Misty / Brock — Classic Kanto 8-bit Chiptune Trainer Battle!
+        bpm: 146, climaxBpm: 166, bassWave: 'square', leadWave: 'square', padRoots: [146.83, 174.61],
+        bass: [146.83,0,146.83,174.61, 196,0,174.61,146.83, 130.81,0,130.81,164.81, 196,0,164.81,130.81, 116.54,0,116.54,146.83, 174.61,0,146.83,116.54, 130.81,0,146.83,164.81, 174.61,0,196,0],
+        lead: [587.33,659.25,698.46,0, 880,0,783.99,698.46, 659.25,587.33,523.25,0, 659.25,0,783.99,0, 466.16,523.25,587.33,0, 698.46,0,659.25,587.33, 523.25,587.33,659.25,783.99, 880,0,587.33,0],
+        climax: [880,987.77,1046.5,0, 1174.66,0,1046.5,880, 783.99,880,1046.5,0, 880,0,783.99,0, 698.46,783.99,880,0, 1046.5,0,987.77,880, 783.99,880,987.77,1046.5, 1174.66,0,880,0]
+      },
+      esports: { // Faker (T1) — Worlds Cyber-Anthem Dark Synth (F# minor)
+        bpm: 136, climaxBpm: 156, bassWave: 'sawtooth', leadWave: 'sawtooth', padRoots: [185.0, 146.83],
+        bass: [92.5,92.5,0,92.5, 110,0,92.5,0, 73.42,73.42,0,73.42, 82.41,0,92.5,0, 92.5,92.5,0,110, 123.47,0,110,0, 82.41,0,92.5,110, 123.47,0,110,92.5],
+        lead: [369.99,0,440,0, 554.37,0,493.88,440, 369.99,0,329.63,0, 293.66,0,329.63,369.99, 440,0,493.88,0, 554.37,0,659.25,554.37, 493.88,0,440,369.99, 329.63,0,369.99,0],
+        climax: [739.99,0,880,739.99, 1108.73,0,987.77,880, 739.99,0,659.25,739.99, 587.33,0,659.25,0, 880,0,987.77,1108.73, 1318.5,0,1108.73,987.77, 880,739.99,659.25,587.33, 739.99,0,0,0]
+      }
+    };
+
+    const t = THEMES[this.bgmTheme] || THEMES.pharaoh;
     this.bgmPlaying = true;
-    const bpm = climax ? 148 : 126;
+    const bpm = climax ? t.climaxBpm : t.bpm;
     const sixteenthMs = (60 / bpm / 4) * 1000;
-
-    // Frequencies (D Phrygian Dominant: D, Eb, F#, G, A, Bb, C)
-    // Bassline pattern (32 steps = 2 bars of 16th notes)
-    const bassLine = [
-      73.42, 0, 73.42, 73.42,   77.78, 0, 73.42, 0,
-      73.42, 0, 92.50, 0,       98.00, 0, 87.31, 77.78,
-      73.42, 0, 73.42, 73.42,   110.00, 0, 98.00, 0,
-      116.54, 0, 110.00, 0,     92.50, 0, 77.78, 87.31
-    ];
-
-    // Lead melody (32 steps, 0 = sustain/rest)
-    const leadNormal = [
-      293.66, 0, 0, 311.13,     369.99, 0, 392.00, 0,
-      440.00, 0, 466.16, 440.00, 392.00, 0, 369.99, 0,
-      293.66, 0, 392.00, 0,     440.00, 0, 523.25, 0,
-      466.16, 0, 440.00, 392.00, 369.99, 0, 311.13, 0
-    ];
-
-    const leadClimax = [
-      587.33, 0, 440.00, 587.33, 622.25, 0, 587.33, 440.00,
-      739.99, 0, 783.99, 0,      880.00, 0, 783.99, 739.99,
-      587.33, 0, 698.46, 0,      880.00, 0, 932.33, 880.00,
-      783.99, 0, 739.99, 622.25, 587.33, 0, 440.00, 0
-    ];
 
     this.bgmTimer = setInterval(() => {
       if (this.bgmMuted || !this.ctx || this.ctx.state !== 'running') return;
       const step = this.bgmStep % 32;
       const stepDur = sixteenthMs / 1000;
 
-      // 1. Driving Bass
-      const bFreq = bassLine[step];
+      const bFreq = t.bass[step];
       if (bFreq > 0) {
-        this.playBGMNote(bFreq, 'sawtooth', stepDur * 1.35, 0.042, 700);
+        this.playBGMNote(bFreq, t.bassWave, stepDur * 1.35, 0.038, 720);
       }
 
-      // 2. Dramatic Lead Synth
-      const melody = this.bgmClimax ? leadClimax : leadNormal;
+      const melody = this.bgmClimax ? t.climax : t.lead;
       const lFreq = melody[step];
       if (lFreq > 0) {
-        this.playBGMNote(lFreq, 'triangle', stepDur * 1.9, 0.046, 2200);
-        // Subtle octave shimmer on climax
+        this.playBGMNote(lFreq, t.leadWave, stepDur * 1.85, 0.04, 2100);
         if (this.bgmClimax && step % 4 === 0) {
-          this.playBGMNote(lFreq * 0.5, 'square', stepDur * 1.6, 0.02, 1200);
+          this.playBGMNote(lFreq * 0.5, 'square', stepDur * 1.5, 0.018, 1200);
         }
       }
 
-      // 3. Harmonic Pad Chord on bar start
       if (step === 0 || step === 16) {
-        const root = step === 0 ? 146.83 : 155.56; // D3 -> Eb3
-        this.playBGMNote(root, 'sine', stepDur * 14, 0.032, 900);
-        this.playBGMNote(root * 1.5, 'sine', stepDur * 14, 0.025, 900);
+        const root = step === 0 ? t.padRoots[0] : t.padRoots[1];
+        this.playBGMNote(root, 'sine', stepDur * 14, 0.028, 900);
+        this.playBGMNote(root * 1.5, 'sine', stepDur * 14, 0.022, 900);
       }
 
-      // 4. Percussion (Kick on 0, 8, 16, 24; Snare on 4, 12, 20, 28; Hi-hat on offbeats)
       if (step % 8 === 0 || (this.bgmClimax && step % 8 === 6)) {
         this.playBGMKick();
       }
       if (step % 8 === 4) {
-        this.playBGMSnare(0.032);
+        this.playBGMSnare(0.03);
       } else if (step % 2 === 1) {
-        this.playBGMSnare(0.011, 5200);
+        this.playBGMSnare(0.01, 5200);
       }
 
       this.bgmStep++;
@@ -344,12 +387,54 @@ class SoundManager {
     this.playTone(240, 'square', 0.36, 0.2, 60, 0.12);
   }
 
+  burnTick(isPoison = false) {
+    if (isPoison) {
+      this.playTone(320, 'sine', 0.14, 0.16, 540, 0);
+      this.playTone(460, 'sine', 0.14, 0.14, 240, 0.09);
+      this.playNoise(0.18, 0.14, 1400, 0.04);
+    } else {
+      this.playNoise(0.26, 0.22, 900, 0);
+      this.playTone(260, 'sawtooth', 0.22, 0.16, 110, 0.02);
+    }
+  }
+
+  koFall() {
+    this.playTone(220, 'sawtooth', 0.34, 0.22, 55, 0);
+    this.playNoise(0.24, 0.22, 520, 0.08);
+    this.playTone(110, 'triangle', 0.28, 0.2, 42, 0.18);
+  }
+
   /**
-   * Dedicated Elemental & Tactical Skill Sound Effects!
+   * Dedicated Elemental, Signature & Tactical Skill Sound Effects (v.5)!
    */
-  playSkillSFX(fxStyle = 'DARK_MAGIC') {
+  playSkillSFX(fxStyle = 'DARK_MAGIC', skillName = '') {
+    const nameLower = String(skillName || '').toLowerCase();
+    // Signature sub-variations for iconic skills!
+    if (nameLower.includes('kamehameha') || nameLower.includes('hyper beam') || nameLower.includes('solar beam')) {
+      this.playTone(260, 'sine', 0.32, 0.18, 1240, 0);
+      this.playTone(520, 'triangle', 0.26, 0.16, 1860, 0.12);
+      this.playTone(960, 'sawtooth', 0.46, 0.24, 160, 0.28);
+      this.playNoise(0.48, 0.28, 1400, 0.28);
+      return;
+    }
+    if (nameLower.includes('sét') || nameLower.includes('vôn') || nameLower.includes('thunder') || nameLower.includes('raikiri') || nameLower.includes('chidori')) {
+      for (let i = 0; i < 7; i++) {
+        this.playTone(1350 + (i % 3) * 620, 'sawtooth', 0.055, 0.16, 480, i * 0.048);
+        this.playNoise(0.05, 0.18, 4200, i * 0.048);
+      }
+      this.playTone(240, 'square', 0.3, 0.22, 60, 0.32);
+      return;
+    }
+    if (nameLower.includes('kiếm') || nameLower.includes('chém') || nameLower.includes('trảm') || nameLower.includes('kamusari')) {
+      this.playNoise(0.16, 0.28, 3200, 0);
+      this.playTone(980, 'sawtooth', 0.14, 0.2, 220, 0.02);
+      this.playNoise(0.18, 0.24, 2400, 0.14);
+      this.playTone(1240, 'sawtooth', 0.22, 0.22, 160, 0.15);
+      return;
+    }
+
     switch (fxStyle) {
-      case 'LIGHTNING': // Chidori / Raikiri / Summoned Skull / Indra Arrow
+      case 'LIGHTNING':
         for (let i = 0; i < 6; i++) {
           this.playTone(1400 + (i % 2) * 700, 'sawtooth', 0.065, 0.16, 520, i * 0.055);
           this.playNoise(0.06, 0.18, 3600, i * 0.055);
@@ -357,46 +442,50 @@ class SoundManager {
         this.playTone(280, 'square', 0.28, 0.2, 70, 0.32);
         break;
 
-      case 'FIRE': // Red-Eyes / Gamabunta / Baby Dragon / Amaterasu
+      case 'FIRE':
         this.playTone(280, 'sawtooth', 0.35, 0.18, 95, 0);
         this.playNoise(0.45, 0.26, 750, 0.04);
         this.playNoise(0.32, 0.2, 1600, 0.15);
+        this.playTone(160, 'triangle', 0.28, 0.2, 58, 0.24);
         break;
 
-      case 'WIND_SPIRAL': // Rasengan / Rasenshuriken
+      case 'WIND_SPIRAL':
         this.playTone(320, 'sine', 0.28, 0.18, 1280, 0);
         this.playTone(480, 'triangle', 0.3, 0.16, 1760, 0.08);
         this.playNoise(0.35, 0.22, 2800, 0.12);
         this.playTone(210, 'sawtooth', 0.28, 0.24, 65, 0.34);
         break;
 
-      case 'LIGHT_BEAM': // Blue-Eyes Burst Stream / Kurama Bijuu Bomb
+      case 'LIGHT_BEAM':
         this.playTone(440, 'sine', 0.25, 0.18, 1760, 0);
         this.playTone(880, 'triangle', 0.48, 0.24, 220, 0.22);
         this.playNoise(0.45, 0.28, 1200, 0.22);
         break;
 
-      case 'TELEPORT': // Warp Vortex / Flying Raijin / Strike Ninja / Rinnegan Swap
+      case 'TELEPORT':
         this.playTone(980, 'sine', 0.14, 0.18, 280, 0);
         this.playTone(320, 'triangle', 0.22, 0.2, 1480, 0.13);
         this.playNoise(0.12, 0.14, 3400, 0.08);
         break;
 
-      case 'BUFF': // Orgoth / Celtic Guardian / Twin Swords
-        [440, 554.37, 659.25, 880].forEach((f, idx) => {
-          this.playTone(f, 'triangle', 0.18, 0.17, f * 1.04, idx * 0.065);
+      case 'BUFF':
+        [440, 554.37, 659.25, 880, 1108.73].forEach((f, idx) => {
+          this.playTone(f, 'triangle', 0.18, 0.17, f * 1.04, idx * 0.055);
         });
         break;
 
-      case 'WATER': // Gamakichi Water Gun
-        this.playNoise(0.24, 0.22, 1900, 0);
-        this.playTone(620, 'sine', 0.22, 0.16, 260, 0.04);
+      case 'WATER':
+        this.playNoise(0.34, 0.24, 1600, 0);
+        this.playTone(680, 'sine', 0.18, 0.16, 260, 0.03);
+        this.playTone(420, 'sine', 0.16, 0.15, 760, 0.14);
+        this.playNoise(0.24, 0.2, 2600, 0.18);
         break;
 
-      case 'DARK_MAGIC': // Dark Magician / DMG / Genjutsu
+      case 'DARK_MAGIC':
       default:
         this.playTone(220, 'sawtooth', 0.25, 0.16, 660, 0);
-        this.playTone(554.37, 'triangle', 0.38, 0.2, 180, 0.16);
+        this.playTone(233.08, 'sawtooth', 0.25, 0.12, 622.25, 0.03);
+        this.playTone(554.37, 'triangle', 0.38, 0.2, 140, 0.16);
         this.playNoise(0.32, 0.2, 1800, 0.16);
         break;
     }
