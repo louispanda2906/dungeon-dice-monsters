@@ -512,6 +512,15 @@ button:disabled {
   transform: translateY(-1px);
 }
 
+/* Visual level-tier progression (1⭐ -> 2⭐ -> 3⭐ -> 4⭐) */
+.home-deck-slot[data-lv="1"], .deck-chip[data-lv="1"] { border-color: rgba(148, 163, 184, 0.42); }
+.home-deck-slot[data-lv="2"], .deck-chip[data-lv="2"] { border-color: rgba(56, 189, 248, 0.52); }
+.home-deck-slot[data-lv="3"], .deck-chip[data-lv="3"] { border-color: rgba(192, 132, 252, 0.62); }
+.home-deck-slot[data-lv="4"], .deck-chip[data-lv="4"] {
+  border-color: rgba(255, 209, 102, 0.85);
+  box-shadow: inset 0 0 10px rgba(255, 42, 95, 0.16);
+}
+
 .home-deck-slot .hd-art {
   width: 28px;
   height: 28px;

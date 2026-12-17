@@ -1499,7 +1499,7 @@
       const m = mId ? window.DDM_DATA.MONSTER_DB[mId] : null;
       if (m) {
         slots.push(`
-          <div class="home-deck-slot" data-slot="${i}" title="${m.name} (${starsOf(m.level)}) — Nhấn để sửa Túi">
+          <div class="home-deck-slot" data-slot="${i}" data-lv="${m.level}" title="${m.name} (${starsOf(m.level)}) — Nhấn để sửa Túi">
             ${buildSkillPeekBadge(m)}
             <span class="hd-lv">${starsOf(m.level)}</span>
             <div class="hd-art">${m.svg}</div>
@@ -1537,7 +1537,7 @@
       const mId = UIState.tempDeck[i];
       if (mId && window.DDM_DATA.MONSTER_DB[mId]) {
         const m = window.DDM_DATA.MONSTER_DB[mId];
-        stripHtml.push(`<div class="deck-chip" data-idx="${i}" title="Gỡ ${m.name}">${m.svg}<span class="star-lv">${starsOf(m.level)}</span><span class="dc-name">${m.name}</span></div>`);
+        stripHtml.push(`<div class="deck-chip" data-idx="${i}" data-lv="${m.level}" title="Gỡ ${m.name}">${m.svg}<span class="star-lv">${starsOf(m.level)}</span><span class="dc-name">${m.name}</span></div>`);
       } else {
         stripHtml.push(`<div class="deck-chip" style="opacity:0.35; justify-content:center;">Trống</div>`);
       }
@@ -1570,7 +1570,7 @@
       const owned = Profile.adminUnlocked ? 3 : (Profile.ownedDice[m.id] || 0);
       if (UIState.deckFilterUni === 'all') return owned > 0;
       return m.universe === UIState.deckFilterUni;
-    });
+    }).sort((a, b) => (a.level !== b.level ? a.level - b.level : a.name.localeCompare(b.name, 'vi')));
 
     el('catalog-grid').innerHTML = monsters.map(m => {
       const ownedMax = Profile.adminUnlocked ? 3 : (Profile.ownedDice[m.id] || 0);
