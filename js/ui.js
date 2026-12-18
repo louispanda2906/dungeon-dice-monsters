@@ -3566,17 +3566,31 @@
     `;
     bar.classList.remove('hidden');
 
-    // Mobile-only: place action popover in upper-left or upper-right corner opposite the selected monster!
+    // Mobile-only: anchor action popover at upper-left or upper-right right next to the selected monster cell!
     if (window.innerWidth < 960) {
       bar.classList.add('mobile-unit-popover');
-      bar.style.top = '32px';
-      if (u.x >= engine.cols / 2) {
-        bar.style.left = '6px';
-        bar.style.right = 'auto';
-      } else {
-        bar.style.left = 'auto';
-        bar.style.right = '6px';
-      }
+      bar.style.right = 'auto';
+      requestAnimationFrame(() => {
+        const stage = el('board-viewport')?.parentElement;
+        const cellEl = el('dungeon-board')?.querySelector(`.cell[data-x="${u.x}"][data-y="${u.y}"]`);
+        if (stage && cellEl) {
+          const sRect = stage.getBoundingClientRect();
+          const cRect = cellEl.getBoundingClientRect();
+          const popW = bar.offsetWidth || Math.min(252, sRect.width - 12);
+          const popH = bar.offsetHeight || 118;
+          // Anchor at upper-right of the monster if monster is on left half, or upper-left if on right half
+          let left = u.x < engine.cols / 2
+            ? (cRect.right - sRect.left) + 6
+            : (cRect.left - sRect.left) - popW - 6;
+          left = Math.max(6, Math.min(sRect.width - popW - 6, left));
+          // Anchor directly above the monster's upper edge; if too close to top, shift below it
+          let top = (cRect.top - sRect.top) - popH + 14;
+          if (top < 30) top = (cRect.bottom - sRect.top) + 6;
+          top = Math.max(30, Math.min(sRect.height - popH - 6, top));
+          bar.style.left = `${Math.round(left)}px`;
+          bar.style.top = `${Math.round(top)}px`;
+        }
+      });
     } else {
       bar.classList.remove('mobile-unit-popover');
       bar.style.left = '';

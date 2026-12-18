@@ -3155,12 +3155,12 @@ button:disabled {
     opacity: 0.62;
   }
 
-  /* Mobile: Upper-corner Selected Unit Action Popover (Left or Right depending on unit position) with UNCLIPPED CTA text! */
+  /* Mobile: Selected Unit Action Popover anchored at upper-left/upper-right right next to the selected monster, with STRICTLY equal width & height CTA buttons! */
   #unit-action-bar.mobile-unit-popover {
     position: absolute;
-    top: 32px;
     bottom: auto;
-    width: min(264px, calc(100% - 12px));
+    right: auto;
+    width: min(252px, calc(100% - 12px));
     max-width: calc(100% - 12px);
     padding: 7px 8px;
     gap: 5px;
@@ -3174,13 +3174,16 @@ button:disabled {
   #unit-action-bar.mobile-unit-popover .toolbar-buttons {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    align-items: stretch;
     gap: 5px;
     width: 100%;
   }
 
   #unit-action-bar.mobile-unit-popover .toolbar-buttons .btn {
     width: 100%;
-    min-height: 36px;
+    height: 100%;
+    min-height: 44px;
     padding: 5px 6px;
     font-size: 0.65rem;
     line-height: 1.18;
@@ -3198,6 +3201,22 @@ button:disabled {
   #unit-action-bar.mobile-unit-popover .cost-crest-group {
     justify-content: center;
     flex-wrap: wrap;
+  }
+
+  /* Mobile: Pin Hide button (👁️ Ẩn) to the top-right corner of the Dimension Placement popup! */
+  .dimension-bar-v4 .dim-title-line {
+    padding-right: 54px;
+  }
+
+  #btn-dim-collapse {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    z-index: 5;
+    padding: 2px 7px !important;
+    font-size: 0.64rem !important;
+    background: rgba(15, 23, 42, 0.92);
+    border-color: rgba(255, 209, 102, 0.55);
   }
 
   .unit-lv-badge { font-size: 0.3rem; letter-spacing: -0.9px; padding: 0 2px; }
