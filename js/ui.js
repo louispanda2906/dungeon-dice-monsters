@@ -3511,6 +3511,10 @@
       clearActionBars();
       return;
     }
+    if (isMob && UIState.mobileActionMenuClosed) {
+      clearActionBars();
+      return;
+    }
 
     const u = engine.getUnitById(UIState.selectedUnitId);
     if (!u || u.owner !== engine.currentPlayer) {
@@ -3591,6 +3595,9 @@
         if (!atkInfo.canAttack) return;
         window.SFX.click();
         UIState.actionSubMode = UIState.actionSubMode === 'ATTACK' ? 'MOVE' : 'ATTACK';
+        if (isMob && UIState.actionSubMode === 'ATTACK') {
+          UIState.mobileActionMenuClosed = true;
+        }
         renderAll();
       };
     }
@@ -3600,6 +3607,9 @@
       rangeBtn.onclick = () => {
         window.SFX.click();
         UIState.actionSubMode = UIState.actionSubMode === 'MAGIC' ? 'MOVE' : 'MAGIC';
+        if (isMob && UIState.actionSubMode === 'MAGIC') {
+          UIState.mobileActionMenuClosed = true;
+        }
         renderAll();
       };
     }
@@ -3610,9 +3620,13 @@
         if (!mInfo.canCast) return;
         window.SFX.click();
         if (mInfo.selfCast) {
+          UIState.mobileActionMenuClosed = true;
           await executeMagicAction(u.id, u.x, u.y);
         } else {
           UIState.actionSubMode = UIState.actionSubMode === 'MAGIC' ? 'MOVE' : 'MAGIC';
+          if (isMob && UIState.actionSubMode === 'MAGIC') {
+            UIState.mobileActionMenuClosed = true;
+          }
           renderAll();
         }
       };
