@@ -3301,12 +3301,15 @@
       msBtn.classList.remove('hidden');
       if (msInfo.used) {
         msBtn.disabled = true;
+        msBtn.classList.remove('master-skill-ready-pulse');
         msBtn.textContent = `👑 ${msInfo.skill.name} (Đã dùng)`;
       } else if (msInfo.canCast && isLocalHumanTurn()) {
         msBtn.disabled = false;
+        msBtn.classList.add('master-skill-ready-pulse');
         msBtn.textContent = `👑 KÍCH HOẠT: ${msInfo.skill.name}!`;
       } else {
         msBtn.disabled = true;
+        msBtn.classList.remove('master-skill-ready-pulse');
         msBtn.textContent = `👑 ${msInfo.skill.name} (${bottomPlayer.hearts > 2 ? '≤2 ❤️' : 'Chờ Hành Động'})`;
       }
     }
@@ -3469,7 +3472,7 @@
 
   function renderMobileInspectStrip() {
     const strip = el('mobile-unit-strip');
-    if (window.innerWidth >= 960 || !UIState.inspectedEntity) {
+    if (window.innerWidth >= 960 || !UIState.inspectedEntity || (engine.phase === 'ACTION' && UIState.selectedUnitId && isLocalHumanTurn())) {
       strip.classList.add('hidden');
       return;
     }

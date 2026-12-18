@@ -259,6 +259,9 @@
       <!-- RIGHT PANEL (Desktop) / BOTTOM HUD (Mobile): Active Player Controls -->
       <aside class="side-panel right-panel">
         <div class="panel-card player-card" id="active-player-card">
+          <!-- Mobile Contextual Unit Action Dock (Top of Player Card above Lord info — ultra-compact & 0% board coverage!) -->
+          <div id="mobile-action-dock" class="mobile-action-dock hidden"></div>
+
           <div class="player-hud-top">
             <div class="lord-avatar-md" id="hud-p1-avatar"></div>
             <div class="player-hud-meta">
@@ -290,9 +293,6 @@
             </div>
             <div id="selected-dice-slots" class="selected-dice-slots swipe-track"></div>
           </div>
-
-          <!-- Mobile Contextual Unit Action Dock (Replaces primary-actions temporarily when a unit is selected — 0% board coverage!) -->
-          <div id="mobile-action-dock" class="mobile-action-dock hidden"></div>
 
           <!-- Primary Turn Action Buttons -->
           <div class="primary-actions" id="primary-actions-bar">
