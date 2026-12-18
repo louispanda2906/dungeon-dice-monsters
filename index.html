@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Dungeon Dice Monsters v.5 — Đấu Trường Xúc Xắc</title>
+  <title>Dungeon Dice Monsters v5 — Đấu Trường Xúc Xắc</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Dungeon Dice" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -25,7 +25,7 @@
         <img src="img/icon-192.png" alt="Dungeon Dice Monsters" class="splash-logo" />
       </div>
       <div class="splash-title">DUNGEON DICE <span>MONSTERS</span></div>
-      <span class="version-pill splash-ver">v.5</span>
+      <span class="version-pill splash-ver">v5</span>
       <div class="splash-progress-track">
         <div class="splash-progress-fill"></div>
       </div>
@@ -39,7 +39,7 @@
     <div class="setup-container">
       <header class="hero-header">
         <div class="hero-top-row">
-          <span class="version-pill">v.5</span>
+          <span class="version-pill">v5</span>
           <div class="profile-status-bar">
             <div class="gold-pill" title="Vàng dùng quay Vòng Quay Gacha">🪙 <strong id="profile-gold-val">200</strong></div>
             <button id="btn-open-gacha" class="btn btn-gold btn-xs" type="button">🎡 Gacha</button>
@@ -227,6 +227,9 @@
           <button id="btn-zoom-in" class="zoom-ctl-btn" type="button" title="Phóng to bàn cờ">➕</button>
         </div>
 
+        <!-- Floating Eye Reopen Button (Mobile: shown in corner when dimension picker is hidden) -->
+        <button id="btn-dim-reopen-eye" class="dim-eye-fab hidden" type="button" title="Hiện lại bảng chọn hình đặt quân">👁️</button>
+
         <!-- Contextual Dimension Unfolding Toolbar with AI Optimal Advisor & Hide/Show Toggle -->
         <div id="dimension-toolbar" class="context-toolbar dimension-bar-v4 hidden">
           <div class="dim-header-row">
@@ -271,10 +274,13 @@
           <!-- Active Player 5 Crests Counter -->
           <div class="crest-pool-grid active-crests" id="hud-p1-crests"></div>
 
-          <!-- Monster Lord Awakening Master Skill Button -->
-          <button id="btn-lord-master-skill" class="btn btn-sm btn-master-skill" type="button" disabled>
-            👑 Thức Tỉnh Chúa Tể (≤2 ❤️)
-          </button>
+          <!-- Monster Lord Awakening Master Skill CTA + Info Icon -->
+          <div class="master-skill-wrap" id="master-skill-wrap">
+            <button id="btn-lord-master-skill" class="btn btn-sm btn-master-skill" type="button" disabled>
+              👑 Thức Tỉnh Chúa Tể (≤2 ❤️)
+            </button>
+            <button id="btn-lord-skill-info" class="master-skill-info-btn" type="button" title="Xem chi tiết kỹ năng Chúa Tể">ℹ️</button>
+          </div>
 
           <!-- Selected 3 Dice Slots (Strictly Bounded — NEVER overflows!) -->
           <div class="dice-hand-section" id="dice-hand-section">
@@ -521,7 +527,7 @@
       <div id="admin-code-msg" class="online-status-msg">Nhấn Enter hoặc bấm Kích Hoạt để xác nhận.</div>
       <div class="modal-footer" style="justify-content:space-between; border-top:1px solid rgba(148,163,184,0.16); padding-top:10px">
         <button id="btn-reset-save" class="btn btn-danger btn-xs" type="button">🗑️ Xóa Save</button>
-        <span style="font-size:0.72rem; color:#94a3b8">v.5</span>
+        <span style="font-size:0.72rem; color:#94a3b8">v5</span>
       </div>
     </div>
   </div>
@@ -552,7 +558,7 @@
   <div id="rules-modal" class="modal-backdrop hidden">
     <div class="modal-box wide-modal rules-box">
       <div class="modal-header">
-        <h3>📖 Sổ Tay Luật Chơi v.5</h3>
+        <h3>📖 Sổ Tay Luật Chơi v5</h3>
         <button id="btn-close-rules" class="icon-btn" type="button">✖</button>
       </div>
       <div class="rules-content">

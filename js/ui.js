@@ -791,6 +791,18 @@
       if (!info.canCast) return;
       await executeMasterSkillAction(engine.currentPlayer);
     });
+    el('btn-lord-skill-info').addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.SFX.click();
+      let cid = UIState.p1Char;
+      if (engine.players && engine.players[1]) {
+        const bottomId = engine.mode === 'online'
+          ? online.myPlayerId
+          : (engine.mode === 'pvp' ? engine.currentPlayer : 1);
+        cid = engine.players[bottomId]?.charId || cid;
+      }
+      openLordSkillModal(cid);
+    });
 
     // Skip Summon Warning
     el('btn-cancel-skip').addEventListener('click', () => {
@@ -811,10 +823,15 @@
       renderAll();
     });
 
-    // Dimension Toolbar + Collapse Toggle + AI Optimal Net Suggestion Button
+    // Dimension Toolbar + Collapse Toggle + Mobile Eye Reopen FAB + AI Optimal Net Suggestion Button
     el('btn-dim-collapse').addEventListener('click', () => {
       window.SFX.click();
       UIState.dimToolbarCollapsed = !UIState.dimToolbarCollapsed;
+      renderDimensionToolbar();
+    });
+    el('btn-dim-reopen-eye').addEventListener('click', () => {
+      window.SFX.click();
+      UIState.dimToolbarCollapsed = false;
       renderDimensionToolbar();
     });
     el('btn-net-ai-hint').addEventListener('click', () => {
@@ -3271,11 +3288,14 @@
     el('hud-p1-hearts').textContent = formatHearts(bottomPlayer.hearts);
     el('hud-p1-crests').innerHTML = renderCrestChips(bottomPlayer.crests);
 
+    const msWrap = el('master-skill-wrap');
     const msBtn = el('btn-lord-master-skill');
     const msInfo = engine.getMasterSkillInfo(bottomPlayer.id);
     if (!msInfo.enabledInRules) {
+      if (msWrap) msWrap.classList.add('hidden');
       msBtn.classList.add('hidden');
     } else if (msInfo.skill) {
+      if (msWrap) msWrap.classList.remove('hidden');
       msBtn.classList.remove('hidden');
       if (msInfo.used) {
         msBtn.disabled = true;
@@ -3385,13 +3405,19 @@
 
   function renderDimensionToolbar() {
     const bar = el('dimension-toolbar');
+    const eyeFab = el('btn-dim-reopen-eye');
     if (engine.phase !== 'SUMMON' || !UIState.placingDieUid || !isLocalHumanTurn()) {
       bar.classList.add('hidden');
+      if (eyeFab) eyeFab.classList.add('hidden');
       return;
     }
 
     bar.classList.remove('hidden');
     bar.classList.toggle('dim-collapsed', !!UIState.dimToolbarCollapsed);
+    if (eyeFab) {
+      const showEye = !!UIState.dimToolbarCollapsed && window.innerWidth < 960;
+      eyeFab.classList.toggle('hidden', !showEye);
+    }
     const collapseBtn = el('btn-dim-collapse');
     if (collapseBtn) collapseBtn.textContent = UIState.dimToolbarCollapsed ? '🧩 Hiện' : '👁️ Ẩn';
     const p = engine.players[engine.currentPlayer];
@@ -3533,6 +3559,35 @@
       <div class="toolbar-buttons">${buttons.join('')}</div>
     `;
     bar.classList.remove('hidden');
+
+    // Mobile-only: position action popover right next to the selected monster! (Desktop web unchanged)
+    if (window.innerWidth < 960) {
+      bar.classList.add('mobile-unit-popover');
+      requestAnimationFrame(() => {
+        const stage = el('board-viewport')?.parentElement;
+        const cellEl = el('dungeon-board')?.querySelector(`.cell[data-x="${u.x}"][data-y="${u.y}"]`);
+        if (stage && cellEl) {
+          const sRect = stage.getBoundingClientRect();
+          const cRect = cellEl.getBoundingClientRect();
+          const popW = Math.min(216, Math.max(180, sRect.width - 12));
+          const popH = bar.offsetHeight || 96;
+          // Prefer right side of the monster; if it overflows right edge, flip to left side
+          let left = (cRect.right - sRect.left) + 8;
+          if (left + popW > sRect.width - 6) {
+            left = (cRect.left - sRect.left) - popW - 8;
+          }
+          left = Math.max(6, Math.min(sRect.width - popW - 6, left));
+          let top = (cRect.top - sRect.top) + (cRect.height / 2) - (popH / 2);
+          top = Math.max(32, Math.min(sRect.height - popH - 6, top));
+          bar.style.left = `${Math.round(left)}px`;
+          bar.style.top = `${Math.round(top)}px`;
+        }
+      });
+    } else {
+      bar.classList.remove('mobile-unit-popover');
+      bar.style.left = '';
+      bar.style.top = '';
+    }
 
     const atkBtn = el('btn-act-normal-atk');
     if (atkBtn) {
