@@ -3494,18 +3494,24 @@
    */
   function renderUnitActionToolbar() {
     const bar = el('unit-action-bar');
+    const mobDock = el('mobile-action-dock');
+    const playerCard = el('active-player-card');
+    const isMob = window.innerWidth < 960;
+
+    const clearActionBars = () => {
+      bar.classList.add('hidden');
+      if (mobDock) mobDock.classList.add('hidden');
+      if (playerCard) playerCard.classList.remove('mobile-unit-swap');
+    };
+
     if (engine.phase !== 'ACTION' || !UIState.selectedUnitId || !isLocalHumanTurn()) {
-      bar.classList.add('hidden');
-      return;
-    }
-    if (window.innerWidth < 960 && UIState.mobileActionMenuClosed) {
-      bar.classList.add('hidden');
+      clearActionBars();
       return;
     }
 
     const u = engine.getUnitById(UIState.selectedUnitId);
     if (!u || u.owner !== engine.currentPlayer) {
-      bar.classList.add('hidden');
+      clearActionBars();
       return;
     }
 
@@ -3557,96 +3563,67 @@
       subHint = '⛓️ Bị Trói Chân (không thể di chuyển)';
     }
 
-    bar.innerHTML = `
+    const targetContainer = (isMob && mobDock) ? mobDock : bar;
+    targetContainer.innerHTML = `
       <div class="toolbar-info">
         <span>${starsOf(m.level)} ${m.name} (⚔️${engine.getUnitAtk(u)} · 🛡️${u.def})</span>
         <small>${subHint}</small>
       </div>
       <div class="toolbar-buttons">${buttons.join('')}</div>
     `;
-    bar.classList.remove('hidden');
 
-    // Mobile-only: anchor action popover at upper-left or upper-right right next to the selected monster cell!
-    if (window.innerWidth < 960) {
-      bar.classList.add('mobile-unit-popover');
-      bar.style.right = 'auto';
-      requestAnimationFrame(() => {
-        const stage = el('board-viewport')?.parentElement;
-        const cellEl = el('dungeon-board')?.querySelector(`.cell[data-x="${u.x}"][data-y="${u.y}"]`);
-        if (stage && cellEl) {
-          const sRect = stage.getBoundingClientRect();
-          const cRect = cellEl.getBoundingClientRect();
-          const popW = bar.offsetWidth || Math.min(252, sRect.width - 12);
-          const popH = bar.offsetHeight || 118;
-          // Anchor at upper-right of the monster if monster is on left half, or upper-left if on right half
-          let left = u.x < engine.cols / 2
-            ? (cRect.right - sRect.left) + 6
-            : (cRect.left - sRect.left) - popW - 6;
-          left = Math.max(6, Math.min(sRect.width - popW - 6, left));
-          // Anchor directly above the monster's upper edge; if too close to top, shift below it
-          let top = (cRect.top - sRect.top) - popH + 14;
-          if (top < 30) top = (cRect.bottom - sRect.top) + 6;
-          top = Math.max(30, Math.min(sRect.height - popH - 6, top));
-          bar.style.left = `${Math.round(left)}px`;
-          bar.style.top = `${Math.round(top)}px`;
-        }
-      });
+    if (isMob && mobDock) {
+      bar.classList.add('hidden');
+      mobDock.classList.remove('hidden');
+      if (playerCard) playerCard.classList.add('mobile-unit-swap');
     } else {
-      bar.classList.remove('mobile-unit-popover');
-      bar.style.left = '';
-      bar.style.right = '';
-      bar.style.top = '';
+      bar.classList.remove('hidden');
+      if (mobDock) mobDock.classList.add('hidden');
+      if (playerCard) playerCard.classList.remove('mobile-unit-swap');
     }
 
-    const atkBtn = el('btn-act-normal-atk');
+    const atkBtn = targetContainer.querySelector('#btn-act-normal-atk');
     if (atkBtn) {
       atkBtn.onclick = () => {
         if (!atkInfo.canAttack) return;
         window.SFX.click();
         UIState.actionSubMode = UIState.actionSubMode === 'ATTACK' ? 'MOVE' : 'ATTACK';
-        if (window.innerWidth < 960 && UIState.actionSubMode === 'ATTACK') {
-          UIState.mobileActionMenuClosed = true;
-        }
         renderAll();
       };
     }
 
-    const rangeBtn = el('btn-act-range');
+    const rangeBtn = targetContainer.querySelector('#btn-act-range');
     if (rangeBtn) {
       rangeBtn.onclick = () => {
         window.SFX.click();
         UIState.actionSubMode = UIState.actionSubMode === 'MAGIC' ? 'MOVE' : 'MAGIC';
-        if (window.innerWidth < 960 && UIState.actionSubMode === 'MAGIC') {
-          UIState.mobileActionMenuClosed = true;
-        }
         renderAll();
       };
     }
 
-    const magicBtn = el('btn-act-magic');
+    const magicBtn = targetContainer.querySelector('#btn-act-magic');
     if (magicBtn) {
       magicBtn.onclick = async () => {
         if (!mInfo.canCast) return;
         window.SFX.click();
         if (mInfo.selfCast) {
-          UIState.mobileActionMenuClosed = true;
           await executeMagicAction(u.id, u.x, u.y);
         } else {
           UIState.actionSubMode = UIState.actionSubMode === 'MAGIC' ? 'MOVE' : 'MAGIC';
-          if (window.innerWidth < 960 && UIState.actionSubMode === 'MAGIC') {
-            UIState.mobileActionMenuClosed = true;
-          }
           renderAll();
         }
       };
     }
 
-    el('btn-act-cancel').onclick = () => {
-      window.SFX.click();
-      UIState.selectedUnitId = null;
-      UIState.actionSubMode = 'MOVE';
-      renderAll();
-    };
+    const cancelBtn = targetContainer.querySelector('#btn-act-cancel');
+    if (cancelBtn) {
+      cancelBtn.onclick = () => {
+        window.SFX.click();
+        UIState.selectedUnitId = null;
+        UIState.actionSubMode = 'MOVE';
+        renderAll();
+      };
+    }
   }
 
   function buildInspectorMarkup(entity) {

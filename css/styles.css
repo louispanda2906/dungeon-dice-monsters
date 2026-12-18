@@ -1511,6 +1511,10 @@ button:disabled {
   display: none;
 }
 
+.mobile-action-dock {
+  display: none;
+}
+
 .btn-action-main {
   width: 100%;
   padding: 11px;
@@ -3155,38 +3159,71 @@ button:disabled {
     opacity: 0.62;
   }
 
-  /* Mobile: Selected Unit Action Popover anchored at upper-left/upper-right right next to the selected monster, with STRICTLY equal width & height CTA buttons! */
-  #unit-action-bar.mobile-unit-popover {
-    position: absolute;
-    bottom: auto;
-    right: auto;
-    width: min(252px, calc(100% - 12px));
-    max-width: calc(100% - 12px);
-    padding: 7px 8px;
-    gap: 5px;
-    z-index: 16;
-    border-radius: 10px;
-    background: rgba(9, 12, 24, 0.97);
-    border: 1.5px solid var(--cyan);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 229, 255, 0.25);
+  /* Mobile Option 1: Contextual Bottom HUD Swap — 0% board coverage! */
+  #unit-action-bar {
+    display: none !important;
   }
 
-  #unit-action-bar.mobile-unit-popover .toolbar-buttons {
+  .player-card.mobile-unit-swap #primary-actions-bar {
+    display: none !important;
+  }
+
+  .mobile-action-dock {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    padding: 5px 6px;
+    border-radius: 8px;
+    background: rgba(10, 14, 28, 0.96);
+    border: 1px solid rgba(0, 229, 255, 0.55);
+  }
+
+  .mobile-action-dock.hidden {
+    display: none !important;
+  }
+
+  .mobile-action-dock .toolbar-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .mobile-action-dock .toolbar-info span {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--gold-bright);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-action-dock .toolbar-info small {
+    font-size: 0.6rem;
+    color: #bae6fd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-action-dock .toolbar-buttons {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 1fr;
     align-items: stretch;
-    gap: 5px;
+    gap: 4px;
     width: 100%;
   }
 
-  #unit-action-bar.mobile-unit-popover .toolbar-buttons .btn {
+  .mobile-action-dock .toolbar-buttons .btn {
     width: 100%;
     height: 100%;
-    min-height: 44px;
-    padding: 5px 6px;
-    font-size: 0.65rem;
-    line-height: 1.18;
+    min-height: 36px;
+    padding: 4px 5px;
+    font-size: 0.64rem;
+    line-height: 1.15;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -3198,7 +3235,7 @@ button:disabled {
     gap: 2px;
   }
 
-  #unit-action-bar.mobile-unit-popover .cost-crest-group {
+  .mobile-action-dock .cost-crest-group {
     justify-content: center;
     flex-wrap: wrap;
   }
