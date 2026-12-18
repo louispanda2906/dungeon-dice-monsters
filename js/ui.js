@@ -186,6 +186,7 @@
     inspectedP1: null,
     inspectedP2: null,
     actionSubMode: 'MOVE',
+    mobileActionMenuClosed: false,
 
     // Gacha Wheel state
     gachaTab: 'wheel',
@@ -2826,6 +2827,7 @@
 
     // 3. Select / Inspect entity
     UIState.actionSubMode = 'MOVE';
+    UIState.mobileActionMenuClosed = false;
     if (clickedUnit) {
       window.SFX.click();
       UIState.inspectedEntity = { type: 'UNIT', data: clickedUnit };
@@ -3496,6 +3498,10 @@
       bar.classList.add('hidden');
       return;
     }
+    if (window.innerWidth < 960 && UIState.mobileActionMenuClosed) {
+      bar.classList.add('hidden');
+      return;
+    }
 
     const u = engine.getUnitById(UIState.selectedUnitId);
     if (!u || u.owner !== engine.currentPlayer) {
@@ -3560,32 +3566,21 @@
     `;
     bar.classList.remove('hidden');
 
-    // Mobile-only: position action popover right next to the selected monster! (Desktop web unchanged)
+    // Mobile-only: place action popover in upper-left or upper-right corner opposite the selected monster!
     if (window.innerWidth < 960) {
       bar.classList.add('mobile-unit-popover');
-      requestAnimationFrame(() => {
-        const stage = el('board-viewport')?.parentElement;
-        const cellEl = el('dungeon-board')?.querySelector(`.cell[data-x="${u.x}"][data-y="${u.y}"]`);
-        if (stage && cellEl) {
-          const sRect = stage.getBoundingClientRect();
-          const cRect = cellEl.getBoundingClientRect();
-          const popW = Math.min(216, Math.max(180, sRect.width - 12));
-          const popH = bar.offsetHeight || 96;
-          // Prefer right side of the monster; if it overflows right edge, flip to left side
-          let left = (cRect.right - sRect.left) + 8;
-          if (left + popW > sRect.width - 6) {
-            left = (cRect.left - sRect.left) - popW - 8;
-          }
-          left = Math.max(6, Math.min(sRect.width - popW - 6, left));
-          let top = (cRect.top - sRect.top) + (cRect.height / 2) - (popH / 2);
-          top = Math.max(32, Math.min(sRect.height - popH - 6, top));
-          bar.style.left = `${Math.round(left)}px`;
-          bar.style.top = `${Math.round(top)}px`;
-        }
-      });
+      bar.style.top = '32px';
+      if (u.x >= engine.cols / 2) {
+        bar.style.left = '6px';
+        bar.style.right = 'auto';
+      } else {
+        bar.style.left = 'auto';
+        bar.style.right = '6px';
+      }
     } else {
       bar.classList.remove('mobile-unit-popover');
       bar.style.left = '';
+      bar.style.right = '';
       bar.style.top = '';
     }
 
@@ -3595,6 +3590,9 @@
         if (!atkInfo.canAttack) return;
         window.SFX.click();
         UIState.actionSubMode = UIState.actionSubMode === 'ATTACK' ? 'MOVE' : 'ATTACK';
+        if (window.innerWidth < 960 && UIState.actionSubMode === 'ATTACK') {
+          UIState.mobileActionMenuClosed = true;
+        }
         renderAll();
       };
     }
@@ -3604,6 +3602,9 @@
       rangeBtn.onclick = () => {
         window.SFX.click();
         UIState.actionSubMode = UIState.actionSubMode === 'MAGIC' ? 'MOVE' : 'MAGIC';
+        if (window.innerWidth < 960 && UIState.actionSubMode === 'MAGIC') {
+          UIState.mobileActionMenuClosed = true;
+        }
         renderAll();
       };
     }
@@ -3614,9 +3615,13 @@
         if (!mInfo.canCast) return;
         window.SFX.click();
         if (mInfo.selfCast) {
+          UIState.mobileActionMenuClosed = true;
           await executeMagicAction(u.id, u.x, u.y);
         } else {
           UIState.actionSubMode = UIState.actionSubMode === 'MAGIC' ? 'MOVE' : 'MAGIC';
+          if (window.innerWidth < 960 && UIState.actionSubMode === 'MAGIC') {
+            UIState.mobileActionMenuClosed = true;
+          }
           renderAll();
         }
       };

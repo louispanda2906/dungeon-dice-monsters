@@ -528,16 +528,15 @@ button:disabled {
 
 .home-deck-slot .hd-lv {
   position: absolute;
-  top: 3px;
+  top: 2px;
   right: 2px;
-  font-size: 0.4rem;
-  letter-spacing: -1.5px;
+  font-size: 0.44rem;
+  letter-spacing: -1px;
   line-height: 1;
   font-weight: 700;
   color: var(--gold-bright);
   white-space: nowrap;
-  max-width: calc(100% - 24px);
-  overflow: hidden;
+  overflow: visible;
   pointer-events: none;
 }
 
@@ -1902,19 +1901,19 @@ button:disabled {
 
 .unit-lv-badge {
   position: absolute;
-  top: -2px;
-  left: -2px;
+  top: -3px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 4;
   background: rgba(7, 10, 22, 0.94);
-  border-radius: 3px;
-  padding: 1px 2px;
-  font-size: 0.34rem;
-  letter-spacing: -1.8px;
+  border-radius: 4px;
+  padding: 1px 3px;
+  font-size: 0.36rem;
+  letter-spacing: -0.8px;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  max-width: 72%;
-  overflow: hidden;
+  overflow: visible;
   pointer-events: none;
 }
 
@@ -1956,10 +1955,11 @@ button:disabled {
 
 .unit-fly-badge {
   position: absolute;
-  top: -2px;
+  top: 6px;
   right: -2px;
-  font-size: 0.54rem;
+  font-size: 0.5rem;
   line-height: 1;
+  z-index: 3;
 }
 
 .unit-status-badges {
@@ -2273,6 +2273,13 @@ button:disabled {
   border-bottom: 1px solid var(--border-subtle);
   backdrop-filter: blur(6px);
   flex-shrink: 0;
+}
+
+.player-crest-master-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
 }
 
 .master-skill-wrap {
@@ -3082,13 +3089,21 @@ button:disabled {
   .player-hud-meta .turn-live-badge { font-size: 0.56rem; padding: 1px 4px; }
   .online-room-pill { font-size: 0.58rem; padding: 0 4px; }
 
-  /* Mobile: Compact inline player crests matching opponent's mini-crests bar! */
+  /* Mobile: Crests + Lord Master Skill CTA on the SAME single row! */
+  .player-crest-master-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+  }
+
   .crest-pool-grid.active-crests {
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 4px;
-    padding: 2px 5px;
+    gap: 2px;
+    padding: 2px 4px;
     border-radius: 6px;
     background: rgba(6, 7, 13, 0.72);
     border: 1px solid rgba(255, 255, 255, 0.08);
@@ -3097,15 +3112,15 @@ button:disabled {
     flex: 1;
     flex-direction: row;
     justify-content: center;
-    padding: 1px 2px;
-    gap: 3px;
+    padding: 1px 1px;
+    gap: 2px;
     border-radius: 4px;
     background: transparent;
     border: none;
   }
 
-  .crest-chip svg { width: 12px; height: 12px; }
-  .crest-chip .crest-val { font-size: 0.7rem; }
+  .crest-chip svg { width: 11px; height: 11px; }
+  .crest-chip .crest-val { font-size: 0.68rem; }
   .crest-chip .crest-lbl { display: none; }
 
   /* Hide bulky 3-dice preview strip on mobile — use compact 🎒 Chọn button instead to give ~95px more board height! */
@@ -3113,54 +3128,79 @@ button:disabled {
     display: none !important;
   }
 
-  /* Show Lord Master Skill CTA cleanly on mobile with its corner info icon */
+  /* Compact Lord Master Skill CTA right beside crests on the same row */
   .master-skill-wrap {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 44%;
     display: flex !important;
   }
   .btn-master-skill {
     display: inline-flex !important;
-    padding: 4px 26px 4px 8px;
-    font-size: 0.66rem;
+    padding: 3px 23px 3px 6px;
+    font-size: 0.6rem;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     justify-content: center;
   }
+  .master-skill-info-btn {
+    width: 17px;
+    height: 17px;
+    right: 3px;
+    font-size: 0.56rem;
+  }
   .btn-master-skill:disabled {
-    opacity: 0.58;
+    opacity: 0.62;
   }
 
-  /* Mobile: Selected Unit Action Popover right next to the selected monster with equal-size CTA buttons! */
+  /* Mobile: Upper-corner Selected Unit Action Popover (Left or Right depending on unit position) with UNCLIPPED CTA text! */
   #unit-action-bar.mobile-unit-popover {
     position: absolute;
+    top: 32px;
     bottom: auto;
-    right: auto;
-    width: 216px;
+    width: min(264px, calc(100% - 12px));
     max-width: calc(100% - 12px);
-    padding: 6px 7px;
+    padding: 7px 8px;
     gap: 5px;
     z-index: 16;
     border-radius: 10px;
     background: rgba(9, 12, 24, 0.97);
     border: 1.5px solid var(--cyan);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.82), 0 0 14px rgba(0, 229, 255, 0.25);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 229, 255, 0.25);
   }
 
   #unit-action-bar.mobile-unit-popover .toolbar-buttons {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
+    gap: 5px;
     width: 100%;
   }
 
   #unit-action-bar.mobile-unit-popover .toolbar-buttons .btn {
     width: 100%;
-    min-height: 30px;
-    padding: 4px 4px;
-    font-size: 0.64rem;
+    min-height: 36px;
+    padding: 5px 6px;
+    font-size: 0.65rem;
+    line-height: 1.18;
+    flex-direction: column;
+    align-items: center;
     justify-content: center;
     text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    word-break: break-word;
+    overflow: visible;
+    text-overflow: clip;
+    gap: 2px;
   }
+
+  #unit-action-bar.mobile-unit-popover .cost-crest-group {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .unit-lv-badge { font-size: 0.3rem; letter-spacing: -0.9px; padding: 0 2px; }
 
   /* Mobile: When collapsed, hide entire dimension toolbar so only floating 👁️ Eye icon sits in corner */
   .dimension-bar-v4.dim-collapsed {
