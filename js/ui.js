@@ -60,6 +60,11 @@
       ? rawObj.unlockedUniverses.filter(u => validUnis.includes(u))
       : ['yugioh'];
     if (!unlockedUniverses.includes('yugioh')) unlockedUniverses.unshift('yugioh');
+    if (rawObj.adminUnlocked || (typeof rawObj.clearedStage === 'number' && rawObj.clearedStage >= 5)) {
+      validUnis.forEach(u => {
+        if (!unlockedUniverses.includes(u)) unlockedUniverses.push(u);
+      });
+    }
 
     const unlockedChars = Array.isArray(rawObj.unlockedChars)
       ? rawObj.unlockedChars.filter(c => validChars.includes(c))
@@ -160,6 +165,12 @@
     boardZoom: 1.0,
     aiBusy: false,
     waitingRemote: false,
+    onlineWaitTimer: null,
+    onlineWaitPendingAttack: null,
+    reactionTimerHandle: null,
+    tutorialEnemySummoned: false,
+    tutorialTargetCell: null,
+    onlineOpponentLeftShown: false,
     turnSecondsLeft: 60,
     turnTimerHandle: null,
     turnToastTimer: null,
@@ -568,6 +579,10 @@
     el('btn-desk-rules').addEventListener('click', openRules);
     el('btn-close-rules').addEventListener('click', () => el('rules-modal').classList.add('hidden'));
     el('btn-close-inspect').addEventListener('click', () => el('inspect-modal').classList.add('hidden'));
+    // Close #inspect-modal on backdrop tap too (better mobile UX)
+    el('inspect-modal').addEventListener('click', (e) => {
+      if (e.target === el('inspect-modal')) el('inspect-modal').classList.add('hidden');
+    });
     el('btn-close-skill-preview').addEventListener('click', () => el('skill-preview-modal').classList.add('hidden'));
     el('skill-preview-modal').addEventListener('click', (e) => {
       if (e.target === el('skill-preview-modal')) el('skill-preview-modal').classList.add('hidden');
@@ -699,17 +714,73 @@
       bv.addEventListener('pointercancel', stopBoardDrag);
     }
 
-    const exitHomeHandler = () => {
+    const EXIT_YUGI_QUOTES = [
+      '“Một Đấu Sĩ chân chính không bao giờ bỏ rơi Trái Tim của những Viên Xúc Xắc giữa chừng… Ngươi chắc chắn muốn rút lui khỏi Trò Chơi Bóng Tối chứ?” — Pharaoh Yami Yugi',
+      '“Hừm, Kaiba Corp chưa từng dạy nhân viên bấm nút Thoát khi chưa mất hết 3 Trái Tim đâu nhé! Đừng để đối thủ cười chê!” — Seto Kaiba',
+      '“Này bạn hiền, bỏ cuộc giữa chừng là tự tặng chiến thắng miễn phí đó! Còn nước còn tát, đổ thêm một lượt xúc xắc nữa đi!” — Joey Wheeler',
+      '“Chúa Tể Xúc Xắc thực thụ sẽ chiến đấu đến giọt Ấn Ký cuối cùng… Hay là đối thủ lần này hơi… mạnh quá tay?” — Duke Devlin'
+    ];
+
+    const requestExitMatch = () => {
       window.SFX.click();
-      returnToHome();
+      if (engine.phase === 'GAMEOVER' || engine.mode === 'tutorial') {
+        returnToHome();
+        return;
+      }
+      const qEl = el('exit-yugi-quote');
+      if (qEl) {
+        qEl.textContent = EXIT_YUGI_QUOTES[Math.floor(Math.random() * EXIT_YUGI_QUOTES.length)];
+      }
+      const warnEl = el('exit-online-warn');
+      if (warnEl) {
+        warnEl.classList.toggle('hidden', engine.mode !== 'online');
+      }
+      el('confirm-exit-modal').classList.remove('hidden');
     };
-    el('btn-exit-home').addEventListener('click', exitHomeHandler);
-    el('btn-desk-home').addEventListener('click', exitHomeHandler);
+
+    el('btn-exit-home').addEventListener('click', requestExitMatch);
+    el('btn-desk-home').addEventListener('click', requestExitMatch);
+
+    if (el('btn-exit-stay')) {
+      el('btn-exit-stay').addEventListener('click', () => {
+        window.SFX.click();
+        el('confirm-exit-modal').classList.add('hidden');
+      });
+    }
+    if (el('btn-exit-confirm-yes')) {
+      el('btn-exit-confirm-yes').addEventListener('click', () => {
+        window.SFX.click();
+        el('confirm-exit-modal').classList.add('hidden');
+        if (engine.mode === 'online' && online.roomOpen) {
+          const myP = engine.players[online.myPlayerId];
+          online.send({
+            type: 'OPPONENT_FORFEIT',
+            playerId: online.myPlayerId,
+            playerName: myP ? myP.name : online.username
+          });
+          setTimeout(() => returnToHome(), 90);
+          return;
+        }
+        returnToHome();
+      });
+    }
+    if (el('btn-opp-left-home')) {
+      el('btn-opp-left-home').addEventListener('click', () => {
+        window.SFX.click();
+        el('online-opponent-left-modal').classList.add('hidden');
+        returnToHome();
+      });
+    }
 
     el('btn-rematch').addEventListener('click', () => {
       const targetWins = Math.ceil(UIState.series.bestOf / 2);
       const seriesFinished = UIState.series.p1Wins >= targetWins || UIState.series.p2Wins >= targetWins;
       el('gameover-modal').classList.add('hidden');
+      if (engine.mode === 'tutorial') {
+        window.SFX.click();
+        returnToHome();
+        return;
+      }
       if (engine.mode === 'online') {
         if (online.role === 'host') {
           if (seriesFinished) resetSeriesState(online.bestOf);
@@ -1196,6 +1267,21 @@
       renderGachaShop();
       el('gacha-modal').classList.remove('hidden');
     });
+
+    // v6.0: Interactive Step-by-Step Playable Tutorial Mode
+    if (el('btn-start-tutorial')) {
+      el('btn-start-tutorial').addEventListener('click', () => {
+        window.SFX.init();
+        window.SFX.click();
+        startInteractiveTutorial();
+      });
+    }
+    if (el('btn-exit-tutorial')) {
+      el('btn-exit-tutorial').addEventListener('click', () => {
+        window.SFX.click();
+        returnToHome();
+      });
+    }
     el('btn-close-gacha').addEventListener('click', () => {
       if (UIState.wheelSpinning) return;
       el('gacha-reward-popup').classList.add('hidden');
@@ -1704,10 +1790,10 @@
     };
 
     online.onDisconnect = () => {
-      if (el('game-screen').classList.contains('active') && engine.mode === 'online') {
-        stopOnlineTurnTimer();
-        alert('Đối thủ đã rời phòng hoặc mất kết nối mạng!');
-        returnToHome();
+      if (el('game-screen').classList.contains('active') && engine.mode === 'online' && engine.phase !== 'GAMEOVER') {
+        const oppId = online.myPlayerId === 1 ? 2 : 1;
+        const oppName = engine.players[oppId] ? engine.players[oppId].name : 'Đối thủ';
+        showOnlineOpponentLeftModal(oppName, 'đã rời phòng hoặc mất kết nối mạng');
       }
     };
 
@@ -1787,6 +1873,7 @@
 
     UIState.p2Char = guestP.charId || 'duke';
     const relicSeed = Math.floor(Math.random() * 100);
+    const firstPlayer = Math.random() < 0.5 ? 1 : 2;
     const config = {
       mode: 'online',
       boardType: UIState.boardType,
@@ -1796,7 +1883,8 @@
       p2Name: guestP.name,
       p1Deck: hostP.deck || window.DDM_DATA.CHARACTERS[UIState.p1Char].defaultDeck,
       p2Deck: guestP.deck || window.DDM_DATA.CHARACTERS[guestP.charId || 'duke'].defaultDeck,
-      relicSeed
+      relicSeed,
+      firstPlayer
     };
     online.send({ type: 'START_MATCH', config, series: { ...UIState.series } });
     launchArenaWithConfig(config);
@@ -1897,7 +1985,7 @@
         const defender = engine.getUnitById(msg.defenderId);
         let reaction = 'NONE';
         if (attacker && defender && defender.owner === online.myPlayerId) {
-          reaction = await promptHumanDefenseReaction(attacker, defender);
+          reaction = await promptHumanDefenseReaction(attacker, defender, { timeoutSec: 15 });
         }
         online.send({ type: 'ATTACK_UNIT_RES', attackerId: msg.attackerId, defenderId: msg.defenderId, reaction });
         const cRes = engine.resolveUnitCombat(msg.attackerId, msg.defenderId, reaction);
@@ -1909,12 +1997,21 @@
       }
 
       case 'ATTACK_UNIT_RES': {
+        hideOnlineWaitOverlay();
         UIState.waitingRemote = false;
         const cRes = engine.resolveUnitCombat(msg.attackerId, msg.defenderId, msg.reaction);
         if (cRes.ok) {
           await presentUnitCombatCutin(cRes);
+          if (!engine.getUnitById(UIState.selectedUnitId)) UIState.selectedUnitId = null;
           renderAll();
         }
+        break;
+      }
+
+      case 'OPPONENT_FORFEIT': {
+        const oppId = online.myPlayerId === 1 ? 2 : 1;
+        const oppName = msg.playerName || (engine.players[oppId] ? engine.players[oppId].name : 'Đối thủ');
+        showOnlineOpponentLeftModal(oppName, 'đã chủ động thoát trận và nhận thua');
         break;
       }
 
@@ -2003,12 +2100,79 @@
     });
   }
 
+  function showOnlineOpponentLeftModal(oppName, reasonText) {
+    if (UIState.onlineOpponentLeftShown) return;
+    UIState.onlineOpponentLeftShown = true;
+    UIState.waitingRemote = false;
+    hideOnlineWaitOverlay();
+    stopOnlineTurnTimer();
+    stopMatchElapsedClock();
+    engine.phase = 'GAMEOVER';
+    engine.winner = online.myPlayerId;
+    if (el('confirm-exit-modal')) el('confirm-exit-modal').classList.add('hidden');
+    if (el('reaction-modal')) el('reaction-modal').classList.add('hidden');
+    if (el('dice-modal')) el('dice-modal').classList.add('hidden');
+    if (el('opp-left-title')) el('opp-left-title').textContent = '🏳️ ĐỐI THỦ ĐÃ THOÁT TRẬN!';
+    if (el('opp-left-msg')) {
+      el('opp-left-msg').innerHTML = `<strong>${oppName}</strong> ${reasonText}. Bạn được xử <strong>CHIẾN THẮNG</strong> trận Đấu Online này! 🏆`;
+    }
+    if (window.SFX && typeof window.SFX.victory === 'function') window.SFX.victory();
+    if (el('online-opponent-left-modal')) el('online-opponent-left-modal').classList.remove('hidden');
+  }
+
+  async function playAutoCoinFlipModal(firstPlayerId) {
+    const modal = el('coin-flip-modal');
+    const coinEl = el('coin-3d-el');
+    const banner = el('coin-result-banner');
+    if (!modal || !coinEl || !banner) return;
+
+    const p1 = engine.players[1];
+    const p2 = engine.players[2];
+    if (el('coin-p1-label')) el('coin-p1-label').textContent = p1 ? p1.name : 'Người chơi 1';
+    if (el('coin-p2-label')) el('coin-p2-label').textContent = p2 ? p2.name : 'Người chơi 2';
+
+    banner.className = 'coin-result-banner';
+    banner.textContent = '🪙 Đang tung đồng xu...';
+
+    coinEl.style.transition = 'none';
+    coinEl.style.transform = 'rotateY(0deg)';
+    modal.classList.remove('hidden');
+    void coinEl.offsetWidth;
+
+    if (window.SFX && typeof window.SFX.diceRoll === 'function') window.SFX.diceRoll();
+
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const targetDeg = firstPlayerId === 1 ? 1800 : 1980; // 1800deg = Blue front, 1980deg = Red back
+    coinEl.style.transition = 'transform 1.45s cubic-bezier(0.2, 0.82, 0.22, 1)';
+    coinEl.style.transform = `rotateY(${targetDeg}deg)`;
+
+    await sleep(1500);
+
+    if (window.SFX && typeof window.SFX.diceLock === 'function') window.SFX.diceLock(true);
+    if (firstPlayerId === 1) {
+      banner.classList.add('win-blue');
+      banner.textContent = `⚔️ ${p1 ? p1.name : 'Người chơi 1'} đi trước!`;
+    } else {
+      banner.classList.add('win-red');
+      banner.textContent = `⚔️ ${p2 ? p2.name : 'Người chơi 2'} đi trước!`;
+    }
+
+    await sleep(1150);
+    modal.classList.add('hidden');
+  }
+
   function launchArenaWithConfig(config) {
     el('online-modal').classList.add('hidden');
+    if (el('online-opponent-left-modal')) el('online-opponent-left-modal').classList.add('hidden');
+    if (el('confirm-exit-modal')) el('confirm-exit-modal').classList.add('hidden');
     engine.initGame(config);
 
     UIState.aiBusy = false;
     UIState.waitingRemote = false;
+    UIState.tutorialEnemySummoned = false;
+    UIState.onlineOpponentLeftShown = false;
+    hideOnlineWaitOverlay();
     UIState.placingDieUid = null;
     UIState.previewAnchor = null;
     UIState.aiNetSuggestions = [];
@@ -2036,11 +2200,17 @@
     startMatchElapsedClock();
     resetOnlineTurnTimer();
 
-    requestAnimationFrame(() => {
+    requestAnimationFrame(async () => {
       updateBoardCellSize();
       renderAll();
       initAllSwipeTracks();
+      await playAutoCoinFlipModal(engine.currentPlayer);
+      if (!el('game-screen').classList.contains('active') || engine.phase === 'GAMEOVER') return;
+      renderAll();
       showTurnNotificationBanner();
+      if ((engine.mode === 'ai' || engine.mode === 'campaign') && engine.currentPlayer === 2) {
+        await runAITurnSequence();
+      }
     });
   }
 
@@ -2083,9 +2253,28 @@
     return true;
   }
 
+  function startInteractiveTutorial() {
+    resetSeriesState(1);
+    launchArenaWithConfig({
+      mode: 'tutorial',
+      aiDifficulty: 'easy',
+      ruleTier: 'easy',
+      boardType: 'compact',
+      p1Char: 'yugi',
+      p2Char: 'joey',
+      p1Name: 'Bạn (Tân Thủ)',
+      p2Name: 'Joey (Huấn Luyện)',
+      p1Deck: window.DDM_DATA.CHARACTERS.yugi.defaultDeck,
+      p2Deck: window.DDM_DATA.CHARACTERS.joey.defaultDeck
+    });
+  }
+
   function returnToHome() {
     UIState.aiBusy = false;
     UIState.waitingRemote = false;
+    hideOnlineWaitOverlay();
+    clearTutorialHighlights();
+    if (el('tutorial-coach-bar')) el('tutorial-coach-bar').classList.add('hidden');
     stopOnlineTurnTimer();
     stopMatchElapsedClock();
     window.SFX.stopBGM();
@@ -2516,6 +2705,9 @@
       `;
     }).join('');
 
+    if (engine.mode === 'tutorial') {
+      clearTutorialHighlights();
+    }
     el('dice-modal').classList.remove('hidden');
     window.SFX.diceRoll();
 
@@ -2601,12 +2793,16 @@
       });
 
       const contBtn = el('btn-dice-continue');
-      contBtn.textContent = 'Bỏ Qua Triệu Hồi';
-      contBtn.classList.remove('hidden');
-      contBtn.onclick = () => {
-        el('dice-modal').classList.add('hidden');
-        requestSkipSummonConfirmation('DICE_MODAL');
-      };
+      if (engine.mode === 'tutorial') {
+        contBtn.classList.add('hidden');
+      } else {
+        contBtn.textContent = 'Bỏ Qua Triệu Hồi';
+        contBtn.classList.remove('hidden');
+        contBtn.onclick = () => {
+          el('dice-modal').classList.add('hidden');
+          requestSkipSummonConfirmation('DICE_MODAL');
+        };
+      }
     } else {
       const contBtn = el('btn-dice-continue');
       contBtn.textContent = 'Vào Pha Hành Động ⚔️';
@@ -2617,12 +2813,23 @@
         renderAll();
       };
     }
+    if (engine.mode === 'tutorial') {
+      renderTutorialCoach();
+    }
   }
 
   async function executeHumanRoll() {
     UIState.selectedUnitId = null;
     UIState.actionSubMode = 'MOVE';
-    const rollData = engine.rollSelectedDice();
+    const forcedTutorialFaces = (engine.mode === 'tutorial')
+      ? (engine.turnNumber === 1 ? [0, 1, 3] : [3, 4, 5])
+      : null;
+    const rollData = engine.rollSelectedDice(forcedTutorialFaces);
+    if (engine.mode === 'tutorial' && engine.turnNumber >= 2) {
+      const p1 = engine.players[1];
+      if (p1.crests.MOVE < 8) p1.crests.MOVE = 8;
+      if (p1.crests.ATK < 3) p1.crests.ATK = 3;
+    }
     if (engine.mode === 'online') {
       online.send({
         type: 'ROLL_DICE',
@@ -2631,6 +2838,7 @@
       });
     }
     await play3DDiceRollModal(rollData, false);
+    renderTutorialCoach();
   }
 
   // ==================== HUMAN SUMMON PLACEMENT + AI OPTIMAL NET ADVISOR (BUG #3) ====================
@@ -2751,6 +2959,13 @@
   async function handleCellTap(x, y) {
     if (engine.phase === 'GAMEOVER') return;
 
+    if (engine.mode === 'tutorial') {
+      if (!UIState.tutorialTargetCell) return;
+      if (UIState.tutorialTargetCell !== 'PLACEMENT') {
+        if (x !== UIState.tutorialTargetCell.x || y !== UIState.tutorialTargetCell.y) return;
+      }
+    }
+
     if (!isLocalHumanTurn()) {
       const u = engine.getUnitAt(x, y);
       const g = engine.grid[y][x];
@@ -2774,6 +2989,11 @@
       const isSameSpot = UIState.previewAnchor && UIState.previewAnchor.x === x && UIState.previewAnchor.y === y;
       UIState.previewAnchor = { x, y };
       const check = engine.canPlaceDungeon(engine.currentPlayer, x, y, UIState.netIndex, UIState.netRotation, UIState.netFlipped);
+      if (engine.mode === 'tutorial') {
+        window.SFX.click();
+        renderAll();
+        return;
+      }
       if ((isDesktop || isSameSpot) && check.valid) {
         confirmDungeonPlacement();
       } else {
@@ -2817,6 +3037,7 @@
               window.SFX.step();
               if (mv.relicPickup) spawnFloatingText(mv.relicPickup.x, mv.relicPickup.y, `💎 ${mv.relicPickup.bonusText}`, '#fde047');
               UIState.inspectedEntity = { type: 'UNIT', data: selUnit };
+              UIState.mobileActionMenuClosed = false;
               renderAll();
             }
             return;
@@ -2878,7 +3099,67 @@
     board.classList.add('screen-shake');
   }
 
-  function promptHumanDefenseReaction(attacker, defender) {
+  function hideOnlineWaitOverlay() {
+    if (UIState.onlineWaitTimer) {
+      clearInterval(UIState.onlineWaitTimer);
+      UIState.onlineWaitTimer = null;
+    }
+    UIState.onlineWaitPendingAttack = null;
+    const ov = el('online-wait-overlay');
+    if (ov) ov.classList.add('hidden');
+  }
+
+  function showOnlineWaitOverlay(attacker, defender, timeoutSec = 18) {
+    hideOnlineWaitOverlay();
+    const atkM = window.DDM_DATA.MONSTER_DB[attacker.monsterId];
+    const defM = window.DDM_DATA.MONSTER_DB[defender.monsterId];
+    const defPlayer = engine.players[defender.owner];
+    const opts = engine.getDefenseOptions(attacker.id, defender.id);
+
+    el('online-wait-title').textContent = `Đang chờ ${defPlayer ? defPlayer.name : 'đối phương'} chọn kỹ năng phòng thủ...`;
+    el('online-wait-preview').innerHTML = `
+      <div class="combatant-col"><div class="c-art">${atkM.svg}</div><strong>${starsOf(atkM.level)} ${atkM.name}</strong><span style="color:#f87171">⚔️ ${opts.atkVal}</span></div>
+      <div class="vs-sword">⚔️⏳</div>
+      <div class="combatant-col"><div class="c-art">${defM.svg}</div><strong>${starsOf(defM.level)} ${defM.name}</strong><span style="color:#4ade80">❤️ ${defender.hp} · 🛡️ ${opts.defVal}</span></div>
+    `;
+    const subParts = [];
+    if (opts.canDefend) subParts.push('Bật Khiên 🛡️');
+    if (opts.canTrap && opts.trapInfo) subParts.push(`Bẫy ${opts.trapInfo.name} ⚡`);
+    el('online-wait-sub').textContent = subParts.length > 0
+      ? `Đối thủ đang quyết định dùng ${subParts.join(' / ')} hay Chịu Đòn`
+      : 'Đang đồng bộ kết quả giao tranh với đối thủ';
+
+    let remain = timeoutSec;
+    const fillEl = el('online-wait-timer-fill');
+    const cdEl = el('online-wait-countdown');
+    if (fillEl) fillEl.style.width = '100%';
+    if (cdEl) cdEl.textContent = `⏱️ Tự động tiếp tục sau ${remain}s`;
+
+    UIState.onlineWaitPendingAttack = { attackerId: attacker.id, defenderId: defender.id };
+    el('online-wait-overlay').classList.remove('hidden');
+
+    UIState.onlineWaitTimer = setInterval(async () => {
+      remain -= 1;
+      const pct = Math.max(0, (remain / timeoutSec) * 100);
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      if (cdEl) cdEl.textContent = `⏱️ Tự động tiếp tục sau ${Math.max(0, remain)}s`;
+      if (remain <= 0) {
+        const pending = UIState.onlineWaitPendingAttack;
+        hideOnlineWaitOverlay();
+        if (UIState.waitingRemote && pending) {
+          UIState.waitingRemote = false;
+          const cRes = engine.resolveUnitCombat(pending.attackerId, pending.defenderId, 'NONE');
+          if (cRes.ok) {
+            await presentUnitCombatCutin(cRes);
+            if (!engine.getUnitById(UIState.selectedUnitId)) UIState.selectedUnitId = null;
+            renderAll();
+          }
+        }
+      }
+    }, 1000);
+  }
+
+  function promptHumanDefenseReaction(attacker, defender, config = {}) {
     return new Promise(resolve => {
       const opts = engine.getDefenseOptions(attacker.id, defender.id);
       if (!opts.canDefend && !opts.canTrap) { resolve('NONE'); return; }
@@ -2907,13 +3188,49 @@
 
       const btnWrap = el('reaction-buttons');
       btnWrap.innerHTML = btns.join('');
+
+      let settled = false;
+      const timerWrap = el('reaction-timer-wrap');
+      const timerText = el('reaction-timer-text');
+      const timerFill = el('reaction-timer-fill');
+      const clearReactionTimer = () => {
+        if (UIState.reactionTimerHandle) {
+          clearInterval(UIState.reactionTimerHandle);
+          UIState.reactionTimerHandle = null;
+        }
+        if (timerWrap) timerWrap.classList.add('hidden');
+      };
+
+      const finish = (choice) => {
+        if (settled) return;
+        settled = true;
+        clearReactionTimer();
+        el('reaction-modal').classList.add('hidden');
+        resolve(choice);
+      };
+
+      clearReactionTimer();
+      const timeoutSec = Number(config.timeoutSec) || 0;
+      if (timeoutSec > 0 && timerWrap && timerText && timerFill) {
+        let left = timeoutSec;
+        timerWrap.classList.remove('hidden');
+        timerText.textContent = `⏱️ Còn ${left}s để chọn kỹ năng phòng thủ / bẫy...`;
+        timerFill.style.width = '100%';
+        UIState.reactionTimerHandle = setInterval(() => {
+          left -= 1;
+          timerText.textContent = `⏱️ Còn ${Math.max(0, left)}s để chọn kỹ năng phòng thủ / bẫy...`;
+          timerFill.style.width = `${Math.max(0, (left / timeoutSec) * 100)}%`;
+          if (left <= 0) finish('NONE');
+        }, 1000);
+      }
+
+      if (window.SFX && typeof window.SFX.turnNotify === 'function') {
+        window.SFX.turnNotify();
+      }
       el('reaction-modal').classList.remove('hidden');
 
       btnWrap.querySelectorAll('button').forEach(b => {
-        b.addEventListener('click', () => {
-          el('reaction-modal').classList.add('hidden');
-          resolve(b.dataset.react);
-        });
+        b.addEventListener('click', () => finish(b.dataset.react));
       });
     });
   }
@@ -2936,12 +3253,15 @@
     if (engine.mode === 'online' && defender.owner !== online.myPlayerId) {
       UIState.waitingRemote = true;
       renderPhaseBanner();
+      showOnlineWaitOverlay(attacker, defender, 18);
       online.send({ type: 'ATTACK_UNIT_REQ', attackerId: attacker.id, defenderId: defender.id });
       return;
     }
 
     let reaction = 'NONE';
-    if ((engine.mode === 'ai' || engine.mode === 'campaign') && defender.owner === 2) {
+    if (engine.mode === 'tutorial' && defender.owner === 2) {
+      reaction = 'NONE';
+    } else if ((engine.mode === 'ai' || engine.mode === 'campaign') && defender.owner === 2) {
       reaction = ai.decideDefenseReaction(attacker.id, defender.id);
     } else {
       reaction = await promptHumanDefenseReaction(attacker, defender);
@@ -2982,8 +3302,75 @@
     renderAll();
     showTurnNotificationBanner();
 
+    if (engine.mode === 'tutorial' && engine.currentPlayer === 2 && engine.phase !== 'GAMEOVER') {
+      await runTutorialOpponentTurn();
+      return;
+    }
+
     if ((engine.mode === 'ai' || engine.mode === 'campaign') && engine.currentPlayer === 2 && engine.phase !== 'GAMEOVER') {
       await runAITurnSequence();
+    }
+  }
+
+  async function runTutorialOpponentTurn() {
+    if (UIState.aiBusy) return;
+    UIState.aiBusy = true;
+    renderAll();
+
+    try {
+      await sleep(500);
+      if (!UIState.tutorialEnemySummoned) {
+        // Opponent's Turn 1: Real dice roll + first summon from empty board, then link bridge!
+        const rollData = engine.rollSelectedDice([0, 1, 3]);
+        await play3DDiceRollModal(rollData, true);
+        renderAll();
+
+        if (engine.phase === 'SUMMON' && rollData.summonableDice.length > 0) {
+          const chosenDie = rollData.summonableDice[0];
+          const placement = ai.findBestDungeonPlacement(chosenDie);
+          if (placement) {
+            await sleep(280);
+            const sumRes = engine.placeDungeonAndSummon(2, chosenDie.dieUid, placement.x, placement.y, placement.netIdx, placement.rot, placement.flip);
+            if (sumRes.ok) {
+              // Tune tutorial enemy unit to gentle stats so player defeats it cleanly on Turn 2
+              sumRes.unit.hp = 10;
+              sumRes.unit.maxHp = 10;
+              sumRes.unit.baseAtk = 10;
+              sumRes.unit.def = 8;
+              window.SFX.dimensionUnfold();
+              setUnfoldStagger(sumRes.coords, placement.x, placement.y);
+              engine.ensureTutorialBridgeConnected();
+              // Advance opponent's tutorial monster to the center of the bridge (midX, 7) so player can reach it in 1 crisp move!
+              const midX = Math.floor(engine.cols / 2);
+              if (!engine.getUnitAt(midX, 7)) {
+                sumRes.unit.x = midX;
+                sumRes.unit.y = 7;
+              }
+              UIState.tutorialEnemySummoned = true;
+              renderAll();
+              await sleep(520);
+              UIState.unfoldedCellsAnim.clear();
+            } else {
+              engine.skipSummon();
+            }
+          } else {
+            engine.skipSummon();
+          }
+        }
+      } else {
+        await sleep(350);
+      }
+
+      engine.endTurn();
+      const p1 = engine.players[1];
+      if (p1) {
+        if (p1.crests.MOVE < 10) p1.crests.MOVE = 10;
+        if (p1.crests.ATK < 3) p1.crests.ATK = 3;
+      }
+    } finally {
+      UIState.aiBusy = false;
+      renderAll();
+      showTurnNotificationBanner();
     }
   }
 
@@ -3139,7 +3526,11 @@
 
     let rewardNotice = '';
     if (wonThisGame && engine.mode !== 'pvp') {
-      if (engine.mode === 'campaign') {
+      if (engine.mode === 'tutorial') {
+        Profile.gold += 100;
+        saveProfile('🎓 Hoàn thành Hướng Dẫn (+100 🪙 Vàng)!');
+        rewardNotice = '🎓 Hoàn thành Hướng Dẫn Chơi: +100 🪙 Vàng!';
+      } else if (engine.mode === 'campaign') {
         const st = window.DDM_DATA.CAMPAIGN_STAGES.find(s => s.stage === UIState.campaignStage);
         if (st) {
           const isFirstClear = st.stage > (Profile.clearedStage || 0);
@@ -3155,7 +3546,7 @@
             Object.keys(window.DDM_DATA.UNIVERSES).forEach(u => {
               if (!Profile.unlockedUniverses.includes(u)) Profile.unlockedUniverses.push(u);
             });
-            notices.push('🌌 MỞ KHÓA ĐA VŨ TRỤ (Naruto · Dragon Ball · One Piece · Pokémon · Liên Minh)!');
+            notices.push('🌌 MỞ KHÓA ĐA VŨ TRỤ (Naruto · Dragon Ball · One Piece · Pokémon · Liên Minh · Nintendo)!');
           }
           if (UIState.campaignStage < window.DDM_DATA.CAMPAIGN_STAGES.length) {
             UIState.campaignStage = Math.min(window.DDM_DATA.CAMPAIGN_STAGES.length, Profile.clearedStage + 1);
@@ -3183,26 +3574,371 @@
       el('gameover-icon').textContent = '💀';
     }
 
-    el('gameover-title').textContent = wonThisGame ? `🏆 ${winnerPlayer.name.toUpperCase()} CHIẾN THẮNG!` : '💀 THẤT BẠI!';
-    el('gameover-subtitle').textContent = `${winnerPlayer.name} chiến thắng sau ${engine.turnNumber} lượt (${elapsedStr})!`;
-    el('btn-rematch').textContent = (engine.mode === 'campaign' && wonThisGame) ? `🏰 Tiếp Ải ${UIState.campaignStage}` : '🔄 Đấu Lại';
+    clearTutorialHighlights();
+    if (el('tutorial-coach-bar')) el('tutorial-coach-bar').classList.add('hidden');
+
+    el('gameover-title').textContent = (engine.mode === 'tutorial' && wonThisGame)
+      ? '🎉 CHÚC MỪNG HOÀN THÀNH HƯỚNG DẪN!'
+      : (wonThisGame ? `🏆 ${winnerPlayer.name.toUpperCase()} CHIẾN THẮNG!` : '💀 THẤT BẠI!');
+    el('gameover-subtitle').textContent = (engine.mode === 'tutorial' && wonThisGame)
+      ? 'Bạn đã nắm vững toàn bộ cách chơi Dungeon Dice Monsters! Sẵn sàng bước vào trận đấu thật chưa?'
+      : `${winnerPlayer.name} chiến thắng sau ${engine.turnNumber} lượt (${elapsedStr})!`;
+    if (engine.mode === 'tutorial' && wonThisGame) {
+      el('gameover-icon').textContent = '🎉';
+      el('btn-rematch').textContent = '🏠 Về Trang Chủ Chọn Chúa Tể & Chế Độ Chơi';
+      if (el('btn-gameover-home')) el('btn-gameover-home').classList.add('hidden');
+    } else {
+      el('btn-rematch').textContent = (engine.mode === 'campaign' && wonThisGame) ? `🏰 Tiếp Ải ${UIState.campaignStage}` : '🔄 Đấu Lại';
+      if (el('btn-gameover-home')) el('btn-gameover-home').classList.remove('hidden');
+    }
 
     const scoreBox = el('series-scoreboard');
     if (rewardNotice) {
       scoreBox.classList.remove('hidden');
-      scoreBox.innerHTML = `<div style="color:#ffd166; font-size:0.84rem; font-weight:700">${rewardNotice}</div>`;
+      const extraHint = (engine.mode === 'tutorial' && wonThisGame)
+        ? `<div style="color:#7dd3fc; font-size:0.78rem; margin-top:4px">💡 Quay về Trang Chủ để chọn <strong>Chúa Tể Đa Vũ Trụ</strong> &amp; <strong>Chế Độ Chơi</strong> yêu thích (Cốt Truyện, Tự Do, 2P, Online)!</div>`
+        : '';
+      scoreBox.innerHTML = `<div style="color:#ffd166; font-size:0.84rem; font-weight:700">${rewardNotice}</div>${extraHint}`;
     } else {
       scoreBox.classList.add('hidden');
       scoreBox.innerHTML = '';
     }
 
     el('gameover-avatar').innerHTML = charObj.svg;
-    el('gameover-quote').textContent = `“${charObj.quote}”`;
+    el('gameover-quote').textContent = (engine.mode === 'tutorial' && wonThisGame)
+      ? '“Xuất sắc lắm, Đấu Sĩ mới! Hãy bước vào Đấu Trường Thật và chinh phục danh hiệu Vua Trò Chơi!”'
+      : `“${charObj.quote}”`;
     el('gameover-modal').classList.remove('hidden');
   }
 
   // ==================== MASTER RENDERERS ====================
+  const TUT_ALWAYS_ALLOWED_IDS = new Set([
+    'btn-bgm-toggle',
+    'btn-sound-toggle',
+    'btn-exit-home',
+    'btn-desk-bgm',
+    'btn-desk-sfx',
+    'btn-desk-home',
+    'btn-exit-tutorial'
+  ]);
+
+  let currentTutorialHighlightEls = [];
+  let currentTutorialExtraCutouts = [];
+
+  function clearTutorialHighlights() {
+    currentTutorialHighlightEls = [];
+    currentTutorialExtraCutouts = [];
+    document.querySelectorAll('.tut-highlight').forEach(node => node.classList.remove('tut-highlight'));
+    document.querySelectorAll('button[data-tut-disabled="1"]').forEach(btn => {
+      const prevDisabled = btn.dataset.tutPrevDisabled === '1';
+      btn.disabled = prevDisabled;
+      delete btn.dataset.tutDisabled;
+      delete btn.dataset.tutPrevDisabled;
+    });
+    document.body.classList.remove('tut-spotlight-lock');
+    const maskEl = el('tutorial-spotlight-mask');
+    const holesEl = el('tut-cutout-holes');
+    if (maskEl) maskEl.classList.add('hidden');
+    if (holesEl) holesEl.innerHTML = '';
+  }
+
+  function updateTutorialSpotlightCutouts() {
+    const maskEl = el('tutorial-spotlight-mask');
+    const holesEl = el('tut-cutout-holes');
+    if (!maskEl || !holesEl) return;
+    if (engine.mode !== 'tutorial' || engine.phase === 'GAMEOVER' || (currentTutorialHighlightEls.length === 0 && currentTutorialExtraCutouts.length === 0)) {
+      maskEl.classList.add('hidden');
+      holesEl.innerHTML = '';
+      return;
+    }
+
+    const targets = [...currentTutorialHighlightEls, ...currentTutorialExtraCutouts];
+    const coachBar = el('tutorial-coach-bar');
+    if (coachBar && !coachBar.classList.contains('hidden')) targets.push(coachBar);
+    TUT_ALWAYS_ALLOWED_IDS.forEach(id => {
+      const node = el(id);
+      if (node) targets.push(node);
+    });
+
+    const rects = [];
+    targets.forEach(node => {
+      if (!node || node.classList.contains('hidden')) return;
+      const r = node.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      const pad = node === coachBar ? 4 : 6;
+      const x = Math.max(0, r.left - pad);
+      const y = Math.max(0, r.top - pad);
+      const w = r.width + pad * 2;
+      const h = r.height + pad * 2;
+      rects.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="10" ry="10" fill="#000000" />`);
+    });
+
+    if (rects.length === 0) {
+      maskEl.classList.add('hidden');
+      holesEl.innerHTML = '';
+      return;
+    }
+    holesEl.innerHTML = rects.join('');
+    maskEl.classList.remove('hidden');
+  }
+
+  function applyTutorialSpotlightAndLock(highlightEls, opts = {}) {
+    const visibleHighlights = (highlightEls || []).filter(node => {
+      if (!node || node.classList.contains('hidden')) return false;
+      const r = node.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+    const extraCutouts = (opts.extraCutouts || []).filter(Boolean);
+    const extraAllowed = (opts.extraAllowed || []).filter(Boolean);
+    const allowBoard = !!opts.allowBoard;
+
+    currentTutorialHighlightEls = visibleHighlights;
+    currentTutorialExtraCutouts = extraCutouts;
+    visibleHighlights.forEach(node => node.classList.add('tut-highlight'));
+
+    // Disable all buttons in game-screen and dice-modal EXCEPT highlighted/allowed ones and Music/SFX/Exit controls
+    const allowedContainers = [...visibleHighlights, ...extraAllowed];
+    const isAllowedBtn = (btn) => {
+      if (btn.id && TUT_ALWAYS_ALLOWED_IDS.has(btn.id)) return true;
+      return allowedContainers.some(h => h === btn || h.contains(btn));
+    };
+
+    const scopes = [el('game-screen'), el('dice-modal')].filter(Boolean);
+    scopes.forEach(scope => {
+      scope.querySelectorAll('button').forEach(btn => {
+        if (isAllowedBtn(btn)) return;
+        btn.dataset.tutPrevDisabled = btn.disabled ? '1' : '0';
+        btn.dataset.tutDisabled = '1';
+        btn.disabled = true;
+      });
+    });
+
+    if (visibleHighlights.length > 0 || extraCutouts.length > 0) {
+      document.body.classList.toggle('tut-spotlight-lock', !allowBoard);
+      updateTutorialSpotlightCutouts();
+      requestAnimationFrame(() => updateTutorialSpotlightCutouts());
+    } else {
+      document.body.classList.remove('tut-spotlight-lock');
+      const maskEl = el('tutorial-spotlight-mask');
+      if (maskEl) maskEl.classList.add('hidden');
+    }
+  }
+
+  window.addEventListener('resize', () => {
+    if (engine.mode === 'tutorial' && currentTutorialHighlightEls.length > 0) {
+      updateTutorialSpotlightCutouts();
+    }
+  });
+
+  function getBestTutorialMoveTarget(unit, goalX, goalY) {
+    if (!unit) return null;
+    const reachable = engine.getReachableCells(unit.id);
+    if (!reachable || reachable.size === 0) return null;
+    let best = null;
+    let bestDist = Infinity;
+    reachable.forEach((_, key) => {
+      const [cx, cy] = String(key).split(',').map(Number);
+      const d = Math.abs(cx - goalX) + Math.abs(cy - goalY);
+      if (d < bestDist) {
+        bestDist = d;
+        best = { x: cx, y: cy };
+      }
+    });
+    return best;
+  }
+
+  function computeTutorialState() {
+    const p1Units = engine.units.filter(u => u.owner === 1 && !u.isItem);
+    const p2Units = engine.units.filter(u => u.owner === 2 && !u.isItem);
+    const p2 = engine.players[2];
+    const diceModalOpen = el('dice-modal') && !el('dice-modal').classList.contains('hidden');
+    const summonChoicesOpen = el('summon-choices') && !el('summon-choices').classList.contains('hidden');
+    const diceContinueOpen = el('btn-dice-continue') && !el('btn-dice-continue').classList.contains('hidden');
+
+    let step = 1;
+    let title = 'Đổ 3 Xúc Xắc';
+    let body = 'Bấm nút <strong>[🎲 ĐỔ 3 XÚC XẮC]</strong> đang phát sáng để gieo 3 viên xúc xắc cùng cấp ⭐!';
+    let highlightEls = [];
+    let spotlightOpts = {};
+    let targetCell = null;
+
+    if (UIState.aiBusy || engine.currentPlayer !== 1) {
+      step = UIState.tutorialEnemySummoned ? 6 : 4;
+      title = 'Lượt Đối Thủ (Huấn Luyện)';
+      body = UIState.tutorialEnemySummoned
+        ? 'Đối thủ đang kết thúc nhanh lượt huấn luyện để trả lượt lại cho bạn...'
+        : 'Hãy quan sát: Đối thủ đang đổ xúc xắc và triệu hồi quái thú đầu tiên từ bàn cờ trống!';
+    } else if (diceModalOpen && !summonChoicesOpen && !diceContinueOpen) {
+      step = engine.turnNumber === 1 ? 1 : (p2Units.length > 0 ? 5 : 7);
+      title = 'Đang Lăn 3 Viên Xúc Xắc 3D...';
+      body = 'Hãy quan sát 3 mặt xúc xắc đang xoay để thu hoạch Ấn Ký hoặc Triệu Hồi!';
+    } else if (diceModalOpen && !summonChoicesOpen && diceContinueOpen) {
+      step = p2Units.length > 0 ? 5 : 7;
+      title = 'Thu Hoạch Ấn Ký · Vào Pha Hành Động';
+      body = 'Bạn vừa thu hoạch thêm Ấn Ký! Bấm nút <strong>[Vào Pha Hành Động ⚔️]</strong> đang phát sáng để tiếp tục!';
+      highlightEls = [el('btn-dice-continue')];
+      spotlightOpts = { extraCutouts: [el('dice-modal').querySelector('.dice-modal-box')] };
+    } else if (diceModalOpen && summonChoicesOpen) {
+      step = 2;
+      title = 'Chọn Quái Thú Triệu Hồi';
+      body = 'Bạn vừa ra <strong>2 mặt ⭐ cùng cấp</strong>! Bấm chọn <strong>1 quái thú</strong> bên dưới để mở đường hầm!';
+      highlightEls = [el('summon-choices')];
+      spotlightOpts = { extraCutouts: [el('dice-modal').querySelector('.dice-modal-box')] };
+    } else if (engine.phase === 'ROLL' && p1Units.length === 0) {
+      step = 1;
+      title = 'Đổ 3 Xúc Xắc (Bàn Cờ Trống)';
+      body = 'Trận đấu vừa bắt đầu, chưa ai có quân nào! Bấm <strong>[🎲 ĐỔ 3 XÚC XẮC]</strong> để gieo 3 viên ⭐ đầu tiên!';
+      highlightEls = [el('btn-roll-dice')];
+    } else if (engine.phase === 'SUMMON' && p1Units.length === 0) {
+      step = 3;
+      title = 'Đặt Đường Hầm & Triệu Hồi Quân Đầu Tiên';
+      if (!UIState.previewAnchor || !engine.canPlaceDungeon(
+        engine.currentPlayer,
+        UIState.previewAnchor.x,
+        UIState.previewAnchor.y,
+        UIState.netIndex,
+        UIState.netRotation,
+        UIState.netFlipped
+      ).valid) {
+        UIState.previewAnchor = findDefaultValidSpot(engine.currentPlayer);
+      }
+      targetCell = null;
+      body = 'Hình đường hầm 6 ô đầu tiên đã đặt sẵn và <strong>phát sáng ngay trước Chúa Tể</strong>! Hãy bấm nút <strong>[✅ Đặt]</strong> để triệu hồi quân ra sân!';
+      if (el('btn-net-confirm')) el('btn-net-confirm').disabled = false;
+      highlightEls = [el('btn-net-confirm')];
+      spotlightOpts = {
+        allowBoard: false,
+        extraCutouts: [el('dungeon-board')]
+      };
+    } else if (engine.phase === 'ACTION' && !UIState.tutorialEnemySummoned) {
+      step = 4;
+      title = 'Kết Thúc Lượt 1 (⏭️)';
+      body = 'Bạn đã triệu hồi quân đầu tiên thành công! Bấm <strong>[⏭️ Hết Lượt]</strong> để đối thủ triệu hồi quân và nối thông đường hầm!';
+      highlightEls = [el('btn-end-turn')];
+    } else if (engine.phase === 'ROLL' && UIState.tutorialEnemySummoned && p2Units.length > 0) {
+      step = 5;
+      title = 'Lượt 2 · Đổ Xúc Xắc Thu Ấn Ký';
+      body = 'Đối thủ đã gọi quân và đường hầm đã nối thông! Bấm <strong>[🎲 ĐỔ 3 XÚC XẮC]</strong> để bước vào Pha Hành Động!';
+      highlightEls = [el('btn-roll-dice')];
+    } else if (engine.phase === 'ACTION' && p2Units.length > 0) {
+      const u1 = p1Units[0];
+      const enemy = p2Units[0];
+      const isAdj = u1 && (Math.abs(u1.x - enemy.x) + Math.abs(u1.y - enemy.y) === 1);
+      if (u1 && !isAdj) {
+        step = 5;
+        title = 'Di Chuyển Áp Sát Quái Địch (👟)';
+        if (engine.players[1].crests.MOVE < 10) engine.players[1].crests.MOVE = 10;
+        if (UIState.selectedUnitId !== u1.id) {
+          body = 'Chạm vào <strong>quái thú của bạn đang phát sáng</strong> trên bàn cờ để chọn di chuyển!';
+          targetCell = { x: u1.x, y: u1.y };
+        } else {
+          const mvSpot = getBestTutorialMoveTarget(u1, enemy.x, enemy.y);
+          if (mvSpot) {
+            body = 'Chạm vào <strong>ô phát sáng</strong> ngay sát quái thú địch để áp sát!';
+            targetCell = mvSpot;
+          } else {
+            body = 'Bấm <strong>[⏭️ Hết Lượt]</strong> để nạp thêm Ấn Bước Chân!';
+            highlightEls = [el('btn-end-turn')];
+          }
+        }
+      } else if (u1 && !u1.attackedThisTurn) {
+        step = 6;
+        title = 'Đánh Thường Tiêu Diệt Quái Địch (⚔️)';
+        if (UIState.selectedUnitId !== u1.id) {
+          body = 'Chạm vào <strong>quái thú của bạn đang phát sáng</strong>!';
+          targetCell = { x: u1.x, y: u1.y };
+        } else if (UIState.actionSubMode !== 'ATTACK') {
+          body = 'Bấm nút <strong>[⚔️ Đánh Thường]</strong> đang phát sáng để mở tầm đánh!';
+          highlightEls = [el('btn-act-normal-atk')];
+        } else {
+          body = 'Chạm thẳng vào <strong>quái thú địch đang phát sáng ĐỎ</strong> để tiêu diệt nó!';
+          targetCell = { x: enemy.x, y: enemy.y };
+        }
+      } else {
+        step = 6;
+        title = 'Kết Thúc Lượt (⏭️)';
+        body = 'Mỗi quái thú đánh thường 1 lần/lượt. Bấm <strong>[⏭️ Hết Lượt]</strong> để sang lượt kết liễu Chúa Tể địch!';
+        highlightEls = [el('btn-end-turn')];
+      }
+    } else if (engine.phase === 'ROLL' && UIState.tutorialEnemySummoned && p2Units.length === 0) {
+      step = 7;
+      title = 'Lượt Cuối · Đổ Xúc Xắc Kết Liễu (🏆)';
+      body = 'Bấm <strong>[🎲 ĐỔ 3 XÚC XẮC]</strong> để bước vào Pha Hành Động và hạ gục Chúa Tể địch!';
+      highlightEls = [el('btn-roll-dice')];
+    } else if (engine.phase === 'ACTION' && UIState.tutorialEnemySummoned && p2Units.length === 0) {
+      const u1 = p1Units[0];
+      if (!u1 || u1.attackedThisTurn) {
+        step = 6;
+        title = 'Kết Thúc Lượt (⏭️)';
+        body = 'Quái địch đã bị hạ! Vì quái bạn đã đánh trong lượt này, bấm <strong>[⏭️ Hết Lượt]</strong> để sang lượt kết liễu Chúa Tể địch!';
+        highlightEls = [el('btn-end-turn')];
+      } else {
+        step = 7;
+        const isAdjLord = Math.abs(u1.x - p2.lordX) + Math.abs(u1.y - p2.lordY) === 1;
+        if (UIState.selectedUnitId !== u1.id) {
+          title = 'Chọn Quái Thú Tiến Công Chúa Tể (👑)';
+          body = 'Chạm vào <strong>quái thú của bạn đang phát sáng</strong> trên bàn cờ!';
+          targetCell = { x: u1.x, y: u1.y };
+        } else if (!isAdjLord) {
+          if (engine.players[1].crests.MOVE < 10) engine.players[1].crests.MOVE = 10;
+          const mvSpot = getBestTutorialMoveTarget(u1, p2.lordX, p2.lordY);
+          title = 'Tiến Sát Chúa Tể Địch (👑)';
+          if (mvSpot) {
+            body = 'Chạm vào <strong>ô phát sáng</strong> sát Chúa Tể địch (❤️1) ở đỉnh bàn cờ!';
+            targetCell = mvSpot;
+          } else {
+            body = 'Bấm <strong>[⏭️ Hết Lượt]</strong> để tiếp tục tiến công!';
+            highlightEls = [el('btn-end-turn')];
+          }
+        } else if (UIState.actionSubMode !== 'ATTACK') {
+          title = 'Tung Đòn Quyết Định! (🏆)';
+          body = 'Bấm nút <strong>[⚔️ Đánh Thường]</strong> đang phát sáng để chuẩn bị chém Chúa Tể địch!';
+          highlightEls = [el('btn-act-normal-atk')];
+        } else {
+          title = 'Hạ Chúa Tể & Chiến Thắng! (🏆)';
+          body = 'Chạm thẳng vào <strong>Chúa Tể địch (👑) đang phát sáng</strong> ở đỉnh bàn cờ để GIÀNH CHIẾN THẮNG!';
+          targetCell = { x: p2.lordX, y: p2.lordY };
+        }
+      }
+    }
+
+    return { step, title, body, highlightEls, spotlightOpts, targetCell };
+  }
+
+  function renderTutorialCoach() {
+    const bar = el('tutorial-coach-bar');
+    if (!bar) return;
+    clearTutorialHighlights();
+    UIState.tutorialTargetCell = null;
+    if (engine.mode !== 'tutorial' || engine.phase === 'GAMEOVER') {
+      bar.classList.add('hidden');
+      return;
+    }
+
+    const coinModalOpen = el('coin-flip-modal') && !el('coin-flip-modal').classList.contains('hidden');
+    if (coinModalOpen) {
+      bar.classList.add('hidden');
+      return;
+    }
+
+    bar.classList.remove('hidden');
+    const st = computeTutorialState();
+    UIState.tutorialTargetCell = st.targetCell;
+
+    el('tut-step-pill').textContent = `🎓 Bước ${st.step}/7`;
+    el('tut-step-title').textContent = st.title;
+    el('tut-progress-fill').style.width = `${Math.round((st.step / 7) * 100)}%`;
+    el('tut-coach-body').innerHTML = st.body;
+    applyTutorialSpotlightAndLock(st.highlightEls, st.spotlightOpts);
+  }
+
   function renderAll() {
+    clearTutorialHighlights();
+    if (engine.mode === 'tutorial' && engine.phase !== 'GAMEOVER') {
+      UIState.tutorialTargetCell = computeTutorialState().targetCell;
+    } else {
+      UIState.tutorialTargetCell = null;
+    }
     renderHUDs();
     renderPhaseBanner();
     renderDimensionToolbar();
@@ -3211,10 +3947,12 @@
     renderInspector();
     renderBattleLog();
     renderBoard();
+    renderTutorialCoach();
   }
 
   function formatHearts(n) {
-    return '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, 3 - n));
+    const safe = Math.max(0, Number(n) || 0);
+    return `${'❤️'.repeat(safe)}${'🖤'.repeat(Math.max(0, 3 - safe))} (${safe}/3)`;
   }
 
   function renderCrestChips(crestsObj) {
@@ -3574,7 +4312,7 @@
     targetContainer.innerHTML = `
       <div class="toolbar-info">
         <span>${starsOf(m.level)} ${m.name} (⚔️${engine.getUnitAtk(u)} · 🛡️${u.def})</span>
-        <small>${subHint}</small>
+        ${isMob ? '' : `<small>${subHint}</small>`}
       </div>
       <div class="toolbar-buttons">${buttons.join('')}</div>
     `;
@@ -3776,6 +4514,7 @@
           const pv = previewMap.get(key);
           classes.push(pv.valid ? 'preview-valid' : 'preview-invalid');
           if (pv.isCenter) classes.push('preview-center');
+          if (engine.mode === 'tutorial' && pv.valid) classes.push('tut-place-glow');
         } else if (firstSummonHints.has(key)) {
           classes.push('first-summon-hint');
         }
@@ -3787,6 +4526,10 @@
         if (skillValidTargets.has(key)) classes.push(isTeleportZone ? 'hl-teleport' : 'hl-magic');
         if (moveHighlights.has(key)) classes.push('hl-move');
         if (atkHighlights.has(key)) classes.push('hl-attack');
+        if (engine.mode === 'tutorial' && UIState.tutorialTargetCell && typeof UIState.tutorialTargetCell === 'object'
+          && UIState.tutorialTargetCell.x === x && UIState.tutorialTargetCell.y === y) {
+          classes.push('tut-target-cell');
+        }
 
         const unit = engine.getUnitAt(x, y);
         const relic = engine.getRelicAt(x, y);
@@ -3799,7 +4542,7 @@
         if (gCell.isLord !== 0) {
           const lp = engine.players[gCell.isLord];
           const lc = window.DDM_DATA.CHARACTERS[lp.charId];
-          inner = `<div class="board-entity ${gCell.isLord === 1 ? 'p1-unit' : 'p2-unit'}"><div class="unit-owner-ring"></div><span class="lord-tile-crown">👑</span>${lc.svg}</div>`;
+          inner = `<div class="board-entity ${gCell.isLord === 1 ? 'p1-unit' : 'p2-unit'}"><div class="unit-owner-ring"></div><span class="lord-tile-crown">👑</span>${lc.svg}<span class="lord-hearts-badge ${lp.hearts <= 1 ? 'low' : ''}">❤️${lp.hearts}</span></div>`;
         } else if (unit) {
           const m = window.DDM_DATA.MONSTER_DB[unit.monsterId];
           const hpPct = Math.max(0, Math.round((unit.hp / unit.maxHp) * 100));

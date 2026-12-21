@@ -63,6 +63,15 @@
       4: { hp: 46, atk: 46, def: 32 }
     };
     const base = statTable[lv] || statTable[1];
+    const ownerName = CHARS[cfg.owner] ? CHARS[cfg.owner].name : '';
+    const traits = [];
+    if (cfg.fly) traits.push('Bay vượt địa hình');
+    if ((cfg.spd || 1) > 1) traits.push(`Tốc độ ${cfg.spd} ô/1👟`);
+    if (cfg.role === 'def') traits.push('Phòng thủ kiên cố');
+    else if (cfg.role === 'mage') traits.push('Chuyên kỹ năng ma pháp');
+    else traits.push('Tấn công chủ lực');
+    const autoPassive = `Chiến binh ${cfg.tribe} đặc trưng của ${ownerName}: ${traits.join(' · ')}.`;
+
     const obj = {
       id: cfg.id,
       universe: cfg.uni,
@@ -76,7 +85,7 @@
       flying: !!cfg.fly,
       speed: cfg.spd || 1,
       faces: makeFaces(lv, cfg.role || 'atk'),
-      passiveDesc: cfg.passive || '',
+      passiveDesc: cfg.passive || autoPassive,
       svg: makeSvg(cfg.c1 || '#1d4ed8', cfg.c2 || '#ffd166', cfg.art || 'warrior')
     };
     if (cfg.skill) {
@@ -291,7 +300,59 @@
     { id: 'kabutops_pkmn', uni: 'pokemon', owner: 'brock', name: 'Lưỡi Hái Hóa Thạch Kabutops', tribe: 'Chiến Binh', lv: 3, hp: 33, atk: 37, def: 25, spd: 2, c1: '#78350f', c2: '#fde68a', art: 'warrior', skill: { name: 'Lưỡi Hái Đá Cổ Đại', fx: 'WIND_SPIRAL', val: 28 } },
     { id: 'omastar_pkmn', uni: 'pokemon', owner: 'brock', name: 'Ốc Cổ Đại Omastar', tribe: 'Thông Linh', lv: 3, hp: 35, atk: 33, def: 30, role: 'def', c1: '#0284c7', c2: '#fde68a', art: 'beast', skill: { name: 'Thủy Pháo Cổ Đại', fx: 'WATER', val: 27 } },
     { id: 'steelix_pkmn', uni: 'pokemon', owner: 'brock', name: 'Cự Xà Thép Steelix', tribe: 'Rồng', lv: 3, hp: 40, atk: 35, def: 34, role: 'def', c1: '#64748b', c2: '#e2e8f0', art: 'dragon', skill: { name: 'Đuôi Thép Nghiền Nát', fx: 'FIRE', val: 28 } },
-    { id: 'machamp_pkmn', uni: 'pokemon', owner: 'brock', name: 'Tứ Thủ Võ Thần Machamp', tribe: 'Chiến Binh', lv: 4, hp: 48, atk: 49, def: 34, c1: '#475569', c2: '#facc15', art: 'warrior', skill: { name: 'Liên Hoàn Tứ Quyền (Dynamic Punch)', fx: 'FIRE', val: 38, stun: true } }
+    { id: 'machamp_pkmn', uni: 'pokemon', owner: 'brock', name: 'Tứ Thủ Võ Thần Machamp', tribe: 'Chiến Binh', lv: 4, hp: 48, atk: 49, def: 34, c1: '#475569', c2: '#facc15', art: 'warrior', skill: { name: 'Liên Hoàn Tứ Quyền (Dynamic Punch)', fx: 'FIRE', val: 38, stun: true } },
+
+    // ==================== NINTENDO UNIVERSE (3 LORDS × 15 EXCLUSIVE DICE = 45) ====================
+    // --- MARIO (15 exclusive dice) ---
+    { id: 'goomba_nint', uni: 'nintendo', owner: 'mario', name: 'Nấm Nâu Goomba', tribe: 'Thông Linh', lv: 1, hp: 14, atk: 15, def: 12, spd: 2, role: 'speed', c1: '#92400e', c2: '#fde68a', art: 'beast' },
+    { id: 'koopa_troopa', uni: 'nintendo', owner: 'mario', name: 'Rùa Xanh Koopa Troopa', tribe: 'Chiến Binh', lv: 1, hp: 17, atk: 14, def: 17, role: 'def', c1: '#16a34a', c2: '#facc15', art: 'beast', trap: { name: 'Mai Rùa Phản Đòn', cost: 1, type: 'REFLECT', desc: 'Chặn đòn và phản lại sát thương từ mai rùa xanh!' } },
+    { id: 'toad_captain', uni: 'nintendo', owner: 'mario', name: 'Đội Trưởng Nấm Toad', tribe: 'Thông Linh', lv: 1, hp: 15, atk: 15, def: 14, spd: 2, role: 'speed', c1: '#dc2626', c2: '#f8fafc', art: 'warrior' },
+    { id: 'piranha_plant', uni: 'nintendo', owner: 'mario', name: 'Hoa Ăn Thịt Piranha', tribe: 'Ác Quỷ', lv: 1, hp: 15, atk: 16, def: 13, role: 'mage', c1: '#dc2626', c2: '#22c55e', art: 'fiend', skill: { name: 'Phun Cầu Lửa Ống Cống', fx: 'FIRE', val: 13, burn: 4 } },
+    { id: 'luigi_green', uni: 'nintendo', owner: 'mario', name: 'Hiệp Sĩ Xanh Luigi', tribe: 'Chiến Binh', lv: 2, hp: 25, atk: 25, def: 19, spd: 2, c1: '#15803d', c2: '#4ade80', art: 'warrior', skill: { name: 'Quả Cầu Lửa Xanh & Hút Ma', fx: 'FIRE', val: 21 } },
+    { id: 'yoshi_dino', uni: 'nintendo', owner: 'mario', name: 'Khủng Long Xanh Yoshi', tribe: 'Rồng', lv: 2, hp: 26, atk: 24, def: 19, spd: 2, c1: '#22c55e', c2: '#ef4444', art: 'dragon', skill: { name: 'Phóng Trứng Nổ Yoshi', fx: 'WIND_SPIRAL', val: 20, range: 3 } },
+    { id: 'princess_peach', uni: 'nintendo', owner: 'mario', name: 'Công Chúa Peach', tribe: 'Phù Thủy', lv: 2, hp: 24, atk: 21, def: 20, fly: true, role: 'mage', c1: '#ec4899', c2: '#fde047', art: 'mage', skill: { name: 'Vương Trượng Trái Tim', fx: 'LIGHT_BEAM', val: 19, stun: true } },
+    { id: 'king_boo_nint', uni: 'nintendo', owner: 'mario', name: 'Vua Bóng Ma King Boo', tribe: 'Ác Quỷ', lv: 2, hp: 23, atk: 24, def: 18, fly: true, role: 'mage', c1: '#e2e8f0', c2: '#a855f7', art: 'fiend', skill: { name: 'Bức Tranh Phong Ấn', fx: 'DARK_MAGIC', val: 20, stun: true } },
+    { id: 'donkey_kong', uni: 'nintendo', owner: 'mario', name: 'Đại Tinh Tinh Donkey Kong', tribe: 'Chiến Binh', lv: 3, hp: 38, atk: 38, def: 26, c1: '#78350f', c2: '#ef4444', art: 'beast', skill: { name: 'Cú Đấm Thùng Gỗ Nghiền Nát', fx: 'FIRE', val: 29, stun: true } },
+    { id: 'rosalina_luma', uni: 'nintendo', owner: 'mario', name: 'Nữ Thần Tinh Hà Rosalina', tribe: 'Phù Thủy', lv: 3, hp: 34, atk: 35, def: 25, fly: true, role: 'mage', c1: '#06b6d4', c2: '#fde047', art: 'mage', skill: { name: 'Mưa Sao Băng Luma', fx: 'LIGHT_BEAM', val: 28, splash: 10 } },
+    { id: 'fire_mario', uni: 'nintendo', owner: 'mario', name: 'Siêu Mario Hỏa Cầu', tribe: 'Chiến Binh', lv: 3, hp: 35, atk: 37, def: 24, c1: '#f8fafc', c2: '#ef4444', art: 'warrior', skill: { name: 'Liên Hoàn Hỏa Cầu', fx: 'FIRE', val: 28, burn: 8 } },
+    { id: 'bowser_jr', uni: 'nintendo', owner: 'mario', name: 'Hoàng Tử Rùa Bowser Jr.', tribe: 'Rồng', lv: 3, hp: 34, atk: 35, def: 24, fly: true, c1: '#16a34a', c2: '#f97316', art: 'dragon', skill: { name: 'Đại Bác Phi Thuyền Clown', fx: 'FIRE', val: 27, splash: 8 } },
+    { id: 'bowser_king', uni: 'nintendo', owner: 'mario', name: 'Đại Ma Vương Rùa Bowser', tribe: 'Rồng', lv: 4, hp: 50, atk: 49, def: 36, role: 'def', c1: '#15803d', c2: '#f97316', art: 'dragon', skill: { name: 'Hơi Thở Dung Nham Hủy Diệt', fx: 'FIRE', val: 39, burn: 10, splash: 12 } },
+    { id: 'dry_bowser', uni: 'nintendo', owner: 'mario', name: 'Cốt Long Ma Vương Dry Bowser', tribe: 'Ác Quỷ', lv: 4, hp: 48, atk: 47, def: 38, role: 'def', c1: '#334155', c2: '#38bdf8', art: 'fiend', skill: { name: 'Hắc Hỏa Xanh Địa Ngục', fx: 'DARK_MAGIC', val: 38, burn: 10 } },
+    { id: 'star_mario', uni: 'nintendo', owner: 'mario', name: 'Mario Siêu Sao Bất Tử', tribe: 'Chiến Binh', lv: 4, hp: 48, atk: 50, def: 35, fly: true, spd: 2, c1: '#facc15', c2: '#ef4444', art: 'warrior', skill: { name: 'Cú Đấm Siêu Sao Cầu Vồng', fx: 'LIGHT_BEAM', val: 40, splash: 14 } },
+
+    // --- LINK (15 exclusive dice) ---
+    { id: 'korok_forest', uni: 'nintendo', owner: 'link', name: 'Tinh Linh Rừng Korok', tribe: 'Thông Linh', lv: 1, hp: 14, atk: 14, def: 13, fly: true, role: 'speed', c1: '#16a34a', c2: '#fde047', art: 'beast' },
+    { id: 'bokoblin_scout', uni: 'nintendo', owner: 'link', name: 'Yêu Tinh Bokoblin', tribe: 'Ác Quỷ', lv: 1, hp: 16, atk: 16, def: 12, c1: '#b91c1c', c2: '#fb923c', art: 'fiend' },
+    { id: 'deku_scrub', uni: 'nintendo', owner: 'link', name: 'Mầm Cây Deku Scrub', tribe: 'Thông Linh', lv: 1, hp: 17, atk: 13, def: 16, role: 'def', c1: '#15803d', c2: '#a16207', art: 'beast' },
+    { id: 'cucco_swarm', uni: 'nintendo', owner: 'link', name: 'Gà Chiến Cucco Hyrule', tribe: 'Thông Linh', lv: 1, hp: 15, atk: 17, def: 12, fly: true, spd: 2, c1: '#f8fafc', c2: '#ef4444', art: 'beast', trap: { name: 'Bầy Cucco Báo Thù', cost: 1, type: 'REFLECT', desc: 'Khi bị đánh, bầy Cucco lao tới phản sát thương cực mạnh!' } },
+    { id: 'epona_steed', uni: 'nintendo', owner: 'link', name: 'Chiến Mã Huyền Thoại Epona', tribe: 'Thông Linh', lv: 2, hp: 25, atk: 25, def: 18, spd: 2, c1: '#92400e', c2: '#fef3c7', art: 'beast' },
+    { id: 'sheik_shadow', uni: 'nintendo', owner: 'link', name: 'Nhẫn Giả Bóng Đêm Sheik', tribe: 'Nhẫn Giả', lv: 2, hp: 23, atk: 26, def: 17, spd: 2, role: 'mage', c1: '#1e3a8a', c2: '#38bdf8', art: 'warrior', skill: { name: 'Đàn Hạc Bóng Tối Sheikah', fx: 'DARK_MAGIC', val: 20, stun: true } },
+    { id: 'daruk_goron', uni: 'nintendo', owner: 'link', name: 'Dũng Sĩ Nham Thạch Daruk', tribe: 'Chiến Binh', lv: 2, hp: 30, atk: 24, def: 26, role: 'def', c1: '#b45309', c2: '#f97316', art: 'warrior', skill: { name: 'Khiên Bảo Hộ & Búa Đá Daruk', fx: 'FIRE', val: 21 } },
+    { id: 'revali_rito', uni: 'nintendo', owner: 'link', name: 'Cung Thủ Bầu Trời Revali', tribe: 'Chiến Binh', lv: 2, hp: 23, atk: 26, def: 17, fly: true, c1: '#0369a1', c2: '#34d399', art: 'warrior', skill: { name: 'Cơn Lốc Mũi Tên Revali', fx: 'WIND_SPIRAL', val: 21, range: 3 } },
+    { id: 'mipha_zora', uni: 'nintendo', owner: 'link', name: 'Công Chúa Thủy Tộc Mipha', tribe: 'Phù Thủy', lv: 3, hp: 35, atk: 33, def: 26, role: 'mage', c1: '#dc2626', c2: '#38bdf8', art: 'mage', skill: { name: 'Thánh Thương Thủy Quang', fx: 'WATER', val: 27 } },
+    { id: 'urbosa_gerudo', uni: 'nintendo', owner: 'link', name: 'Nữ Vương Sa Mạc Urbosa', tribe: 'Chiến Binh', lv: 3, hp: 35, atk: 38, def: 25, c1: '#ca8a04', c2: '#38bdf8', art: 'warrior', skill: { name: 'Lôi Nộ Urbosa (Urbosa\'s Fury)', fx: 'LIGHTNING', val: 29, stun: true } },
+    { id: 'princess_zelda', uni: 'nintendo', owner: 'link', name: 'Công Chúa Trí Tuệ Zelda', tribe: 'Phù Thủy', lv: 3, hp: 34, atk: 35, def: 26, role: 'mage', c1: '#7e22ce', c2: '#ffd166', art: 'mage', skill: { name: 'Mũi Tên Ánh Sáng Triforce', fx: 'LIGHT_BEAM', val: 29, range: 4 } },
+    { id: 'lynel_silver', uni: 'nintendo', owner: 'link', name: 'Nhân Mã Chiến Thần Silver Lynel', tribe: 'Chiến Binh', lv: 3, hp: 38, atk: 39, def: 26, spd: 2, c1: '#475569', c2: '#f43f5e', art: 'beast', skill: { name: 'Liên Trảm Hỏa Lôi', fx: 'FIRE', val: 30, burn: 6 } },
+    { id: 'ganondorf_king', uni: 'nintendo', owner: 'link', name: 'Ma Vương Bóng Tối Ganondorf', tribe: 'Ác Quỷ', lv: 4, hp: 49, atk: 50, def: 35, c1: '#312e81', c2: '#ef4444', art: 'fiend', skill: { name: 'Sức Mạnh Triforce Hủy Diệt', fx: 'DARK_MAGIC', val: 40, splash: 12 } },
+    { id: 'fierce_deity_link', uni: 'nintendo', owner: 'link', name: 'Chiến Thần Mặt Nạ Fierce Deity', tribe: 'Chiến Binh', lv: 4, hp: 47, atk: 50, def: 34, c1: '#e2e8f0', c2: '#00e5ff', art: 'warrior', skill: { name: 'Kiếm Khí Trăng Máu Song Kiếm', fx: 'LIGHT_BEAM', val: 40, splash: 12 } },
+    { id: 'light_dragon_zelda', uni: 'nintendo', owner: 'link', name: 'Thần Long Ánh Sáng Hyrule', tribe: 'Rồng', lv: 4, hp: 50, atk: 46, def: 36, fly: true, role: 'mage', c1: '#fef08a', c2: '#38bdf8', art: 'dragon', skill: { name: 'Thánh Quang Vĩnh Cửu Hyrule', fx: 'LIGHT_BEAM', val: 38, splash: 14 } },
+
+    // --- KIRBY (15 exclusive dice) ---
+    { id: 'waddle_dee', uni: 'nintendo', owner: 'kirby', name: 'Chiến Binh Waddle Dee', tribe: 'Thông Linh', lv: 1, hp: 15, atk: 15, def: 13, spd: 2, role: 'speed', c1: '#ea580c', c2: '#fde68a', art: 'beast' },
+    { id: 'waddle_doo', uni: 'nintendo', owner: 'kirby', name: 'Pháp Sư Một Mắt Waddle Doo', tribe: 'Phù Thủy', lv: 1, hp: 14, atk: 15, def: 13, role: 'mage', c1: '#f97316', c2: '#facc15', art: 'mage', skill: { name: 'Tia Sáng Quét Ngang (Beam Whip)', fx: 'LIGHT_BEAM', val: 13 } },
+    { id: 'bronto_burt', uni: 'nintendo', owner: 'kirby', name: 'Tiểu Long Bay Bronto Burt', tribe: 'Thông Linh', lv: 1, hp: 14, atk: 15, def: 12, fly: true, c1: '#f472b6', c2: '#fbcfe8', art: 'beast' },
+    { id: 'gordo_spike', uni: 'nintendo', owner: 'kirby', name: 'Cầu Gai Bất Hoại Gordo', tribe: 'Ác Quỷ', lv: 1, hp: 18, atk: 14, def: 18, role: 'def', c1: '#1e293b', c2: '#94a3b8', art: 'fiend', trap: { name: 'Thân Gai Bất Hoại', cost: 1, type: 'REFLECT', desc: 'Chặn đòn tấn công và phản sát thương gai sắc nhọn!' } },
+    { id: 'bandana_dee', uni: 'nintendo', owner: 'kirby', name: 'Đội Trưởng Thương Bandana Dee', tribe: 'Chiến Binh', lv: 2, hp: 25, atk: 26, def: 18, spd: 2, c1: '#ea580c', c2: '#2563eb', art: 'warrior', skill: { name: 'Thương Xoáy Trực Thăng', fx: 'WIND_SPIRAL', val: 21 } },
+    { id: 'rick_hamster', uni: 'nintendo', owner: 'kirby', name: 'Chuột Khổng Lồ Rick', tribe: 'Thông Linh', lv: 2, hp: 27, atk: 24, def: 22, role: 'def', c1: '#d97706', c2: '#fef3c7', art: 'beast', skill: { name: 'Phun Lửa Nham Thạch', fx: 'FIRE', val: 20, burn: 6 } },
+    { id: 'gooey_dark', uni: 'nintendo', owner: 'kirby', name: 'Chất Nhầy Thân Thiện Gooey', tribe: 'Ác Quỷ', lv: 2, hp: 24, atk: 24, def: 19, role: 'mage', c1: '#1d4ed8', c2: '#f97316', art: 'fiend', skill: { name: 'Tia Hắc Ám Vui Nhộn', fx: 'DARK_MAGIC', val: 20 } },
+    { id: 'whispy_woods', uni: 'nintendo', owner: 'kirby', name: 'Cổ Thụ Khổng Lồ Whispy Woods', tribe: 'Thông Linh', lv: 2, hp: 30, atk: 22, def: 26, role: 'def', c1: '#78350f', c2: '#22c55e', art: 'beast', skill: { name: 'Mưa Táo Bão Gió', fx: 'WIND_SPIRAL', val: 20, stun: true } },
+    { id: 'king_dedede', uni: 'nintendo', owner: 'kirby', name: 'Quốc Vương Búa Tạ King Dedede', tribe: 'Chiến Binh', lv: 3, hp: 38, atk: 38, def: 26, c1: '#dc2626', c2: '#facc15', art: 'warrior', skill: { name: 'Búa Phản Lực Siêu Nặng', fx: 'FIRE', val: 29, stun: true } },
+    { id: 'meta_knight', uni: 'nintendo', owner: 'kirby', name: 'Hiệp Sĩ Mặt Nạ Meta Knight', tribe: 'Chiến Binh', lv: 3, hp: 34, atk: 38, def: 24, fly: true, spd: 2, c1: '#1e3a8a', c2: '#facc15', art: 'warrior', skill: { name: 'Lốc Kiếm Galaxia Mach Tornado', fx: 'WIND_SPIRAL', val: 29 } },
+    { id: 'magolor_mage', uni: 'nintendo', owner: 'kirby', name: 'Pháp Sư Không Gian Magolor', tribe: 'Phù Thủy', lv: 3, hp: 33, atk: 36, def: 24, fly: true, role: 'mage', c1: '#2563eb', c2: '#facc15', art: 'mage', skill: { name: 'Hố Đen Thứ Nguyên', fx: 'TELEPORT', val: 28, splash: 10 } },
+    { id: 'susie_mech', uni: 'nintendo', owner: 'kirby', name: 'Nữ Tướng Cơ Giới Susie', tribe: 'Phù Thủy', lv: 3, hp: 34, atk: 35, def: 26, fly: true, c1: '#ec4899', c2: '#38bdf8', art: 'mage', skill: { name: 'Pháo Laser Haltmann', fx: 'LIGHT_BEAM', val: 28 } },
+    { id: 'galacta_knight', uni: 'nintendo', owner: 'kirby', name: 'Chiến Thần Ngân Hà Galacta Knight', tribe: 'Chiến Binh', lv: 4, hp: 48, atk: 50, def: 34, fly: true, c1: '#db2777', c2: '#fde047', art: 'warrior', skill: { name: 'Kiếm Khí Xé Thời Không', fx: 'LIGHT_BEAM', val: 40, splash: 12 } },
+    { id: 'morpho_knight', uni: 'nintendo', owner: 'kirby', name: 'Hiệp Sĩ Bướm Phán Xét Morpho Knight', tribe: 'Ác Quỷ', lv: 4, hp: 47, atk: 49, def: 34, fly: true, c1: '#ea580c', c2: '#facc15', art: 'fiend', skill: { name: 'Sóng Hỏa Bướm Địa Ngục', fx: 'FIRE', val: 39, burn: 10, splash: 12 } },
+    { id: 'star_allies_kirby', uni: 'nintendo', owner: 'kirby', name: 'Kirby Siêu Sao Chiến Xa Warp Star', tribe: 'Phù Thủy', lv: 4, hp: 48, atk: 48, def: 36, fly: true, spd: 2, role: 'mage', c1: '#f472b6', c2: '#fde047', art: 'mage', skill: { name: 'Đại Pháo Siêu Sao Cầu Vồng', fx: 'LIGHT_BEAM', val: 39, splash: 14 } }
   ];
 
   EXCLUSIVE_ROSTER.forEach(addMon);

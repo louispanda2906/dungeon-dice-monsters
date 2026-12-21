@@ -1,7 +1,7 @@
 {
-  "name": "Dungeon Dice Monsters v5 - Đấu Trường Xúc Xắc",
+  "name": "Dungeon Dice Monsters v6.0 - Đấu Trường Xúc Xắc",
   "short_name": "Dungeon Dice",
-  "description": "Web Game chiến thuật đổ xúc xắc Đa Vũ Trụ v5: Mở Xúc Xắc 3D, Nhạc nền theo Nhân Vật, Hiệu ứng Skill VFX & Zoom Mobile",
+  "description": "Web Game chiến thuật đổ xúc xắc Đa Vũ Trụ v6.0: Đấu Online Chờ Phản Đòn, Hướng Dẫn Nhanh, Vũ Trụ Nintendo (Mario · Link · Kirby)",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#06070d",

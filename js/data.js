@@ -41,6 +41,12 @@ const UNIVERSES = {
     name: '🏆 Liên Minh',
     subtitle: 'Đấu Trường Công Lý · Quỷ Vương Faker',
     lockedByDefault: true
+  },
+  nintendo: {
+    id: 'nintendo',
+    name: '🎮 Nintendo',
+    subtitle: 'Vương Quốc Nấm · Hyrule · Dream Land',
+    lockedByDefault: true
   }
 };
 
@@ -921,6 +927,107 @@ const CHARACTERS = {
         <circle cx="41" cy="49" r="2.2" fill="#0f172a"/>
         <circle cx="59" cy="49" r="2.2" fill="#0f172a"/>
         <path d="M44 60 Q50 63 56 60" fill="none" stroke="#9a3412" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    `
+  },
+
+  mario: {
+    id: 'mario',
+    universe: 'nintendo',
+    name: 'Mario',
+    title: 'Anh Hùng Vương Quốc Nấm',
+    quote: 'It\'s-a me, Mario! Nhảy lên nào — sức mạnh Ngôi Sao Bất Tử sẽ mở đường chiến thắng!',
+    themeColor: '#ef4444',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'mario_super_star',
+      name: 'Siêu Sao Bất Tử (Super Star)',
+      fxStyle: 'LIGHT_BEAM',
+      desc: 'Kích hoạt 1 lần khi còn ≤2 ❤️: Nhận +2👟 +2⚔️ +2🛡️, Hồi +15 HP & Tăng +10 ATK toàn quân trong lượt!'
+    },
+    defaultDeck: [],
+    svg: `
+      <svg viewBox="0 0 100 100" class="lord-svg">
+        <circle cx="50" cy="50" r="46" fill="rgba(239,68,68,0.26)"/>
+        <path d="M18 92 L28 60 L72 60 L82 92 Z" fill="#1d4ed8" stroke="#facc15" stroke-width="2.2"/>
+        <circle cx="38" cy="72" r="4" fill="#facc15"/>
+        <circle cx="62" cy="72" r="4" fill="#facc15"/>
+        <path d="M32 42 Q32 68 50 72 Q68 68 68 42 Z" fill="#fed7aa" stroke="#9a3412" stroke-width="1.4"/>
+        <path d="M22 40 Q24 14 50 14 Q76 14 78 40 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+        <path d="M20 40 Q50 32 80 40 L76 45 Q50 38 24 45 Z" fill="#dc2626"/>
+        <circle cx="50" cy="27" r="8" fill="#ffffff"/>
+        <text x="50" y="31" text-anchor="middle" fill="#ef4444" font-size="11" font-weight="800">M</text>
+        <circle cx="41" cy="50" r="3" fill="#1d4ed8"/>
+        <circle cx="59" cy="50" r="3" fill="#1d4ed8"/>
+        <ellipse cx="50" cy="56" rx="5.5" ry="4" fill="#fdba74"/>
+        <path d="M36 60 Q43 65 50 61 Q57 65 64 60 Q58 67 50 64 Q42 67 36 60 Z" fill="#451a03"/>
+      </svg>
+    `
+  },
+
+  link: {
+    id: 'link',
+    universe: 'nintendo',
+    name: 'Link',
+    title: 'Dũng Sĩ Kiếm Thánh Hyrule',
+    quote: 'Thanh Master Sword và Tam Giác Triforce sẽ thanh tẩy mọi bóng tối trong ngục tối!',
+    themeColor: '#10b981',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'link_triforce_courage',
+      name: 'Thánh Quang Triforce Dũng Cảm',
+      fxStyle: 'LIGHT_BEAM',
+      desc: 'Kích hoạt 1 lần khi còn ≤2 ❤️: Nhận +3⚔️ +2✨ +1🛡️, Tăng vĩnh viễn +10 ATK toàn quân & -12 HP quái địch mạnh nhất!'
+    },
+    defaultDeck: [],
+    svg: `
+      <svg viewBox="0 0 100 100" class="lord-svg">
+        <circle cx="50" cy="50" r="46" fill="rgba(16,185,129,0.26)"/>
+        <path d="M18 92 L28 58 L72 58 L82 92 Z" fill="#059669" stroke="#ffd166" stroke-width="2.2"/>
+        <polygon points="50,65 42,79 58,79" fill="none" stroke="#ffd166" stroke-width="2"/>
+        <path d="M33 40 Q33 66 50 70 Q67 66 67 40 Z" fill="#ffedd5" stroke="#92400e" stroke-width="1.3"/>
+        <polygon points="24,44 33,44 33,52" fill="#ffedd5"/>
+        <polygon points="76,44 67,44 67,52" fill="#ffedd5"/>
+        <path d="M24 38 L50 10 L76 38 Z" fill="#10b981" stroke="#047857" stroke-width="2"/>
+        <path d="M28 40 Q40 26 50 34 Q60 26 72 40 L68 48 Q50 38 32 48 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
+        <circle cx="41" cy="50" r="3" fill="#0284c7"/>
+        <circle cx="59" cy="50" r="3" fill="#0284c7"/>
+        <path d="M44 61 Q50 64 56 61" fill="none" stroke="#92400e" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    `
+  },
+
+  kirby: {
+    id: 'kirby',
+    universe: 'nintendo',
+    name: 'Kirby',
+    title: 'Chiến Binh Ngôi Sao Dream Land',
+    quote: 'Poyo! Hãy cẩn thận — ta sẽ nuốt chửng mọi kỹ năng và biến chúng thành sức mạnh vô hạn!',
+    themeColor: '#f472b6',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'kirby_hypernova',
+      name: 'Siêu Tân Tinh Hypernova',
+      fxStyle: 'WIND_SPIRAL',
+      desc: 'Kích hoạt 1 lần khi còn ≤2 ❤️: Nhận +2✨ +2👟 +2⚡, Giáng -15 HP toàn bộ quái địch & Hồi +10 HP toàn quân!'
+    },
+    defaultDeck: [],
+    svg: `
+      <svg viewBox="0 0 100 100" class="lord-svg">
+        <circle cx="50" cy="50" r="46" fill="rgba(244,114,182,0.26)"/>
+        <polygon points="50,10 56,24 72,24 59,33 64,48 50,39 36,48 41,33 28,24 44,24" fill="#fde047" opacity="0.35"/>
+        <ellipse cx="36" cy="80" rx="13" ry="7" fill="#dc2626" stroke="#991b1b" stroke-width="1.8"/>
+        <ellipse cx="64" cy="80" rx="13" ry="7" fill="#dc2626" stroke="#991b1b" stroke-width="1.8"/>
+        <ellipse cx="22" cy="54" rx="10" ry="7" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.8"/>
+        <ellipse cx="78" cy="54" rx="10" ry="7" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.8"/>
+        <circle cx="50" cy="54" r="27" fill="#f9a8d4" stroke="#ec4899" stroke-width="2.4"/>
+        <ellipse cx="41" cy="48" rx="3.4" ry="7" fill="#1e3a8a"/>
+        <ellipse cx="59" cy="48" rx="3.4" ry="7" fill="#1e3a8a"/>
+        <circle cx="41" cy="44" r="2" fill="#ffffff"/>
+        <circle cx="59" cy="44" r="2" fill="#ffffff"/>
+        <ellipse cx="32" cy="56" rx="5" ry="2.8" fill="#f43f5e" opacity="0.65"/>
+        <ellipse cx="68" cy="56" rx="5" ry="2.8" fill="#f43f5e" opacity="0.65"/>
+        <path d="M46 58 Q50 64 54 58" fill="#be123c" stroke="#9f1239" stroke-width="1.4"/>
       </svg>
     `
   }
@@ -2384,7 +2491,8 @@ const CAMPAIGN_STAGES = [
   { stage: 9, arc: 'multiverse', opponentId: 'goku', name: 'Ải 9: Son Goku', diff: 'hard', rewardGold: 500, unlockChar: 'goku', desc: 'Siêu Saiyan Blue Goku, Shenron & Chiến Thần Broly!' },
   { stage: 10, arc: 'multiverse', opponentId: 'ash', name: 'Ải 10: Ash Ketchum', diff: 'hard', rewardGold: 560, unlockChar: 'ash', desc: 'Chạm trán Bậc Thầy Pokémon cùng Pikachu, Charizard, Bộ Ba Chim Thần & Mewtwo!' },
   { stage: 11, arc: 'multiverse', opponentId: 'faker', name: 'Ải 11: Quỷ Vương Faker (T1)', diff: 'hard', rewardGold: 640, unlockChar: 'faker', desc: 'Đối đầu Quỷ Vương Bất Tử cùng LeBlanc, Azir, Zed & Ahri Hall of Legends!' },
-  { stage: 12, arc: 'multiverse', opponentId: 'yugi', name: 'Ải 12 [ĐỈNH THÁP]: Pharaoh Yami Yugi', diff: 'hard', rewardGold: 800, unlockChar: 'yugi', desc: 'Trận chiến tối thượng giành danh hiệu Vua Trò Chơi Đa Vũ Trụ!' }
+  { stage: 12, arc: 'multiverse', opponentId: 'mario', name: 'Ải 12: Anh Hùng Mario (Nintendo)', diff: 'hard', rewardGold: 700, unlockChar: 'mario', desc: 'Chạm trán Vũ Trụ Nintendo cùng Mario, Bowser, Link & Kirby Siêu Sao!' },
+  { stage: 13, arc: 'multiverse', opponentId: 'yugi', name: 'Ải 13 [ĐỈNH THÁP]: Pharaoh Yami Yugi', diff: 'hard', rewardGold: 850, unlockChar: 'yugi', desc: 'Trận chiến tối thượng giành danh hiệu Vua Trò Chơi Đa Vũ Trụ!' }
 ];
 
 const DECK_SIZE = 15;
@@ -2426,7 +2534,7 @@ const GACHA_PACKS = [
     count: 3,
     guaranteedMinLv: 3,
     allUniversesPool: true,
-    desc: 'Mở 3 viên xuyên cả 6 Vũ Trụ (Yu-Gi-Oh!, Naruto, Dragon Ball, One Piece, Pokémon, Liên Minh) — Đảm bảo ít nhất 1 viên ⭐⭐⭐–⭐⭐⭐⭐!'
+    desc: 'Mở 3 viên xuyên cả 7 Vũ Trụ (Yu-Gi-Oh!, Naruto, Dragon Ball, One Piece, Pokémon, Liên Minh, Nintendo) — Đảm bảo ít nhất 1 viên ⭐⭐⭐–⭐⭐⭐⭐!'
   }
 ];
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Dungeon Dice Monsters v5 — Đấu Trường Xúc Xắc</title>
+  <title>Dungeon Dice Monsters v6.0 — Đấu Trường Xúc Xắc</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Dungeon Dice" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -25,7 +25,7 @@
         <img src="img/icon-192.png" alt="Dungeon Dice Monsters" class="splash-logo" />
       </div>
       <div class="splash-title">DUNGEON DICE <span>MONSTERS</span></div>
-      <span class="version-pill splash-ver">v5</span>
+      <span class="version-pill splash-ver">v6.0</span>
       <div class="splash-progress-track">
         <div class="splash-progress-fill"></div>
       </div>
@@ -39,10 +39,11 @@
     <div class="setup-container">
       <header class="hero-header">
         <div class="hero-top-row">
-          <span class="version-pill">v5</span>
+          <span class="version-pill">v6.0</span>
           <div class="profile-status-bar">
             <div class="gold-pill" title="Vàng dùng quay Vòng Quay Gacha">🪙 <strong id="profile-gold-val">200</strong></div>
             <button id="btn-open-gacha" class="btn btn-gold btn-xs" type="button">🎡 Gacha</button>
+            <button id="btn-start-tutorial" class="btn btn-cyber btn-xs" type="button" title="Chơi thử từng bước hướng dẫn từ đầu đến lúc chiến thắng">🎓 Hướng Dẫn</button>
             <button id="btn-open-admin" class="btn btn-outline btn-xs" type="button">🔐 Code</button>
           </div>
         </div>
@@ -213,6 +214,17 @@
           <span class="timer-pill hidden" id="turn-timer-pill">⏱️ 60s</span>
         </div>
 
+        <!-- INTERACTIVE STEP-BY-STEP TUTORIAL COACH BAR (v6.0) -->
+        <div id="tutorial-coach-bar" class="tutorial-coach-bar hidden" role="status" aria-live="polite">
+          <div class="tut-coach-top">
+            <span class="tut-step-pill" id="tut-step-pill">🎓 Bước 1/7</span>
+            <strong class="tut-step-title" id="tut-step-title">Đổ 3 Xúc Xắc</strong>
+            <button id="btn-exit-tutorial" class="tut-exit-btn" type="button" title="Thoát chế độ hướng dẫn">✖ Thoát</button>
+          </div>
+          <div class="tut-progress-track"><div id="tut-progress-fill" class="tut-progress-fill" style="width:14%"></div></div>
+          <div class="tut-coach-body" id="tut-coach-body">Bấm nút [🎲 ĐỔ 3 XÚC XẮC] đang phát sáng để gieo 3 viên xúc xắc!</div>
+        </div>
+
         <!-- Mobile Selected Unit Quick Strip -->
         <div id="mobile-unit-strip" class="mobile-unit-strip hidden"></div>
 
@@ -309,6 +321,19 @@
         </div>
       </aside>
     </main>
+  </div>
+
+  <!-- ======================== TUTORIAL SPOTLIGHT DIMMER OVERLAY (v6.0) ======================== -->
+  <div id="tutorial-spotlight-mask" class="tutorial-spotlight-mask hidden" aria-hidden="true">
+    <svg id="tutorial-spotlight-svg" class="tutorial-spotlight-svg" width="100%" height="100%" preserveAspectRatio="none">
+      <defs>
+        <mask id="tut-cutout-mask">
+          <rect x="0" y="0" width="100%" height="100%" fill="#ffffff" />
+          <g id="tut-cutout-holes"></g>
+        </mask>
+      </defs>
+      <rect x="0" y="0" width="100%" height="100%" fill="rgba(3, 7, 18, 0.76)" mask="url(#tut-cutout-mask)" />
+    </svg>
   </div>
 
   <!-- ======================== 2-MONSTER ACTION CUT-IN OVERLAY ======================== -->
@@ -453,9 +478,82 @@
   <div id="reaction-modal" class="modal-backdrop hidden">
     <div class="modal-box reaction-box">
       <div class="reaction-alert">⚠️ BÁO ĐỘNG GIAO TRANH!</div>
+      <div id="reaction-timer-wrap" class="reaction-timer-wrap hidden">
+        <span id="reaction-timer-text">⏱️ Còn 15s để chọn phản đòn / kỹ năng...</span>
+        <div class="reaction-timer-track"><div id="reaction-timer-fill" class="reaction-timer-fill"></div></div>
+      </div>
       <h3 id="reaction-title">Quái thú của bạn đang bị tấn công!</h3>
       <div id="reaction-combat-preview" class="reaction-combat-preview"></div>
       <div id="reaction-buttons" class="reaction-buttons"></div>
+    </div>
+  </div>
+
+  <!-- ======================== ONLINE ATTACK WAITING OVERLAY (v6.0) ======================== -->
+  <div id="online-wait-overlay" class="modal-backdrop online-wait-backdrop hidden">
+    <div class="modal-box online-wait-box">
+      <div class="online-wait-radar">
+        <div class="wait-ring wait-ring-1"></div>
+        <div class="wait-ring wait-ring-2"></div>
+        <div class="wait-core-icon">⚔️</div>
+      </div>
+      <div class="online-wait-badge">🌐 ĐẤU ONLINE · CHỜ PHẢN HỒI</div>
+      <h3 id="online-wait-title">Đang chờ đối phương chọn kỹ năng phòng thủ...</h3>
+      <div id="online-wait-preview" class="reaction-combat-preview online-wait-preview"></div>
+      <div class="online-wait-status">
+        <span id="online-wait-sub">Đối thủ đang quyết định dùng Khiên 🛡️ / Bẫy ⚡ hay Chịu Đòn</span>
+        <span class="wait-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      </div>
+      <div class="online-wait-timer-bar">
+        <div id="online-wait-timer-fill" class="online-wait-timer-fill"></div>
+      </div>
+      <div id="online-wait-countdown" class="online-wait-countdown">⏱️ Tự động tiếp tục sau 18s</div>
+    </div>
+  </div>
+
+  <!-- ======================== AUTO COIN FLIP MODAL (v6.0) ======================== -->
+  <div id="coin-flip-modal" class="modal-backdrop coin-flip-backdrop hidden" title="Đang tung đồng xu chọn người đi trước">
+    <div class="modal-box coin-flip-box">
+      <div class="coin-flip-badge">🪙 TUNG ĐỒNG XU · CHỌN NGƯỜI ĐI TRƯỚC</div>
+      <div class="coin-flip-matchup">
+        <span class="coin-side-tag blue-tag" id="coin-p1-label">Bạn</span>
+        <span class="coin-vs">VS</span>
+        <span class="coin-side-tag red-tag" id="coin-p2-label">Đối Thủ</span>
+      </div>
+      <div class="coin-3d-stage">
+        <div class="coin-3d" id="coin-3d-el">
+          <div class="coin-face coin-front"></div>
+          <div class="coin-face coin-back"></div>
+        </div>
+      </div>
+      <div class="coin-result-banner" id="coin-result-banner">Đang tung đồng xu định mệnh...</div>
+    </div>
+  </div>
+
+  <!-- ======================== WITTY YU-GI-OH EXIT CONFIRM MODAL (v6.0) ======================== -->
+  <div id="confirm-exit-modal" class="modal-backdrop hidden">
+    <div class="modal-box confirm-exit-box">
+      <div class="reaction-alert">👑 KHOAN ĐÃ, ĐẤU SĨ!</div>
+      <h3>Bạn chắc chắn muốn rời khỏi Đấu Trường?</h3>
+      <blockquote id="exit-yugi-quote" class="exit-yugi-quote"></blockquote>
+      <p id="exit-online-warn" class="modal-hint hidden" style="color:#fda4af; font-weight:600">⚠️ Đang trong trận Online — nếu thoát bây giờ, đối thủ sẽ được xử thắng ngay lập tức!</p>
+      <div class="modal-footer" style="justify-content:center; gap:10px">
+        <button id="btn-exit-stay" class="btn btn-gold" type="button">⚔️ Ở Lại Chiến Tiếp</button>
+        <button id="btn-exit-confirm-yes" class="btn btn-danger" type="button">🏳️ Vẫn Thoát Trận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== ONLINE OPPONENT LEFT / DISCONNECT MODAL (v6.0) ======================== -->
+  <div id="online-opponent-left-modal" class="modal-backdrop hidden">
+    <div class="modal-box opponent-left-box">
+      <div class="gameover-crown">🏆</div>
+      <div class="online-wait-badge" style="border-color:rgba(255,42,95,0.6); color:#fecdd3; background:rgba(255,42,95,0.18)">🌐 THÔNG BÁO ĐẤU ONLINE</div>
+      <h2 id="opp-left-title" style="margin:6px 0; color:#ffd166">🏳️ ĐỐI THỦ ĐÃ THOÁT TRẬN!</h2>
+      <p id="opp-left-msg" style="color:#e2e8f0; margin:6px 0 12px">Đối thủ đã rời khỏi phòng đấu. Bạn được xử CHIẾN THẮNG trận này!</p>
+      <blockquote class="exit-yugi-quote">“Trái Tim của những Viên Xúc Xắc luôn mỉm cười với Đấu Sĩ kiên định đến phút cuối cùng!” — Pharaoh Yami Yugi</blockquote>
+      <div class="modal-footer" style="justify-content:center; margin-top:14px">
+        <button id="btn-opp-left-home" class="btn btn-gold btn-lg" type="button">🏠 Về Màn Hình Chính</button>
+      </div>
     </div>
   </div>
 
@@ -468,7 +566,7 @@
       </div>
       <div class="gacha-top-wallet">
         <span>Ví: <strong style="color:#fde047">🪙 <span id="gacha-gold-val">200</span> Vàng</strong></span>
-        <small id="gacha-collection-stat">Bộ sưu tập: 0/285</small>
+        <small id="gacha-collection-stat">Bộ sưu tập: 0/330</small>
       </div>
 
       <div class="segmented-control" id="gacha-mode-tabs">
@@ -530,7 +628,7 @@
       <div id="admin-code-msg" class="online-status-msg">Nhấn Enter hoặc bấm Kích Hoạt để xác nhận.</div>
       <div class="modal-footer" style="justify-content:space-between; border-top:1px solid rgba(148,163,184,0.16); padding-top:10px">
         <button id="btn-reset-save" class="btn btn-danger btn-xs" type="button">🗑️ Xóa Save</button>
-        <span style="font-size:0.72rem; color:#94a3b8">v5</span>
+        <span style="font-size:0.72rem; color:#94a3b8">v6.0</span>
       </div>
     </div>
   </div>
@@ -561,7 +659,7 @@
   <div id="rules-modal" class="modal-backdrop hidden">
     <div class="modal-box wide-modal rules-box">
       <div class="modal-header">
-        <h3>📖 Sổ Tay Luật Chơi v5</h3>
+        <h3>📖 Sổ Tay Luật Chơi v6.0</h3>
         <button id="btn-close-rules" class="icon-btn" type="button">✖</button>
       </div>
       <div class="rules-content">

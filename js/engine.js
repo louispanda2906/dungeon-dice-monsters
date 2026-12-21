@@ -88,7 +88,8 @@ class DDMEngine {
     p2Name = '',
     p1Deck = null,
     p2Deck = null,
-    relicSeed = null
+    relicSeed = null,
+    firstPlayer = null
   }) {
     this.mode = mode;
     this.aiDifficulty = aiDifficulty === 'godlike' ? 'hard' : aiDifficulty;
@@ -104,7 +105,9 @@ class DDMEngine {
     }
 
     this.turnNumber = 1;
-    this.currentPlayer = 1;
+    this.currentPlayer = (firstPlayer === 1 || firstPlayer === 2)
+      ? firstPlayer
+      : (mode === 'tutorial' ? 1 : (Math.random() < 0.5 ? 1 : 2));
     this.phase = 'ROLL';
     this.winner = null;
     this.units = [];
@@ -163,8 +166,42 @@ class DDMEngine {
     this.autoSelectThreeDice(1, false);
     this.autoSelectThreeDice(2, false);
 
+    if (this.mode === 'tutorial') {
+      // Clean empty board: NO pre-placed units and NO pre-built tunnels on either side!
+      this.players[2].hearts = 1;
+      this.players[1].crests = { MOVE: 8, ATK: 3, DEF: 1, MAGIC: 2, TRAP: 0 };
+      this.players[2].crests = { MOVE: 0, ATK: 0, DEF: 0, MAGIC: 0, TRAP: 0 };
+
+      // Select 3 Lv.1 dice for Player 1 and Player 2 so Turn 1 rolls guarantee 2x SUMMON ⭐!
+      [1, 2].forEach(pid => {
+        const lv1 = this.players[pid].pool
+          .filter(d => {
+            const m = window.DDM_DATA.MONSTER_DB[d.monsterId];
+            return m && m.level === 1;
+          })
+          .slice(0, 3)
+          .map(d => d.uid);
+        if (lv1.length === 3) {
+          this.players[pid].selectedDiceUids = lv1;
+        }
+      });
+
+      this.addLog('🎓 Bắt đầu Hướng Dẫn Chơi từ bàn cờ trống! Làm theo khung hướng dẫn phía trên bàn cờ.', 'alert');
+      return;
+    }
+
     const ruleNames = { easy: 'Luật Tập Sự', normal: 'Luật Cao Thủ', hard: 'Luật Vua Trò Chơi' };
     this.addLog(`⚡ Khai cuộc [${ruleNames[this.ruleTier]}]! ${this.players[1].name} đối đầu ${this.players[2].name}!`, 'alert');
+  }
+
+  ensureTutorialBridgeConnected() {
+    if (this.mode !== 'tutorial') return;
+    const midX = Math.floor(this.cols / 2);
+    for (let y = 1; y <= this.rows - 2; y++) {
+      if (this.grid[y][midX].tileOwner === 0) {
+        this.grid[y][midX].tileOwner = 1;
+      }
+    }
   }
 
   createPlayerState(id, charData, deckIds, lordX, lordY, customName = '') {
@@ -502,6 +539,57 @@ class DDMEngine {
         summaryText = 'Quỷ Vương Tốc Biến Outplay: +2✨ +2👟 +2⚔️ +1⚡, +10 ATK toàn đội & -15 HP chủ lực địch!';
         break;
       }
+
+      case 'mario':
+        this.addCrest(p, 'MOVE', 2);
+        this.addCrest(p, 'ATK', 2);
+        this.addCrest(p, 'DEF', 2);
+        this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
+          u.hp = Math.min(u.maxHp, u.hp + 15);
+          u.tempAtk += 10;
+        });
+        summaryText = 'Siêu Sao Bất Tử: +2👟 +2⚔️ +2🛡️, Hồi +15 HP & +10 ATK toàn quân!';
+        break;
+
+      case 'link': {
+        this.addCrest(p, 'ATK', 3);
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'DEF', 1);
+        this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
+          u.baseAtk += 10;
+        });
+        const topFoe = this.units
+          .filter(u => u.owner === enemyOwner)
+          .sort((a, b) => (b.baseAtk + b.hp) - (a.baseAtk + a.hp))[0];
+        if (topFoe) {
+          topFoe.hp = Math.max(0, topFoe.hp - 12);
+          hits.push({ x: topFoe.x, y: topFoe.y, dmg: 12 });
+          if (topFoe.hp <= 0) {
+            casualties.push({ ...topFoe });
+            this.removeUnitWithDeathEffects(topFoe, hits, casualties);
+          }
+        }
+        summaryText = 'Thánh Quang Triforce: +3⚔️ +2✨ +1🛡️, +10 ATK vĩnh viễn toàn quân & -12 HP địch mạnh nhất!';
+        break;
+      }
+
+      case 'kirby':
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'MOVE', 2);
+        this.addCrest(p, 'TRAP', 2);
+        this.units.filter(u => u.owner === playerId).forEach(u => {
+          u.hp = Math.min(u.maxHp, u.hp + 10);
+        });
+        for (const eu of [...this.units.filter(u => u.owner === enemyOwner)]) {
+          eu.hp = Math.max(0, eu.hp - 15);
+          hits.push({ x: eu.x, y: eu.y, dmg: 15 });
+          if (eu.hp <= 0) {
+            casualties.push({ ...eu });
+            this.removeUnitWithDeathEffects(eu, hits, casualties);
+          }
+        }
+        summaryText = 'Siêu Tân Tinh Hypernova: +2✨ +2👟 +2⚡, Giáng -15 HP toàn bộ địch & Hồi +10 HP toàn quân!';
+        break;
 
       case 'sasuke':
       default: {
