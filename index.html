@@ -44,6 +44,7 @@
             <div class="gold-pill" title="Vàng dùng quay Vòng Quay Gacha">🪙 <strong id="profile-gold-val">200</strong></div>
             <button id="btn-open-gacha" class="btn btn-gold btn-xs" type="button">🎡 Gacha</button>
             <button id="btn-start-tutorial" class="btn btn-cyber btn-xs" type="button" title="Chơi thử từng bước hướng dẫn từ đầu đến lúc chiến thắng">🎓 Hướng Dẫn</button>
+            <button id="btn-art-style" class="btn btn-outline btn-xs" type="button" title="Chuyển đổi giữa Hình vẽ Chi Tiết và Hình vẽ Line">🎨 Chi Tiết</button>
             <button id="btn-open-admin" class="btn btn-outline btn-xs" type="button">🔐 Code</button>
           </div>
         </div>
@@ -81,13 +82,14 @@
             </div>
           </div>
 
-          <!-- Swipeable Campaign Story Tower Slider -->
+          <!-- Universe-Grouped Campaign Story Tower (22 Stages — Zero Tedious Swiping!) -->
           <div class="option-group" id="campaign-tower-group">
             <div class="label-row">
               <label class="group-label">Tháp Cốt Truyện (Vượt Ải 5 mở Đa Vũ Trụ):</label>
-              <span class="swipe-hint">← Vuốt →</span>
+              <span class="campaign-progress-pill" id="campaign-progress-pill">🏆 0/22 Ải</span>
             </div>
-            <div id="campaign-stage-list" class="campaign-stage-slider swipe-track"></div>
+            <div id="campaign-arc-tabs" class="campaign-arc-tabs"></div>
+            <div id="campaign-stage-list" class="campaign-stage-grid"></div>
           </div>
 
           <div class="option-group hidden" id="ai-diff-group">
@@ -98,20 +100,6 @@
               <button type="button" class="seg-btn active" data-diff="hard">👑 Vua Trò Chơi</button>
             </div>
             <div class="rule-tier-hint" id="rule-tier-hint">👑 Luật đầy đủ: Đa Ấn Ký, Hồi chiêu, Khắc Tộc +10⚔️, Thánh Tích 💎 &amp; Thức Tỉnh!</div>
-          </div>
-
-          <div class="option-group hidden" id="board-select-group">
-            <label class="group-label">Kích thước bàn cờ:</label>
-            <div class="segmented-control" id="board-select">
-              <button type="button" class="seg-btn board-opt-btn" data-board="compact">
-                <strong class="board-dim">11 × 15</strong>
-                <span class="board-time-sub">⏱️ ~5–8 phút</span>
-              </button>
-              <button type="button" class="seg-btn board-opt-btn active" data-board="classic">
-                <strong class="board-dim">13 × 19</strong>
-                <span class="board-time-sub">⏱️ ~10–15 phút</span>
-              </button>
-            </div>
           </div>
 
           <div id="opponent-picker-wrap" class="option-group hidden">
@@ -755,6 +743,7 @@
   <script src="js/audio.js"></script>
   <script src="js/data.js"></script>
   <script src="js/roster_exclusive.js"></script>
+  <script src="js/art_detailed.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/online.js"></script>

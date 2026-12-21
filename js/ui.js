@@ -45,6 +45,7 @@
       ownedDice,
       savedDeck: [...window.DDM_DATA.STARTER_BASIC_DECK],
       adminUnlocked: false,
+      tutorialCompleted: false,
       lastFreeSpinDate: ''
     };
   }
@@ -108,6 +109,7 @@
       unlockedChars,
       ownedDice,
       savedDeck,
+      tutorialCompleted: !!(rawObj.tutorialCompleted || rawObj.adminUnlocked || (typeof rawObj.clearedStage === 'number' && rawObj.clearedStage > 0)),
       lastFreeSpinDate: typeof rawObj.lastFreeSpinDate === 'string' ? rawObj.lastFreeSpinDate : ''
     };
   }
@@ -152,6 +154,7 @@
     p2Char: 'joey',
     mode: 'campaign',
     campaignStage: Math.min(window.DDM_DATA.CAMPAIGN_STAGES.length, (Profile.clearedStage || 0) + 1),
+    campaignArcTab: null,
     aiDifficulty: 'hard',
     boardType: 'classic',
     bestOf: 1,
@@ -465,7 +468,11 @@
     el('ai-diff-group').classList.toggle('hidden', UIState.mode !== 'ai');
     el('opponent-picker-wrap').classList.toggle('hidden', UIState.mode === 'online' || UIState.mode === 'campaign');
     const boardGroup = el('board-select-group');
-    if (boardGroup) boardGroup.classList.toggle('hidden', UIState.mode === 'campaign');
+    if (boardGroup) boardGroup.classList.add('hidden');
+    if (!Profile.tutorialCompleted) {
+      el('btn-start-game').textContent = '🎓 BẮT ĐẦU HƯỚNG DẪN TÂN THỦ!';
+      return;
+    }
     if (UIState.mode === 'online') {
       el('btn-start-game').textContent = '🌐 MỞ PHÒNG ONLINE!';
     } else if (UIState.mode === 'campaign') {
@@ -487,7 +494,14 @@
       if (dismissed) return;
       dismissed = true;
       splash.classList.add('splash-hide');
-      setTimeout(() => { splash.classList.add('hidden'); }, 420);
+      setTimeout(() => {
+        splash.classList.add('hidden');
+        // First-time players must complete the interactive Tutorial before main play
+        const hasRoomInvite = !!(window.location.search && window.location.search.includes('room='));
+        if (!Profile.tutorialCompleted && !hasRoomInvite && el('setup-screen').classList.contains('active')) {
+          startInteractiveTutorial();
+        }
+      }, 420);
     };
     splash.addEventListener('click', hide);
     setTimeout(hide, 1380);
@@ -498,6 +512,7 @@
     syncProfileHeaderUI();
     renderUniverseTabs();
     renderCharacterSelectors();
+    syncModePanels();
     renderCampaignStages();
     populateRulesCrestList();
     setupOnlineHandlers();
@@ -599,6 +614,11 @@
 
     el('btn-start-game').addEventListener('click', () => {
       window.SFX.init();
+      if (!Profile.tutorialCompleted) {
+        window.SFX.click();
+        startInteractiveTutorial();
+        return;
+      }
       if (UIState.mode === 'online') {
         window.SFX.click();
         el('online-modal').classList.remove('hidden');
@@ -988,20 +1008,83 @@
     return Profile.adminUnlocked || Profile.unlockedChars.includes(charId);
   }
 
+  const CAMPAIGN_CHAPTERS = [
+    { id: 'yugioh',     label: '🎴 Yu-Gi-Oh!',    from: 1,  to: 5 },
+    { id: 'naruto',     label: '🍥 Naruto',       from: 6,  to: 8 },
+    { id: 'onepiece',   label: '🏴‍☠️ One Piece',  from: 9,  to: 11 },
+    { id: 'dragonball', label: '🐉 Dragon Ball',  from: 12, to: 14 },
+    { id: 'pokemon',    label: '⚡ Pokémon',      from: 15, to: 17 },
+    { id: 'lol',        label: '🏆 Liên Minh',    from: 18, to: 18 },
+    { id: 'nintendo',   label: '🎮 Nintendo',     from: 19, to: 21 },
+    { id: 'summit',     label: '👑 Đỉnh Tháp',    from: 22, to: 22 }
+  ];
+
+  function getChapterForStage(stageNum) {
+    return CAMPAIGN_CHAPTERS.find(ch => stageNum >= ch.from && stageNum <= ch.to) || CAMPAIGN_CHAPTERS[0];
+  }
+
   function renderCampaignStages() {
     const listEl = el('campaign-stage-list');
+    const tabsEl = el('campaign-arc-tabs');
+    const progEl = el('campaign-progress-pill');
     if (!listEl) return;
+
+    const totalStages = window.DDM_DATA.CAMPAIGN_STAGES.length;
+    const clearedCount = Math.min(totalStages, Profile.clearedStage || 0);
     const maxUnlockedStage = Profile.adminUnlocked
-      ? window.DDM_DATA.CAMPAIGN_STAGES.length
-      : Math.min(window.DDM_DATA.CAMPAIGN_STAGES.length, (Profile.clearedStage || 0) + 1);
+      ? totalStages
+      : Math.min(totalStages, clearedCount + 1);
 
     if (UIState.campaignStage > maxUnlockedStage) UIState.campaignStage = maxUnlockedStage;
-    const diffBadge = { easy: '🌱 Tập Sự', normal: '⚔️ Cao Thủ', hard: '👑 Vua' };
+    if (!UIState.campaignArcTab) {
+      UIState.campaignArcTab = getChapterForStage(UIState.campaignStage).id;
+    }
 
-    listEl.innerHTML = window.DDM_DATA.CAMPAIGN_STAGES.map(st => {
+    if (progEl) {
+      progEl.textContent = `🏆 ${clearedCount}/${totalStages} Ải`;
+    }
+
+    const activeChapter = CAMPAIGN_CHAPTERS.find(ch => ch.id === UIState.campaignArcTab) || CAMPAIGN_CHAPTERS[0];
+
+    if (tabsEl) {
+      tabsEl.innerHTML = CAMPAIGN_CHAPTERS.map(ch => {
+        const chStages = window.DDM_DATA.CAMPAIGN_STAGES.filter(s => s.stage >= ch.from && s.stage <= ch.to);
+        const chCleared = chStages.filter(s => s.stage <= clearedCount).length;
+        const chLocked = ch.from > maxUnlockedStage;
+        const isAllCleared = chStages.length > 0 && chCleared === chStages.length;
+        const isActive = ch.id === activeChapter.id;
+        const rangeTxt = ch.from === ch.to ? `#${ch.from}` : `${chCleared}/${chStages.length}`;
+        return `
+          <button type="button" class="camp-arc-btn ${isActive ? 'active' : ''} ${isAllCleared ? 'arc-cleared' : ''} ${chLocked ? 'arc-locked' : ''}" data-chapter="${ch.id}">
+            <span>${chLocked ? '🔒 ' : (isAllCleared ? '✅ ' : '')}${ch.label}</span>
+            <span class="camp-arc-count">(${rangeTxt})</span>
+          </button>
+        `;
+      }).join('');
+
+      tabsEl.querySelectorAll('.camp-arc-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          window.SFX.click();
+          UIState.campaignArcTab = btn.dataset.chapter;
+          // Auto-focus first unlocked stage in this chapter if current selection isn't inside it
+          const ch = CAMPAIGN_CHAPTERS.find(c => c.id === UIState.campaignArcTab);
+          if (ch && (UIState.campaignStage < ch.from || UIState.campaignStage > ch.to)) {
+            const firstPlayable = window.DDM_DATA.CAMPAIGN_STAGES.find(s => s.stage >= ch.from && s.stage <= ch.to && s.stage <= maxUnlockedStage);
+            if (firstPlayable) UIState.campaignStage = firstPlayable.stage;
+          }
+          renderCampaignStages();
+          syncModePanels();
+        });
+      });
+    }
+
+    const diffBadge = { easy: '🌱 Tập Sự', normal: '⚔️ Cao Thủ', hard: '👑 Vua' };
+    const visibleStages = window.DDM_DATA.CAMPAIGN_STAGES.filter(st => st.stage >= activeChapter.from && st.stage <= activeChapter.to);
+
+    listEl.innerHTML = visibleStages.map(st => {
       const opp = window.DDM_DATA.CHARACTERS[st.opponentId];
       const locked = st.stage > maxUnlockedStage;
-      const cleared = st.stage <= (Profile.clearedStage || 0);
+      const cleared = st.stage <= clearedCount;
       const selected = st.stage === UIState.campaignStage;
       return `
         <div class="stage-item ${selected ? 'selected' : ''} ${locked ? 'locked' : ''}" data-stage="${st.stage}">
@@ -1282,6 +1365,30 @@
         returnToHome();
       });
     }
+
+    // v6.0: Art Style Toggle (🎨 Hình vẽ Chi Tiết <-> ✏️ Hình vẽ Line)
+    const artStyleBtn = el('btn-art-style');
+    const syncArtStyleBtn = () => {
+      if (!artStyleBtn || !window.DDM_ART) return;
+      const isLine = window.DDM_ART.getStyle() === 'line';
+      artStyleBtn.textContent = isLine ? '✏️ Line' : '🎨 Chi Tiết';
+      artStyleBtn.title = isLine
+        ? 'Đang dùng Hình vẽ Line — Bấm để chuyển sang Hình vẽ Chi Tiết'
+        : 'Đang dùng Hình vẽ Chi Tiết — Bấm để chuyển sang Hình vẽ Line';
+    };
+    syncArtStyleBtn();
+    if (artStyleBtn && window.DDM_ART) {
+      artStyleBtn.addEventListener('click', () => {
+        window.SFX.click();
+        const next = window.DDM_ART.getStyle() === 'line' ? 'detailed' : 'line';
+        window.DDM_ART.applyStyle(next);
+        syncArtStyleBtn();
+        renderCharacterSelectors();
+        renderCampaignStages();
+        renderHomeDeckPreview();
+        if (el('game-screen').classList.contains('active')) renderAll();
+      });
+    }
     el('btn-close-gacha').addEventListener('click', () => {
       if (UIState.wheelSpinning) return;
       el('gacha-reward-popup').classList.add('hidden');
@@ -1332,6 +1439,7 @@
       if (window.DDM_DATA.ADMIN_CODES.includes(code)) {
         window.SFX.victory();
         Profile.adminUnlocked = true;
+        Profile.tutorialCompleted = true;
         Profile.gold += 99999;
         Profile.clearedStage = window.DDM_DATA.CAMPAIGN_STAGES.length;
         Profile.unlockedUniverses = Object.keys(window.DDM_DATA.UNIVERSES);
@@ -2259,7 +2367,7 @@
       mode: 'tutorial',
       aiDifficulty: 'easy',
       ruleTier: 'easy',
-      boardType: 'compact',
+      boardType: 'classic',
       p1Char: 'yugi',
       p2Char: 'joey',
       p1Name: 'Bạn (Tân Thủ)',
@@ -2288,6 +2396,7 @@
     el('setup-screen').classList.add('active');
     renderUniverseTabs();
     renderCharacterSelectors();
+    syncModePanels();
     renderCampaignStages();
     renderHomeDeckPreview();
     syncModePanels();
@@ -3340,11 +3449,12 @@
               window.SFX.dimensionUnfold();
               setUnfoldStagger(sumRes.coords, placement.x, placement.y);
               engine.ensureTutorialBridgeConnected();
-              // Advance opponent's tutorial monster to the center of the bridge (midX, 7) so player can reach it in 1 crisp move!
+              // Advance opponent's tutorial monster to the center of the 13x19 bridge (midX, 9) so both Step 5 & Step 7 stay 1-hop!
               const midX = Math.floor(engine.cols / 2);
-              if (!engine.getUnitAt(midX, 7)) {
+              const tutRow = Math.floor(engine.rows / 2);
+              if (!engine.getUnitAt(midX, tutRow)) {
                 sumRes.unit.x = midX;
-                sumRes.unit.y = 7;
+                sumRes.unit.y = tutRow;
               }
               UIState.tutorialEnemySummoned = true;
               renderAll();
@@ -3527,6 +3637,7 @@
     let rewardNotice = '';
     if (wonThisGame && engine.mode !== 'pvp') {
       if (engine.mode === 'tutorial') {
+        Profile.tutorialCompleted = true;
         Profile.gold += 100;
         saveProfile('🎓 Hoàn thành Hướng Dẫn (+100 🪙 Vàng)!');
         rewardNotice = '🎓 Hoàn thành Hướng Dẫn Chơi: +100 🪙 Vàng!';
@@ -3550,6 +3661,7 @@
           }
           if (UIState.campaignStage < window.DDM_DATA.CAMPAIGN_STAGES.length) {
             UIState.campaignStage = Math.min(window.DDM_DATA.CAMPAIGN_STAGES.length, Profile.clearedStage + 1);
+            UIState.campaignArcTab = getChapterForStage(UIState.campaignStage).id;
           }
           saveProfile('🏆 Đã lưu tiến độ!');
           rewardNotice = `🎁 ${notices.join(' · ')}`;

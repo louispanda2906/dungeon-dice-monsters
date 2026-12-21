@@ -745,7 +745,85 @@ button:disabled {
   line-height: 1.35;
 }
 
-/* Swipeable Campaign Stage Slider */
+.campaign-progress-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #fde047;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  white-space: nowrap;
+}
+
+.campaign-arc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.camp-arc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-family: inherit;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.camp-arc-btn:hover {
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #ffffff;
+}
+
+.camp-arc-btn.active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.32), rgba(250, 204, 21, 0.22));
+  border-color: #ffd166;
+  color: #fef08a;
+  box-shadow: 0 0 12px rgba(255, 209, 102, 0.24);
+}
+
+.camp-arc-btn.arc-cleared {
+  border-color: rgba(52, 211, 153, 0.48);
+}
+
+.camp-arc-btn.arc-locked {
+  opacity: 0.55;
+}
+
+.camp-arc-count {
+  font-size: 0.62rem;
+  opacity: 0.85;
+}
+
+.campaign-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.campaign-stage-grid .stage-item {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 9px;
+}
+
+@media (max-width: 520px) {
+  .campaign-stage-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Legacy Swipeable Campaign Stage Slider */
 .campaign-stage-slider {
   gap: 8px;
   padding-bottom: 4px;

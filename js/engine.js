@@ -81,7 +81,7 @@ class DDMEngine {
     mode = 'ai',
     aiDifficulty = 'hard',
     ruleTier = null,
-    boardType = 'compact',
+    boardType = 'classic',
     p1Char = 'yugi',
     p2Char = 'duke',
     p1Name = '',
@@ -96,13 +96,9 @@ class DDMEngine {
     this.ruleTier = ruleTier || ((mode === 'ai' || mode === 'campaign') ? this.aiDifficulty : 'hard');
     this.maxCrest = window.DDM_DATA.MAX_CREST_CAP || 10;
 
-    if (boardType === 'classic') {
-      this.cols = 13;
-      this.rows = 19;
-    } else {
-      this.cols = 11;
-      this.rows = 15;
-    }
+    // Standardized 13 x 19 classic dungeon board (11x15 removed in v6.0)
+    this.cols = 13;
+    this.rows = 19;
 
     this.turnNumber = 1;
     this.currentPlayer = (firstPlayer === 1 || firstPlayer === 2)

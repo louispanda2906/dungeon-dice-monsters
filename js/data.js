@@ -2480,19 +2480,36 @@ const MONSTER_DB = {
  * Campaign Story Tower (10 Stages across 4 Universes — Bleach Removed!)
  */
 const CAMPAIGN_STAGES = [
+  // Arc Yu-Gi-Oh! (Ải 1–5)
   { stage: 1, arc: 'yugioh', opponentId: 'joey', name: 'Ải 1: Joey Wheeler', diff: 'easy', rewardGold: 150, unlockChar: 'joey', desc: 'Khởi đầu hành trình Vương Quốc Xúc Xắc với luật Tập Sự.' },
   { stage: 2, arc: 'yugioh', opponentId: 'mai', name: 'Ải 2: Mai Valentine', diff: 'easy', rewardGold: 180, unlockChar: 'mai', desc: 'Đối đầu đội hình Chiến Điểu Harpie bay vượt địa hình!' },
   { stage: 3, arc: 'yugioh', opponentId: 'duke', name: 'Ải 3: Duke Devlin', diff: 'normal', rewardGold: 220, unlockChar: 'duke', desc: 'Cẩn thận Cổng Xoáy Warp Vortex và Chiến Thần Orgoth!' },
   { stage: 4, arc: 'yugioh', opponentId: 'kaiba', name: 'Ải 4: Seto Kaiba', diff: 'normal', rewardGold: 260, unlockChar: 'kaiba', desc: 'Vượt qua Rồng Trắng Mắt Xanh & Cự Thần Binh Obelisk!' },
   { stage: 5, arc: 'yugioh', opponentId: 'marik', name: 'Ải 5 [BOSS YUGI]: Yami Marik', diff: 'hard', rewardGold: 400, unlockChar: 'marik', unlockMultiverse: true, desc: 'Đánh bại Yami Marik & Thần Ra để MỞ KHÓA ĐA VŨ TRỤ!' },
-  { stage: 6, arc: 'multiverse', opponentId: 'sasuke', name: 'Ải 6: Uchiha Sasuke', diff: 'normal', rewardGold: 300, unlockChar: 'sasuke', desc: 'Đối đầu Thiên Thủ Lực, Susanoo & Uchiha Madara!' },
-  { stage: 7, arc: 'multiverse', opponentId: 'naruto', name: 'Ải 7: Uzumaki Naruto', diff: 'hard', rewardGold: 350, unlockChar: 'naruto', desc: 'Chạm trán Hokage Đệ Thất cùng Kurama & Bát Môn Might Guy!' },
-  { stage: 8, arc: 'multiverse', opponentId: 'luffy', name: 'Ải 8: Monkey D. Luffy', diff: 'hard', rewardGold: 420, unlockChar: 'luffy', desc: 'Vượt qua lồng ROOM, Hỏa Quyền Ace, Shanks & Gear 5!' },
-  { stage: 9, arc: 'multiverse', opponentId: 'goku', name: 'Ải 9: Son Goku', diff: 'hard', rewardGold: 500, unlockChar: 'goku', desc: 'Siêu Saiyan Blue Goku, Shenron & Chiến Thần Broly!' },
-  { stage: 10, arc: 'multiverse', opponentId: 'ash', name: 'Ải 10: Ash Ketchum', diff: 'hard', rewardGold: 560, unlockChar: 'ash', desc: 'Chạm trán Bậc Thầy Pokémon cùng Pikachu, Charizard, Bộ Ba Chim Thần & Mewtwo!' },
-  { stage: 11, arc: 'multiverse', opponentId: 'faker', name: 'Ải 11: Quỷ Vương Faker (T1)', diff: 'hard', rewardGold: 640, unlockChar: 'faker', desc: 'Đối đầu Quỷ Vương Bất Tử cùng LeBlanc, Azir, Zed & Ahri Hall of Legends!' },
-  { stage: 12, arc: 'multiverse', opponentId: 'mario', name: 'Ải 12: Anh Hùng Mario (Nintendo)', diff: 'hard', rewardGold: 700, unlockChar: 'mario', desc: 'Chạm trán Vũ Trụ Nintendo cùng Mario, Bowser, Link & Kirby Siêu Sao!' },
-  { stage: 13, arc: 'multiverse', opponentId: 'yugi', name: 'Ải 13 [ĐỈNH THÁP]: Pharaoh Yami Yugi', diff: 'hard', rewardGold: 850, unlockChar: 'yugi', desc: 'Trận chiến tối thượng giành danh hiệu Vua Trò Chơi Đa Vũ Trụ!' }
+  // Arc Naruto (Ải 6–8)
+  { stage: 6, arc: 'multiverse', opponentId: 'kakashi', name: 'Ải 6: Hatake Kakashi', diff: 'normal', rewardGold: 280, unlockChar: 'kakashi', desc: 'Chạm trán Nhẫn Giả Sao Chép cùng Kamui & Lôi Thiết!' },
+  { stage: 7, arc: 'multiverse', opponentId: 'sasuke', name: 'Ải 7: Uchiha Sasuke', diff: 'normal', rewardGold: 320, unlockChar: 'sasuke', desc: 'Đối đầu Thiên Thủ Lực, Susanoo & Uchiha Madara!' },
+  { stage: 8, arc: 'multiverse', opponentId: 'naruto', name: 'Ải 8: Uzumaki Naruto', diff: 'hard', rewardGold: 360, unlockChar: 'naruto', desc: 'Chạm trán Hokage Đệ Thất cùng Kurama & Bát Môn Might Guy!' },
+  // Arc One Piece (Ải 9–11)
+  { stage: 9, arc: 'multiverse', opponentId: 'zoro', name: 'Ải 9: Roronoa Zoro', diff: 'normal', rewardGold: 380, unlockChar: 'zoro', desc: 'Vượt qua Tam Kiếm Phái Diêm Vương & Kiếm Thần Oden!' },
+  { stage: 10, arc: 'multiverse', opponentId: 'shanks', name: 'Ải 10: Tóc Đỏ Shanks', diff: 'hard', rewardGold: 420, unlockChar: 'shanks', desc: 'Đối đầu Tứ Hoàng Tóc Đỏ cùng Bá Vương Khí & Vua Hải Tặc Roger!' },
+  { stage: 11, arc: 'multiverse', opponentId: 'luffy', name: 'Ải 11: Monkey D. Luffy', diff: 'hard', rewardGold: 460, unlockChar: 'luffy', desc: 'Vượt qua lồng ROOM, Hỏa Quyền Sabo & Gear 5 Thần Mặt Trời!' },
+  // Arc Dragon Ball (Ải 12–14)
+  { stage: 12, arc: 'multiverse', opponentId: 'gohan', name: 'Ải 12: Son Gohan', diff: 'normal', rewardGold: 480, unlockChar: 'gohan', desc: 'Đối đầu Orange Piccolo & Gohan SSJ2 Cơn Thịnh Nộ!' },
+  { stage: 13, arc: 'multiverse', opponentId: 'vegeta', name: 'Ải 13: Hoàng Tử Vegeta', diff: 'hard', rewardGold: 520, unlockChar: 'vegeta', desc: 'Vượt qua Hoàng Tử Saiyan cùng Final Flash & Vegito Blue!' },
+  { stage: 14, arc: 'multiverse', opponentId: 'goku', name: 'Ải 14: Son Goku', diff: 'hard', rewardGold: 560, unlockChar: 'goku', desc: 'Siêu Saiyan Blue Goku, Shenron & Bản Năng Vô Cực Tối Thượng!' },
+  // Arc Pokémon (Ải 15–17)
+  { stage: 15, arc: 'multiverse', opponentId: 'brock', name: 'Ải 15: Brock (Takeshi)', diff: 'normal', rewardGold: 580, unlockChar: 'brock', desc: 'Phá vỡ Pháo Đài Đá Tảng Pewter cùng Steelix & Machamp!' },
+  { stage: 16, arc: 'multiverse', opponentId: 'misty', name: 'Ải 16: Misty (Kasumi)', diff: 'hard', rewardGold: 600, unlockChar: 'misty', desc: 'Vượt qua Đại Hồng Thủy Cerulean cùng Lapras & Blastoise!' },
+  { stage: 17, arc: 'multiverse', opponentId: 'ash', name: 'Ải 17: Ash Ketchum', diff: 'hard', rewardGold: 640, unlockChar: 'ash', desc: 'Chạm trán Bậc Thầy Pokémon cùng Pikachu, Charizard, Bộ Ba Chim Thần & Mewtwo!' },
+  // Arc Liên Minh (Ải 18)
+  { stage: 18, arc: 'multiverse', opponentId: 'faker', name: 'Ải 18: Quỷ Vương Faker (T1)', diff: 'hard', rewardGold: 700, unlockChar: 'faker', desc: 'Đối đầu Quỷ Vương Bất Tử cùng LeBlanc, Azir, Zed & Ahri Hall of Legends!' },
+  // Arc Nintendo (Ải 19–21)
+  { stage: 19, arc: 'multiverse', opponentId: 'kirby', name: 'Ải 19: Kirby (Dream Land)', diff: 'normal', rewardGold: 720, unlockChar: 'kirby', desc: 'Đối đầu Ngôi Sao Hồng cùng King Dedede, Meta Knight & Galacta Knight!' },
+  { stage: 20, arc: 'multiverse', opponentId: 'link', name: 'Ải 20: Link (Hyrule)', diff: 'hard', rewardGold: 760, unlockChar: 'link', desc: 'Vượt qua Kiếm Thánh Master Sword, Zelda, Ganondorf & Thần Long Ánh Sáng!' },
+  { stage: 21, arc: 'multiverse', opponentId: 'mario', name: 'Ải 21: Mario (Nintendo)', diff: 'hard', rewardGold: 800, unlockChar: 'mario', desc: 'Chạm trán Anh Hùng Vương Quốc Nấm cùng Bowser, Rosalina & Mario Siêu Sao!' },
+  // Đỉnh Tháp Đa Vũ Trụ (Ải 22)
+  { stage: 22, arc: 'multiverse', opponentId: 'yugi', name: 'Ải 22 [ĐỈNH THÁP]: Pharaoh Yami Yugi', diff: 'hard', rewardGold: 1000, unlockChar: 'yugi', desc: 'Trận chiến tối thượng giành danh hiệu Vua Trò Chơi Đa Vũ Trụ!' }
 ];
 
 const DECK_SIZE = 15;
