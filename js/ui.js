@@ -1087,7 +1087,7 @@
       const cleared = st.stage <= clearedCount;
       const selected = st.stage === UIState.campaignStage;
       return `
-        <div class="stage-item ${selected ? 'selected' : ''} ${locked ? 'locked' : ''}" data-stage="${st.stage}">
+        <div class="stage-item ${selected ? 'selected' : ''} ${locked ? 'locked' : ''}" data-stage="${st.stage}" title="${st.name} — ${st.desc}">
           <div class="stage-left">
             <div class="stage-avatar">${opp.svg}</div>
             <div class="stage-meta">
