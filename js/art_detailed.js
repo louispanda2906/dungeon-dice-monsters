@@ -163,6 +163,14 @@
     </svg>`
   };
 
+  // Merge extra shared defs & 20 bespoke Lord HD portraits from js/art_lords_hd.js
+  if (Array.isArray(window.DDM_SHARED_LORD_DEFS)) {
+    window.DDM_SHARED_LORD_DEFS.forEach(d => SHARED_DEFS.push(d));
+  }
+  if (window.DDM_CUSTOM_LORD_HD) {
+    Object.assign(CUSTOM_LORD_HD, window.DDM_CUSTOM_LORD_HD);
+  }
+
   // Extract inner shapes of any SVG and strip local <defs> (registering them in SHARED_DEFS once!)
   function extractCleanInner(rawSvg) {
     const raw = (rawSvg || '').trim();
@@ -286,6 +294,27 @@
     );
   });
 
+  function getTribeOverlayDetails(tribe, c1, c2, lv) {
+    const op = lv >= 3 ? '0.8' : '0.52';
+    if (tribe === 'Rồng' || tribe === 'Vĩ Thú') {
+      return `<path d="M10 18 L22 26 M70 18 L58 26" stroke="${c2}" stroke-width="1.6" stroke-linecap="round" opacity="${op}"/>`
+        + `<polygon points="40,4 37,10 43,10" fill="${c2}" opacity="${op}"/>`;
+    }
+    if (tribe === 'Phù Thủy' || tribe === 'Huyết Kế') {
+      return `<polygon points="40,6 70,58 10,58" fill="none" stroke="${c2}" stroke-width="0.9" opacity="0.38"/>`
+        + `<circle cx="40" cy="40" r="30" fill="none" stroke="${c1}" stroke-width="0.9" stroke-dasharray="3 3" opacity="0.45"/>`;
+    }
+    if (tribe === 'Chiến Binh' || tribe === 'Nhẫn Giả') {
+      return `<path d="M10 64 Q36 30 70 12" fill="none" stroke="${c2}" stroke-width="2" stroke-linecap="round" opacity="0.35"/>`
+        + `<polygon points="66,14 72,10 68,20" fill="${c2}" opacity="${op}"/>`;
+    }
+    if (tribe === 'Ác Quỷ') {
+      return `<polyline points="12,24 18,32 14,42" fill="none" stroke="${c2}" stroke-width="1.4" opacity="0.55"/>`
+        + `<polyline points="68,24 62,32 66,42" fill="none" stroke="${c2}" stroke-width="1.4" opacity="0.55"/>`;
+    }
+    return `<ellipse cx="40" cy="40" rx="34" ry="12" transform="rotate(-18 40 40)" fill="none" stroke="${c2}" stroke-width="1" opacity="0.4"/>`;
+  }
+
   function enhanceMonsterSvg(mon) {
     if (CUSTOM_MONSTER_HD[mon.id]) return CUSTOM_MONSTER_HD[mon.id];
     const t = TRIBE_AURA[mon.tribe] || TRIBE_AURA['Chiến Binh'];
@@ -297,6 +326,7 @@
       : lv === 3
         ? `<circle cx="40" cy="40" r="36" fill="none" stroke="${t.c2}" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.72"/>`
         : `<circle cx="40" cy="40" r="35.5" fill="none" stroke="${t.c1}" stroke-width="1" opacity="0.45"/>`;
+    const tribeOverlay = getTribeOverlayDetails(mon.tribe, t.c1, t.c2, lv);
     const sparkHtml = lv >= 3
       ? `<circle cx="14" cy="16" r="1.8" fill="#fef08a" opacity="0.9"/><circle cx="67" cy="18" r="1.5" fill="${t.c2}" opacity="0.85"/><circle cx="64" cy="64" r="1.3" fill="#ffffff" opacity="0.7"/>`
       : `<circle cx="16" cy="18" r="1.3" fill="${t.c2}" opacity="0.75"/>`;
@@ -304,6 +334,7 @@
     return `<svg viewBox="0 0 80 80" class="unit-svg" style="filter:drop-shadow(0 1.5px 3px rgba(0,0,0,0.5))">
       <circle cx="40" cy="40" r="38" fill="url(#${gradId})"/>
       ${ringHtml}
+      ${tribeOverlay}
       <g>${inner}</g>
       ${sparkHtml}
     </svg>`;

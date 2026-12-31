@@ -587,6 +587,110 @@ class DDMEngine {
         summaryText = 'Siêu Tân Tinh Hypernova: +2✨ +2👟 +2⚡, Giáng -15 HP toàn bộ địch & Hồi +10 HP toàn quân!';
         break;
 
+      case 'yaiba': {
+        this.addCrest(p, 'MOVE', 3);
+        this.addCrest(p, 'ATK', 2);
+        this.addCrest(p, 'MAGIC', 2);
+        this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
+          u.tempAtk += 10;
+        });
+        const foeY = this.units
+          .filter(u => u.owner === enemyOwner)
+          .sort((a, b) => (b.baseAtk + b.hp) - (a.baseAtk + a.hp))[0];
+        if (foeY) {
+          foeY.hp = Math.max(0, foeY.hp - 15);
+          hits.push({ x: foeY.x, y: foeY.y, dmg: 15 });
+          if (foeY.hp <= 0) {
+            casualties.push({ ...foeY });
+            this.removeUnitWithDeathEffects(foeY, hits, casualties);
+          }
+        }
+        summaryText = 'Lôi Thần Kiếm Bạo Liệt: +3👟 +2⚔️ +2✨, +10 ATK toàn quân & -15 HP địch mạnh nhất!';
+        break;
+      }
+
+      case 'onimaru': {
+        this.addCrest(p, 'ATK', 2);
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'TRAP', 2);
+        for (const eu of [...this.units.filter(u => u.owner === enemyOwner)]) {
+          eu.hp = Math.max(0, eu.hp - 15);
+          hits.push({ x: eu.x, y: eu.y, dmg: 15 });
+          if (eu.hp <= 0) {
+            casualties.push({ ...eu });
+            this.removeUnitWithDeathEffects(eu, hits, casualties);
+          }
+        }
+        const nearO = this.units
+          .filter(u => u.owner === enemyOwner)
+          .sort((a, b) => (Math.abs(a.x - p.lordX) + Math.abs(a.y - p.lordY)) - (Math.abs(b.x - p.lordX) + Math.abs(b.y - p.lordY)))[0];
+        if (nearO) nearO.stunned = true;
+        summaryText = 'Phong Thần Ma Kiếm: +2⚔️ +2✨ +2⚡, Gió lốc -15 HP toàn bộ địch & Trói Chân địch áp sát nhất!';
+        break;
+      }
+
+      case 'kojiro':
+        this.addCrest(p, 'ATK', 3);
+        this.addCrest(p, 'MOVE', 2);
+        this.addCrest(p, 'DEF', 1);
+        this.units.filter(u => u.owner === playerId && !u.isItem).forEach(u => {
+          u.baseAtk += 10;
+          u.hp = Math.min(u.maxHp, u.hp + 10);
+        });
+        summaryText = 'Ma Kiếm Trường Vĩ: +3⚔️ +2👟 +1🛡️, Tăng vĩnh viễn +10 ATK & Hồi +10 HP toàn quân!';
+        break;
+
+      case 'conan': {
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'MOVE', 2);
+        this.addCrest(p, 'ATK', 2);
+        const foeC = this.units
+          .filter(u => u.owner === enemyOwner)
+          .sort((a, b) => (b.baseAtk + b.hp) - (a.baseAtk + a.hp))[0];
+        if (foeC) {
+          foeC.hp = Math.max(0, foeC.hp - 15);
+          foeC.stunned = true;
+          hits.push({ x: foeC.x, y: foeC.y, dmg: 15 });
+          if (foeC.hp <= 0) {
+            casualties.push({ ...foeC });
+            this.removeUnitWithDeathEffects(foeC, hits, casualties);
+          }
+        }
+        summaryText = 'Cú Sút Giày Tăng Lực: +2✨ +2👟 +2⚔️, Sút -15 HP & Trói Chân quái địch mạnh nhất!';
+        break;
+      }
+
+      case 'kaito_kid':
+        this.addCrest(p, 'MOVE', 3);
+        this.addCrest(p, 'TRAP', 2);
+        this.addCrest(p, 'MAGIC', 2);
+        this.units.filter(u => u.owner === playerId).forEach(u => {
+          u.hp = Math.min(u.maxHp, u.hp + 15);
+          if (!u.isItem) u.tempAtk += 10;
+        });
+        summaryText = 'Ảo Thuật Ánh Trăng Trắng: +3👟 +2⚡ +2✨, Hồi +15 HP & +10 ATK toàn quân!';
+        break;
+
+      case 'akai': {
+        this.addCrest(p, 'ATK', 3);
+        this.addCrest(p, 'MAGIC', 2);
+        this.addCrest(p, 'TRAP', 1);
+        const foeA = this.units
+          .filter(u => u.owner === enemyOwner)
+          .sort((a, b) => (b.baseAtk + b.hp) - (a.baseAtk + a.hp))[0];
+        if (foeA) {
+          foeA.hp = Math.max(0, foeA.hp - 18);
+          foeA.burnDmg = Math.max(foeA.burnDmg || 0, 5);
+          hits.push({ x: foeA.x, y: foeA.y, dmg: 18 });
+          if (foeA.hp <= 0) {
+            casualties.push({ ...foeA });
+            this.removeUnitWithDeathEffects(foeA, hits, casualties);
+          }
+        }
+        summaryText = 'Phát Bắn Xuyên Tâm 700 Yard: +3⚔️ +2✨ +1⚡, Bắn tỉa -18 HP & Bỏng địch mạnh nhất!';
+        break;
+      }
+
       case 'sasuke':
       default: {
         this.addCrest(p, 'MAGIC', 2);

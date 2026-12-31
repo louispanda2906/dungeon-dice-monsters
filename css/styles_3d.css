@@ -1,0 +1,667 @@
+/* ==========================================================================
+   DUNGEON DICE MONSTERS v7.0 — ENHANCED 3D DIORAMA GRAPHICS ENGINE
+   Pure GPU-accelerated CSS 3D transforms · Zero hit-test breakage
+   Toggle via body.ddm-3d-on (persisted in localStorage: ddm_graphics_mode)
+   ========================================================================== */
+
+:root {
+  --cam-pitch: 32deg;
+  --cam-yaw: 0deg;
+  --cam-persp: 1180px;
+  --cam-shift-y: -8px;
+  --tile-elev: 7px;
+  --slab-depth: 18px;
+  --standee-z: 14px;
+  --lord-z: 18px;
+  --relic-z: 20px;
+  --standee-tilt: calc(var(--cam-pitch) * -0.82);
+  --standee-yaw: calc(var(--cam-yaw) * -0.25);
+  --p1-glow: rgba(56, 189, 248, 0.72);
+  --p2-glow: rgba(251, 113, 133, 0.72);
+  --gold-glow: rgba(255, 209, 102, 0.78);
+}
+
+/* ── Atmospheric 3D Arena Viewport ───────────────────────────────────────── */
+body.ddm-3d-on .board-viewport {
+  perspective: var(--cam-persp);
+  perspective-origin: 50% 42%;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 44%, rgba(30, 58, 138, 0.34) 0%, rgba(15, 23, 42, 0.65) 48%, rgba(4, 6, 14, 0.98) 100%),
+    repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.03) 0px, rgba(56, 189, 248, 0.03) 1px, transparent 1px, transparent 36px),
+    repeating-linear-gradient(90deg, rgba(56, 189, 248, 0.03) 0px, rgba(56, 189, 248, 0.03) 1px, transparent 1px, transparent 36px);
+  box-shadow:
+    inset 0 0 80px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(148, 163, 184, 0.18),
+    0 12px 36px rgba(0, 0, 0, 0.65);
+  border-color: rgba(255, 209, 102, 0.28);
+  position: relative;
+}
+
+/* Ambient drifting light particles canvas inside viewport */
+.ddm-3d-ambient-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+body.ddm-3d-on .ddm-3d-ambient-canvas {
+  opacity: 1;
+}
+
+/* ── 3D Floating Stone Arena Slab ────────────────────────────────────────── */
+body.ddm-3d-on .dungeon-board {
+  transform-style: preserve-3d;
+  transform: translateY(var(--cam-shift-y)) rotateX(var(--cam-pitch)) rotateZ(var(--cam-yaw));
+  transition: transform 0.55s cubic-bezier(0.2, 0.85, 0.25, 1);
+  background:
+    linear-gradient(145deg, rgba(16, 24, 46, 0.96) 0%, rgba(7, 11, 24, 0.98) 100%);
+  border: 2px solid rgba(255, 209, 102, 0.52);
+  border-radius: 12px;
+  padding: 10px;
+  gap: 2.5px;
+  z-index: 2;
+  box-shadow:
+    0 2px 0 #1e293b,
+    0 4px 0 #162033,
+    0 6px 0 #111827,
+    0 8px 0 #0d1322,
+    0 11px 0 #090e1a,
+    0 14px 0 #060912,
+    0 16px 0 rgba(255, 209, 102, 0.25),
+    0 34px 58px rgba(0, 0, 0, 0.82),
+    0 0 42px rgba(56, 189, 248, 0.14);
+}
+
+body.ddm-3d-on.ddm-3d-orbiting .dungeon-board {
+  transition: none;
+}
+
+/* Recessed golden floor frame shimmer underneath the board slab */
+body.ddm-3d-on .dungeon-board::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(255, 209, 102, 0.12) 45%, rgba(244, 63, 94, 0.18));
+  transform: translateZ(-20px);
+  filter: blur(10px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Thick beveled stone edge under the board */
+body.ddm-3d-on .dungeon-board::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, transparent 28%, rgba(0, 0, 0, 0.25) 100%);
+  transform: translateZ(0.4px);
+  pointer-events: none;
+}
+
+/* ── 3D Arena Tiles (Unclaimed Sockets + Extruded Colored Blocks) ────────── */
+body.ddm-3d-on .cell {
+  transform-style: preserve-3d;
+  border-radius: 5px;
+  background:
+    linear-gradient(145deg, rgba(20, 30, 52, 0.72), rgba(10, 15, 28, 0.88));
+  border: 1px solid rgba(100, 116, 139, 0.24);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+  transition: transform 0.22s cubic-bezier(0.2, 0.85, 0.25, 1), background 0.18s ease, box-shadow 0.22s ease, border-color 0.18s ease;
+}
+
+body.ddm-3d-on .cell:hover {
+  transform: translateZ(4px);
+  border-color: rgba(255, 209, 102, 0.78);
+  box-shadow:
+    0 3px 0 rgba(15, 23, 42, 0.9),
+    0 6px 14px rgba(255, 209, 102, 0.22);
+}
+
+/* P1 Elevated Cyan Crystal Tile */
+body.ddm-3d-on .cell.tile-p1 {
+  transform: translateZ(var(--tile-elev));
+  background:
+    linear-gradient(145deg, rgba(56, 189, 248, 0.42) 0%, rgba(14, 116, 144, 0.72) 48%, rgba(23, 37, 84, 0.88) 100%);
+  border: 1.5px solid rgba(125, 211, 252, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 242, 254, 0.55),
+    inset 0 -2px 4px rgba(7, 89, 133, 0.65),
+    0 2px 0 #0c4a6e,
+    0 4px 0 #082f49,
+    0 6px 0 #041b2c,
+    0 9px 14px rgba(0, 0, 0, 0.62),
+    0 0 12px rgba(56, 189, 248, 0.28);
+}
+
+/* P2 Elevated Crimson Crystal Tile */
+body.ddm-3d-on .cell.tile-p2 {
+  transform: translateZ(var(--tile-elev));
+  background:
+    linear-gradient(145deg, rgba(251, 113, 133, 0.42) 0%, rgba(190, 18, 60, 0.74) 48%, rgba(76, 5, 25, 0.9) 100%);
+  border: 1.5px solid rgba(254, 205, 211, 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 230, 0.52),
+    inset 0 -2px 4px rgba(136, 19, 55, 0.65),
+    0 2px 0 #881337,
+    0 4px 0 #4c0519,
+    0 6px 0 #2a030f,
+    0 9px 14px rgba(0, 0, 0, 0.62),
+    0 0 12px rgba(244, 63, 94, 0.28);
+}
+
+/* 3D tile sheen hover bump */
+body.ddm-3d-on .cell.tile-p1:hover,
+body.ddm-3d-on .cell.tile-p2:hover {
+  transform: translateZ(calc(var(--tile-elev) + 3px));
+}
+
+/* Upgraded 3D Origami Dice-Net Unfold Animation */
+body.ddm-3d-on .cell.tile-unfold-anim {
+  animation: tileUnfold3D 0.46s cubic-bezier(0.18, 0.9, 0.24, 1.12) backwards;
+  transform-origin: center bottom;
+}
+
+@keyframes tileUnfold3D {
+  0% {
+    transform: translateZ(36px) rotateX(95deg) scale(0.28);
+    opacity: 0.08;
+    filter: brightness(2.8) drop-shadow(0 0 16px rgba(255, 209, 102, 0.95));
+  }
+  58% {
+    transform: translateZ(calc(var(--tile-elev) + 10px)) rotateX(-14deg) scale(1.09);
+    opacity: 1;
+    filter: brightness(1.65);
+  }
+  100% {
+    transform: translateZ(var(--tile-elev)) rotateX(0deg) scale(1);
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+/* Elevated highlight tiles (move, attack, magic, teleport, preview) */
+body.ddm-3d-on .cell.preview-valid {
+  transform: translateZ(calc(var(--tile-elev) + 5px)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(220, 252, 231, 0.75),
+    0 4px 0 #14532d,
+    0 8px 18px rgba(34, 197, 94, 0.55) !important;
+}
+
+body.ddm-3d-on .cell.preview-center.preview-valid {
+  transform: translateZ(calc(var(--tile-elev) + 8px)) !important;
+  box-shadow:
+    inset 0 1px 0 #fffbeb,
+    0 5px 0 #78350f,
+    0 10px 22px rgba(250, 204, 21, 0.72) !important;
+}
+
+body.ddm-3d-on .cell.preview-invalid {
+  transform: translateZ(calc(var(--tile-elev) + 3px)) !important;
+}
+
+body.ddm-3d-on .cell.hl-move {
+  transform: translateZ(calc(var(--tile-elev) + 4px));
+  box-shadow:
+    inset 0 1px 0 rgba(224, 242, 254, 0.65),
+    0 4px 0 #075985,
+    0 0 16px rgba(56, 189, 248, 0.7);
+}
+
+body.ddm-3d-on .cell.hl-attack {
+  transform: translateZ(calc(var(--tile-elev) + 6px));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 230, 0.75),
+    0 4px 0 #9f1239,
+    0 0 20px rgba(244, 63, 94, 0.85);
+}
+
+body.ddm-3d-on .cell.hl-magic,
+body.ddm-3d-on .cell.hl-teleport {
+  transform: translateZ(calc(var(--tile-elev) + 6px));
+}
+
+body.ddm-3d-on .cell.selected-unit {
+  transform: translateZ(calc(var(--tile-elev) + 7px));
+  outline: 2px solid var(--gold-bright);
+  box-shadow:
+    0 4px 0 #78350f,
+    0 0 22px rgba(255, 209, 102, 0.82),
+    0 12px 24px rgba(0, 0, 0, 0.75);
+}
+
+/* ── 3D Pop-Up Hologram Standees (Monsters & Lords) ──────────────────────── */
+body.ddm-3d-on .board-entity {
+  transform-style: preserve-3d;
+  transform-origin: center 84%;
+  transform:
+    translateZ(var(--standee-z))
+    rotateX(var(--standee-tilt))
+    rotateZ(var(--standee-yaw))
+    scale(1.18);
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.25, 1.05), filter 0.2s ease;
+  will-change: transform;
+  z-index: 5;
+}
+
+body.ddm-3d-on .board-entity.p1-unit {
+  animation: floatIdle3D 2.9s ease-in-out infinite;
+}
+
+body.ddm-3d-on .board-entity.p2-unit {
+  animation: floatIdle3D 2.9s ease-in-out 1.45s infinite;
+}
+
+@keyframes floatIdle3D {
+  0%, 100% {
+    transform:
+      translateZ(var(--standee-z))
+      rotateX(var(--standee-tilt))
+      rotateZ(var(--standee-yaw))
+      scale(1.18)
+      translateY(0px);
+  }
+  50% {
+    transform:
+      translateZ(calc(var(--standee-z) + 4px))
+      rotateX(var(--standee-tilt))
+      rotateZ(var(--standee-yaw))
+      scale(1.2)
+      translateY(-2.2px);
+  }
+}
+
+body.ddm-3d-on .board-entity svg {
+  filter:
+    drop-shadow(0 6px 5px rgba(0, 0, 0, 0.82))
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.14));
+}
+
+body.ddm-3d-on .board-entity.p1-unit svg {
+  filter:
+    drop-shadow(0 6px 5px rgba(0, 0, 0, 0.82))
+    drop-shadow(0 0 6px rgba(56, 189, 248, 0.42));
+}
+
+body.ddm-3d-on .board-entity.p2-unit svg {
+  filter:
+    drop-shadow(0 6px 5px rgba(0, 0, 0, 0.82))
+    drop-shadow(0 0 6px rgba(251, 113, 133, 0.42));
+}
+
+/* Boss Unit (Lv 4+) — taller heroic standee + golden aura */
+body.ddm-3d-on .board-entity.boss-unit-aura svg {
+  filter:
+    drop-shadow(0 8px 7px rgba(0, 0, 0, 0.88))
+    drop-shadow(0 0 10px rgba(255, 209, 102, 0.72));
+}
+
+/* Selected unit lifts dramatically in 3D */
+body.ddm-3d-on .cell.selected-unit .board-entity {
+  animation: none !important;
+  transform:
+    translateZ(calc(var(--standee-z) + 12px))
+    rotateX(var(--standee-tilt))
+    rotateZ(var(--standee-yaw))
+    scale(1.3)
+    translateY(-4px);
+  filter: drop-shadow(0 0 14px rgba(255, 209, 102, 0.85));
+}
+
+/* Pedestal base ring lies flat on top of the 3D tile under the standee */
+body.ddm-3d-on .unit-owner-ring {
+  inset: 2px;
+  border-radius: 50%;
+  transform: rotateX(62deg) translateY(34%) translateZ(-4px);
+  border-width: 2px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.55);
+}
+
+body.ddm-3d-on .board-entity.p1-unit .unit-owner-ring {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.55) 0%, rgba(14, 165, 233, 0.14) 65%, transparent 100%);
+  border-color: #7dd3fc;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+}
+
+body.ddm-3d-on .board-entity.p2-unit .unit-owner-ring {
+  background: radial-gradient(circle, rgba(251, 113, 133, 0.58) 0%, rgba(244, 63, 94, 0.14) 65%, transparent 100%);
+  border-color: #fda4af;
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.65);
+}
+
+body.ddm-3d-on .board-entity.boss-unit-aura .unit-owner-ring {
+  border-color: #ffd166;
+  box-shadow: 0 0 16px rgba(255, 209, 102, 0.88), inset 0 0 8px rgba(255, 209, 102, 0.5);
+}
+
+/* Dungeon Lord royal pedestal + floating crown */
+body.ddm-3d-on .lord-tile-crown {
+  top: -11px;
+  font-size: 0.72rem;
+  filter: drop-shadow(0 0 6px rgba(255, 209, 102, 0.9));
+  animation: lordCrownBob3D 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes lordCrownBob3D {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(-4px) scale(1.12); }
+}
+
+/* Floating 3D Relic Crystal */
+body.ddm-3d-on .relic-entity {
+  transform-style: preserve-3d;
+  animation: relicSpin3D 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 10px rgba(56, 189, 248, 0.8));
+}
+
+@keyframes relicSpin3D {
+  0%, 100% {
+    transform: translateZ(var(--relic-z)) rotateX(var(--standee-tilt)) rotateY(-18deg) scale(1.18);
+  }
+  50% {
+    transform: translateZ(calc(var(--relic-z) + 8px)) rotateX(var(--standee-tilt)) rotateY(18deg) scale(1.3);
+  }
+}
+
+/* Crisp readable badges in 3D */
+body.ddm-3d-on .unit-hp-bar {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  border: 0.5px solid rgba(255, 255, 255, 0.25);
+}
+
+body.ddm-3d-on .unit-lv-badge {
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+}
+
+/* ── 3D Shockwave Ring VFX (Triggered by DDM_3D.spawnShockwave) ──────────── */
+.ddm-shockwave-3d {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid var(--sw-color, #ffd166);
+  box-shadow: 0 0 18px var(--sw-color, #ffd166), inset 0 0 12px var(--sw-color, #ffd166);
+  pointer-events: none;
+  z-index: 58;
+  transform: translate(-50%, -50%) perspective(600px) rotateX(62deg) scale(0.4);
+  animation: shockwaveExpand3D 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes shockwaveExpand3D {
+  0% {
+    transform: translate(-50%, -50%) perspective(600px) rotateX(62deg) scale(0.35);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) perspective(600px) rotateX(62deg) scale(4.8);
+    opacity: 0;
+    border-width: 1px;
+  }
+}
+
+/* ── Upgraded 3D Dice Stage & Metallic Cubes ─────────────────────────────── */
+body.ddm-3d-on .dice-3d-stage {
+  perspective: 980px;
+  background: radial-gradient(ellipse at 50% 78%, rgba(255, 209, 102, 0.16) 0%, rgba(15, 23, 42, 0.45) 55%, transparent 80%);
+  border-radius: 14px;
+  padding: 28px 10px 24px;
+  position: relative;
+}
+
+body.ddm-3d-on .die-slot-wrap {
+  position: relative;
+}
+
+body.ddm-3d-on .die-slot-wrap::after {
+  content: '';
+  position: absolute;
+  bottom: 22px;
+  width: 64px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.72) 0%, transparent 72%);
+  filter: blur(4px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+body.ddm-3d-on .cube-scene {
+  z-index: 1;
+  transition: transform 1.12s cubic-bezier(0.16, 0.9, 0.3, 1.18);
+}
+
+body.ddm-3d-on .cube-face {
+  border-radius: 12px;
+  border: 2px solid #cbd5e1;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.18) 0%, transparent 40%),
+    linear-gradient(145deg, #28354d, #0f172a 75%);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.25),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.65);
+}
+
+body.ddm-3d-on .cube-face.summon-face {
+  border-color: #ffd166;
+  background:
+    linear-gradient(145deg, rgba(255, 235, 160, 0.32) 0%, transparent 45%),
+    radial-gradient(circle, #78350f 0%, #1c1008 92%);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 241, 180, 0.45),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.7),
+    0 0 18px rgba(255, 209, 102, 0.45);
+}
+
+/* ── 3D Floating Camera Control Bar ──────────────────────────────────────── */
+.camera-3d-controls {
+  position: absolute;
+  top: 34px;
+  left: 8px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 8px;
+  background: rgba(9, 11, 22, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  backdrop-filter: blur(5px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.cam-ctl-btn {
+  min-width: 26px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-size: 0.65rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.cam-ctl-btn:hover {
+  background: rgba(56, 189, 248, 0.25);
+  color: #7dd3fc;
+}
+
+.cam-ctl-btn.active-3d {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.34), rgba(14, 165, 233, 0.22));
+  color: #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.62);
+}
+
+.cam-ctl-btn.orbit-hint {
+  font-size: 0.6rem;
+  color: #cbd5e1;
+}
+
+/* ── 3D Depth & Perspective Tilt on Setup Cards & Splash ─────────────────── */
+body.ddm-3d-on .setup-card {
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+body.ddm-3d-on .char-card {
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transform-style: preserve-3d;
+}
+
+body.ddm-3d-on .char-card:hover {
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.62),
+    0 0 16px rgba(56, 189, 248, 0.28);
+}
+
+body.ddm-3d-on .splash-logo {
+  animation: splashLogo3D 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 14px 28px rgba(56, 189, 248, 0.45));
+}
+
+@keyframes splashLogo3D {
+  0%, 100% {
+    transform: perspective(600px) rotateY(-8deg) rotateX(6deg) translateY(0px);
+  }
+  50% {
+    transform: perspective(600px) rotateY(8deg) rotateX(-4deg) translateY(-6px);
+  }
+}
+
+/* ── Setup Header 3D Mode Toggle Button Highlight ────────────────────────── */
+#btn-toggle-3d.is-3d-active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.35), rgba(168, 85, 247, 0.28));
+  border-color: rgba(125, 211, 252, 0.72);
+  color: #e0f2fe;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+/* ── 3D Ascending Pyramid Story Tower (v7.0) ─────────────────────────────── */
+.tower-spot-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.tower-quick-btn {
+  margin-top: 2px;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+body.ddm-3d-on .tower-viewport {
+  perspective: 760px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(250, 204, 21, 0.26), transparent 56%),
+    radial-gradient(ellipse at 50% 100%, rgba(56, 189, 248, 0.14), transparent 60%),
+    linear-gradient(180deg, rgba(12, 18, 42, 0.96) 0%, rgba(8, 12, 26, 0.98) 70%, rgba(24, 16, 10, 0.96) 100%);
+  box-shadow:
+    inset 0 0 28px rgba(0, 0, 0, 0.75),
+    0 8px 22px rgba(0, 0, 0, 0.55);
+}
+
+body.ddm-3d-on .tower-model {
+  transform-style: preserve-3d;
+  transform: rotateX(10deg);
+  transform-origin: center bottom;
+}
+
+body.ddm-3d-on .tower-floor {
+  transform-style: preserve-3d;
+  box-shadow:
+    0 2px 0 rgba(15, 23, 42, 0.92),
+    0 4px 0 rgba(0, 0, 0, 0.58),
+    0 6px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.18s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+body.ddm-3d-on .tower-floor.floor-active {
+  transform: translateZ(8px);
+  box-shadow:
+    0 3px 0 #075985,
+    0 6px 14px rgba(56, 189, 248, 0.35);
+}
+
+body.ddm-3d-on .tower-floor.floor-summit {
+  transform: translateZ(10px);
+  box-shadow:
+    0 3px 0 #78350f,
+    0 0 18px rgba(250, 204, 21, 0.45);
+}
+
+body.ddm-3d-on .tower-node:not(.node-locked):hover {
+  transform: translateZ(8px) scale(1.2);
+}
+
+body.ddm-3d-on .tower-spotlight {
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* ── Mobile Responsive 3D Tuning ─────────────────────────────────────────── */
+@media (max-width: 959px) {
+  :root {
+    --cam-persp: 920px;
+    --tile-elev: 5px;
+    --standee-z: 10px;
+    --lord-z: 13px;
+    --relic-z: 14px;
+    --cam-shift-y: -2px;
+  }
+
+  body.ddm-3d-on .dungeon-board {
+    padding: 6px;
+    gap: 1.5px;
+    box-shadow:
+      0 2px 0 #1e293b,
+      0 4px 0 #111827,
+      0 7px 0 #090e1a,
+      0 9px 0 rgba(255, 209, 102, 0.22),
+      0 18px 34px rgba(0, 0, 0, 0.8);
+  }
+
+  .camera-3d-controls {
+    top: 32px;
+    left: 6px;
+    padding: 2px;
+  }
+
+  .cam-ctl-btn {
+    height: 22px;
+    padding: 0 5px;
+    font-size: 0.6rem;
+  }
+
+  .cam-ctl-btn.cam-desktop-only {
+    display: none;
+  }
+}
+
+/* ── Respect Reduced Motion Preferences ──────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  body.ddm-3d-on .board-entity.p1-unit,
+  body.ddm-3d-on .board-entity.p2-unit,
+  body.ddm-3d-on .relic-entity,
+  body.ddm-3d-on .lord-tile-crown,
+  body.ddm-3d-on .splash-logo {
+    animation: none !important;
+  }
+}

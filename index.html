@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Dungeon Dice Monsters v6.0 — Đấu Trường Xúc Xắc</title>
+  <title>Dungeon Dice Monsters v7.0 — Đấu Trường Xúc Xắc 3D</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Dungeon Dice" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -16,6 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,500;0,600;0,700;1,600&display=swap" rel="stylesheet" />
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles_3d.css" />
 </head>
 <body>
   <!-- ======================== SPLASH LOADING SCREEN (v.5) ======================== -->
@@ -25,7 +26,7 @@
         <img src="img/icon-192.png" alt="Dungeon Dice Monsters" class="splash-logo" />
       </div>
       <div class="splash-title">DUNGEON DICE <span>MONSTERS</span></div>
-      <span class="version-pill splash-ver">v6.0</span>
+      <span class="version-pill splash-ver">v7.0 3D</span>
       <div class="splash-progress-track">
         <div class="splash-progress-fill"></div>
       </div>
@@ -39,11 +40,12 @@
     <div class="setup-container">
       <header class="hero-header">
         <div class="hero-top-row">
-          <span class="version-pill">v6.0</span>
+          <span class="version-pill">v7.0</span>
           <div class="profile-status-bar">
             <div class="gold-pill" title="Vàng dùng quay Vòng Quay Gacha">🪙 <strong id="profile-gold-val">200</strong></div>
             <button id="btn-open-gacha" class="btn btn-gold btn-xs" type="button">🎡 Gacha</button>
             <button id="btn-start-tutorial" class="btn btn-cyber btn-xs" type="button" title="Chơi thử từng bước hướng dẫn từ đầu đến lúc chiến thắng">🎓 Hướng Dẫn</button>
+            <button id="btn-toggle-3d" class="btn btn-outline btn-xs is-3d-active" type="button" title="Đang bật đồ họa 3D Diorama v7.0 — Bấm để chuyển về 2D phẳng">🧊 3D</button>
             <button id="btn-art-style" class="btn btn-outline btn-xs" type="button" title="Chuyển đổi giữa Hình vẽ Chi Tiết và Hình vẽ Line">🎨 Chi Tiết</button>
             <button id="btn-open-admin" class="btn btn-outline btn-xs" type="button">🔐 Code</button>
           </div>
@@ -61,11 +63,6 @@
           </div>
           <div class="universe-tabs swipe-track" id="p1-universe-tabs"></div>
           <div id="p1-char-list" class="char-slider swipe-track"></div>
-          <div class="deck-summary-bar">
-            <span id="p1-deck-label">Túi Xúc Xắc: 15/15 viên</span>
-            <button id="btn-open-deck" class="btn btn-outline btn-sm" type="button">🎒 Chỉnh Túi</button>
-          </div>
-          <div id="home-deck-preview" class="home-deck-preview"></div>
         </section>
 
         <!-- Mode & Opponent Selection -->
@@ -82,14 +79,16 @@
             </div>
           </div>
 
-          <!-- Universe-Grouped Campaign Story Tower (22 Stages — Zero Tedious Swiping!) -->
+          <!-- Real Ascending Pyramid Story Tower (30 Stages — Replay any cleared floor!) -->
           <div class="option-group" id="campaign-tower-group">
             <div class="label-row">
-              <label class="group-label">Tháp Cốt Truyện (Vượt Ải 5 mở Đa Vũ Trụ):</label>
-              <span class="campaign-progress-pill" id="campaign-progress-pill">🏆 0/22 Ải</span>
+              <label class="group-label">🏰 Tháp Cốt Truyện (Chọn ải đã mở để đấu lại):</label>
+              <span class="campaign-progress-pill" id="campaign-progress-pill">🏆 0/30 Ải</span>
             </div>
-            <div id="campaign-arc-tabs" class="campaign-arc-tabs"></div>
-            <div id="campaign-stage-list" class="campaign-stage-grid"></div>
+            <div class="tower-viewport">
+              <div id="campaign-tower-model" class="tower-model" role="group" aria-label="Mô hình Tháp Cốt Truyện 30 ải"></div>
+            </div>
+            <div id="campaign-stage-spotlight" class="tower-spotlight"></div>
           </div>
 
           <div class="option-group hidden" id="ai-diff-group">
@@ -220,6 +219,11 @@
         <div class="board-viewport" id="board-viewport">
           <div id="dungeon-board" class="dungeon-board"></div>
           <div id="vfx-layer" class="vfx-layer"></div>
+        </div>
+        <div class="camera-3d-controls" id="camera-3d-controls" aria-label="Điều khiển góc nhìn 3D">
+          <button id="btn-cam-mode-3d" class="cam-ctl-btn active-3d" type="button" title="Bật/tắt chế độ đồ họa 3D Diorama">🧊 3D</button>
+          <button id="btn-cam-preset" class="cam-ctl-btn" type="button" title="Đổi góc camera 3D (Chiến thuật · Kịch tính · Isometric · Trên xuống)">📐 Chiến thuật</button>
+          <button id="btn-cam-reset" class="cam-ctl-btn cam-desktop-only" type="button" title="Đặt lại góc nhìn mặc định (Giữ Shift + Kéo chuột để xoay tự do)">↺</button>
         </div>
         <div class="board-zoom-controls" id="board-zoom-controls">
           <button id="btn-zoom-out" class="zoom-ctl-btn" type="button" title="Thu nhỏ bàn cờ">➖</button>
@@ -554,7 +558,7 @@
       </div>
       <div class="gacha-top-wallet">
         <span>Ví: <strong style="color:#fde047">🪙 <span id="gacha-gold-val">200</span> Vàng</strong></span>
-        <small id="gacha-collection-stat">Bộ sưu tập: 0/330</small>
+        <small id="gacha-collection-stat">Bộ sưu tập: 0/420</small>
       </div>
 
       <div class="segmented-control" id="gacha-mode-tabs">
@@ -616,7 +620,7 @@
       <div id="admin-code-msg" class="online-status-msg">Nhấn Enter hoặc bấm Kích Hoạt để xác nhận.</div>
       <div class="modal-footer" style="justify-content:space-between; border-top:1px solid rgba(148,163,184,0.16); padding-top:10px">
         <button id="btn-reset-save" class="btn btn-danger btn-xs" type="button">🗑️ Xóa Save</button>
-        <span style="font-size:0.72rem; color:#94a3b8">v6.0</span>
+        <span style="font-size:0.72rem; color:#94a3b8">v7.0 3D</span>
       </div>
     </div>
   </div>
@@ -647,7 +651,7 @@
   <div id="rules-modal" class="modal-backdrop hidden">
     <div class="modal-box wide-modal rules-box">
       <div class="modal-header">
-        <h3>📖 Sổ Tay Luật Chơi v6.0</h3>
+        <h3>📖 Sổ Tay Luật Chơi v7.0 (3D Edition)</h3>
         <button id="btn-close-rules" class="icon-btn" type="button">✖</button>
       </div>
       <div class="rules-content">
@@ -743,10 +747,12 @@
   <script src="js/audio.js"></script>
   <script src="js/data.js"></script>
   <script src="js/roster_exclusive.js"></script>
+  <script src="js/art_lords_hd.js"></script>
   <script src="js/art_detailed.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/online.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/fx_3d.js"></script>
 </body>
 </html>

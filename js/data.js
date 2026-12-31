@@ -47,6 +47,18 @@ const UNIVERSES = {
     name: '🎮 Nintendo',
     subtitle: 'Vương Quốc Nấm · Hyrule · Dream Land',
     lockedByDefault: true
+  },
+  yaiba: {
+    id: 'yaiba',
+    name: '⚡ Yaiba',
+    subtitle: 'Kiếm Thần Lôi Thần & Ma Kiếm Phong Thần',
+    lockedByDefault: true
+  },
+  conan: {
+    id: 'conan',
+    name: '🔍 Conan',
+    subtitle: 'Thám Tử Lừng Danh · Kaito Kid · Viên Đạn Bạc',
+    lockedByDefault: true
   }
 };
 
@@ -931,6 +943,65 @@ const CHARACTERS = {
     `
   },
 
+  levi: {
+    id: 'levi',
+    universe: 'lol',
+    name: 'Levi (GAM)',
+    title: 'Thần Rừng VCS · Đội Trưởng Huyền Thoại',
+    quote: 'Khu rừng này thuộc về GAM! Cú Đá Nộ Long Cước — Không lối thoát!',
+    themeColor: '#facc15',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'levi_jungle_king',
+      name: 'Nộ Long Cước Khai Rừng',
+      fxStyle: 'WIND_SPIRAL',
+      desc: 'Kích hoạt 1 lần khi còn ≤2 ❤️: Nhận +3👟 +2⚔️ +1⚡, đẩy choáng & gây -14 HP lên quái địch mạnh nhất!'
+    },
+    defaultDeck: [],
+    svg: `
+      <svg viewBox="0 0 100 100" class="lord-svg">
+        <circle cx="50" cy="50" r="46" fill="rgba(250,204,21,0.28)"/>
+        <path d="M16 92 L26 58 L50 72 L74 58 L84 92 Z" fill="#0f172a" stroke="#facc15" stroke-width="2.4"/>
+        <path d="M40 66 L50 86 L60 66 Z" fill="#facc15"/>
+        <path d="M33 38 Q33 65 50 70 Q67 65 67 38 Z" fill="#ffedd5" stroke="#92400e" stroke-width="1.4"/>
+        <path d="M26 42 Q26 16 50 14 Q74 16 74 42 Q64 26 50 28 Q36 26 26 42 Z" fill="#1e293b"/>
+        <rect x="35" y="45" width="12" height="7" rx="2.5" fill="none" stroke="#facc15" stroke-width="2"/>
+        <rect x="53" y="45" width="12" height="7" rx="2.5" fill="none" stroke="#facc15" stroke-width="2"/>
+        <circle cx="41" cy="48.5" r="2.1" fill="#0f172a"/>
+        <circle cx="59" cy="48.5" r="2.1" fill="#0f172a"/>
+      </svg>
+    `
+  },
+
+  uzi: {
+    id: 'uzi',
+    universe: 'lol',
+    name: 'Uzi (RNG)',
+    title: 'Thần Xạ Thủ · Hall of Legends',
+    quote: 'Bảo kê ta đi — Vayne trong tay ta sẽ quét sạch cả đội hình địch!',
+    themeColor: '#f59e0b',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'uzi_hall_of_legends',
+      name: 'Thời Khắc Huyền Thoại (Hypercarry)',
+      fxStyle: 'LIGHT_BEAM',
+      desc: 'Kích hoạt 1 lần khi còn ≤2 ❤️: Nhận +3⚔️ +2✨ +1👟 +1🛡️, hồi +12 HP cho quái đồng minh yếu nhất & tăng +10 ATK toàn đội!'
+    },
+    defaultDeck: [],
+    svg: `
+      <svg viewBox="0 0 100 100" class="lord-svg">
+        <circle cx="50" cy="50" r="46" fill="rgba(245,158,11,0.28)"/>
+        <path d="M16 92 L26 58 L50 72 L74 58 L84 92 Z" fill="#451a03" stroke="#fbbf24" stroke-width="2.4"/>
+        <path d="M40 66 L50 86 L60 66 Z" fill="#f59e0b"/>
+        <path d="M32 39 Q32 66 50 71 Q68 66 68 39 Z" fill="#ffedd5" stroke="#92400e" stroke-width="1.4"/>
+        <path d="M26 42 Q26 17 50 15 Q74 17 74 42 Q63 29 50 30 Q37 29 26 42 Z" fill="#1c1917"/>
+        <circle cx="41" cy="49" r="2.6" fill="#0f172a"/>
+        <circle cx="59" cy="49" r="2.6" fill="#0f172a"/>
+        <path d="M43 60 Q50 64 57 60" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    `
+  },
+
   mario: {
     id: 'mario',
     universe: 'nintendo',
@@ -1030,6 +1101,114 @@ const CHARACTERS = {
         <path d="M46 58 Q50 64 54 58" fill="#be123c" stroke="#9f1239" stroke-width="1.4"/>
       </svg>
     `
+  },
+
+  yaiba: {
+    id: 'yaiba',
+    universe: 'yaiba',
+    name: 'Kurogane Yaiba',
+    title: 'Kiếm Thần Lôi Thần',
+    quote: 'Ta là võ sĩ samurai Kurogane Yaiba! Lôi Thần Kiếm — Bộc Lôi Trảm!',
+    themeColor: '#38bdf8',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'yaiba_thunder_god',
+      name: 'Lôi Thần Kiếm Bạo Liệt',
+      fxStyle: 'LIGHTNING',
+      desc: 'Kích hoạt 1 lần khi còn ≤2 ❤️: Nhận +3👟 +2⚔️ +2✨, Tăng +10 ATK toàn quân & giáng -15 HP quái địch mạnh nhất!'
+    },
+    defaultDeck: [],
+    svg: `<svg viewBox="0 0 100 100" class="lord-svg"><circle cx="50" cy="50" r="46" fill="rgba(56,189,248,0.28)"/><path d="M18 92 L28 58 L72 58 L82 92 Z" fill="#1e3a8a" stroke="#facc15" stroke-width="2.4"/><path d="M34 38 Q34 65 50 70 Q66 65 66 38 Z" fill="#ffedd5"/><polygon points="22,42 16,18 36,24 50,8 64,24 84,18 78,42" fill="#0f172a"/><circle cx="42" cy="50" r="3" fill="#0f172a"/><circle cx="58" cy="50" r="3" fill="#0f172a"/></svg>`
+  },
+
+  onimaru: {
+    id: 'onimaru',
+    universe: 'yaiba',
+    name: 'Onimaru Takeshi',
+    title: 'Quỷ Vương · Ma Kiếm Phong Thần',
+    quote: 'Kẻ thống trị thế giới này phải là ta! Phong Thần Ma Kiếm — Cuồng Phong Diệt Thế!',
+    themeColor: '#a855f7',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'onimaru_wind_god',
+      name: 'Phong Thần Ma Kiếm Bão Tố',
+      fxStyle: 'WIND_SPIRAL',
+      desc: 'Kích hoạt 1 lần khi còn ≤2 ❤️: Nhận +2⚔️ +2✨ +2⚡, Chấn động gió lốc -15 HP toàn bộ quái địch & Trói Chân địch áp sát nhất!'
+    },
+    defaultDeck: [],
+    svg: `<svg viewBox="0 0 100 100" class="lord-svg"><circle cx="50" cy="50" r="46" fill="rgba(168,85,247,0.3)"/><path d="M18 92 L28 58 L72 58 L82 92 Z" fill="#312e81" stroke="#34d399" stroke-width="2.4"/><path d="M34 38 Q34 65 50 70 Q66 65 66 38 Z" fill="#e2e8f0"/><polygon points="30,28 18,6 42,20 M70,28 82,6 58,20" fill="#fde047"/><circle cx="42" cy="50" r="3" fill="#ef4444"/><circle cx="58" cy="50" r="3" fill="#ef4444"/></svg>`
+  },
+
+  kojiro: {
+    id: 'kojiro',
+    universe: 'yaiba',
+    name: 'Sasaki Kojiro',
+    title: 'Kiếm Hào Trường Vĩ',
+    quote: 'Lưỡi kiếm Monohoshizao của ta dài vô tận! Yên Vẫn (Tsubame Gaeshi)!',
+    themeColor: '#f43f5e',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'kojiro_monohoshizao',
+      name: 'Ma Kiếm Trường Vĩ',
+      fxStyle: 'LIGHT_BEAM',
+      desc: 'Kích hoạt 1 lần khi còn ≤2 ❤️: Nhận +3⚔️ +2👟 +1🛡️, Tăng vĩnh viễn +10 ATK toàn quân & Hồi +10 HP!'
+    },
+    defaultDeck: [],
+    svg: `<svg viewBox="0 0 100 100" class="lord-svg"><circle cx="50" cy="50" r="46" fill="rgba(244,63,94,0.28)"/><path d="M18 92 L28 58 L72 58 L82 92 Z" fill="#9f1239" stroke="#fde047" stroke-width="2.4"/><path d="M34 38 Q34 65 50 70 Q66 65 66 38 Z" fill="#ffedd5"/><path d="M26 44 Q26 16 50 14 Q74 16 74 44 Z" fill="#1e293b"/><circle cx="42" cy="50" r="3" fill="#0f172a"/><circle cx="58" cy="50" r="3" fill="#0f172a"/></svg>`
+  },
+
+  conan: {
+    id: 'conan',
+    universe: 'conan',
+    name: 'Edogawa Conan',
+    title: 'Thám Tử Lừng Danh',
+    quote: 'Sự thật luôn chỉ có một! Với trí tuệ này, mọi cạm bẫy đều bị phá giải!',
+    themeColor: '#2563eb',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'conan_power_kick',
+      name: 'Cú Sút Giày Tăng Lực',
+      fxStyle: 'LIGHT_BEAM',
+      desc: 'Kích hoạt 1 lần khi còn ≤2 ❤️: Nhận +2✨ +2👟 +2⚔️, Sút bóng định vị -15 HP & Trói Chân quái địch mạnh nhất!'
+    },
+    defaultDeck: [],
+    svg: `<svg viewBox="0 0 100 100" class="lord-svg"><circle cx="50" cy="50" r="46" fill="rgba(37,99,235,0.28)"/><path d="M18 92 L28 58 L72 58 L82 92 Z" fill="#1d4ed8" stroke="#ef4444" stroke-width="2.4"/><path d="M34 38 Q34 65 50 70 Q66 65 66 38 Z" fill="#ffedd5"/><circle cx="42" cy="50" r="7" fill="none" stroke="#1e293b" stroke-width="2"/><circle cx="58" cy="50" r="7" fill="none" stroke="#1e293b" stroke-width="2"/></svg>`
+  },
+
+  kaito_kid: {
+    id: 'kaito_kid',
+    universe: 'conan',
+    name: 'Kaito Kid (1412)',
+    title: 'Siêu Đạo Chích Ánh Trăng',
+    quote: 'Ladies and Gentlemen! Đêm nay dưới ánh trăng, ta sẽ lấy đi chiến thắng của ngươi!',
+    themeColor: '#e2e8f0',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'kid_moonlight_miracle',
+      name: 'Ảo Thuật Ánh Trăng Trắng',
+      fxStyle: 'TELEPORT',
+      desc: 'Kích hoạt 1 lần khi còn ≤2 ❤️: Nhận +3👟 +2⚡ +2✨, Hồi +15 HP toàn quân & Tăng +10 ATK trong lượt!'
+    },
+    defaultDeck: [],
+    svg: `<svg viewBox="0 0 100 100" class="lord-svg"><circle cx="50" cy="50" r="46" fill="rgba(226,232,240,0.26)"/><path d="M18 92 L28 58 L72 58 L82 92 Z" fill="#f8fafc" stroke="#38bdf8" stroke-width="2.4"/><rect x="30" y="10" width="40" height="26" fill="#f8fafc" stroke="#2563eb" stroke-width="2"/><path d="M34 38 Q34 65 50 70 Q66 65 66 38 Z" fill="#ffedd5"/></svg>`
+  },
+
+  akai: {
+    id: 'akai',
+    universe: 'conan',
+    name: 'Akai Shuichi',
+    title: 'Viên Đạn Bạc FBI',
+    quote: 'Sợ hãi là điều vô nghĩa trước viên đạn bạc bắn xuyên bóng tối!',
+    themeColor: '#f43f5e',
+    unlockedByDefault: false,
+    masterSkill: {
+      id: 'akai_silver_bullet',
+      name: 'Phát Bắn Xuyên Tâm 700 Yard',
+      fxStyle: 'LIGHT_BEAM',
+      desc: 'Kích hoạt 1 lần khi còn ≤2 ❤️: Nhận +3⚔️ +2✨ +1⚡, Bắn tỉa -18 HP & Bỏng lên quái địch mạnh nhất!'
+    },
+    defaultDeck: [],
+    svg: `<svg viewBox="0 0 100 100" class="lord-svg"><circle cx="50" cy="50" r="46" fill="rgba(244,63,94,0.28)"/><path d="M18 92 L28 58 L72 58 L82 92 Z" fill="#0f172a" stroke="#ef4444" stroke-width="2.4"/><path d="M26 36 Q26 14 50 14 Q74 14 74 36 Z" fill="#1e293b"/><path d="M34 38 Q34 65 50 70 Q66 65 66 38 Z" fill="#ffedd5"/></svg>`
   }
 };
 
@@ -2502,14 +2681,24 @@ const CAMPAIGN_STAGES = [
   { stage: 15, arc: 'multiverse', opponentId: 'brock', name: 'Ải 15: Brock (Takeshi)', diff: 'normal', rewardGold: 580, unlockChar: 'brock', desc: 'Phá vỡ Pháo Đài Đá Tảng Pewter cùng Steelix & Machamp!' },
   { stage: 16, arc: 'multiverse', opponentId: 'misty', name: 'Ải 16: Misty (Kasumi)', diff: 'hard', rewardGold: 600, unlockChar: 'misty', desc: 'Vượt qua Đại Hồng Thủy Cerulean cùng Lapras & Blastoise!' },
   { stage: 17, arc: 'multiverse', opponentId: 'ash', name: 'Ải 17: Ash Ketchum', diff: 'hard', rewardGold: 640, unlockChar: 'ash', desc: 'Chạm trán Bậc Thầy Pokémon cùng Pikachu, Charizard, Bộ Ba Chim Thần & Mewtwo!' },
-  // Arc Liên Minh (Ải 18)
-  { stage: 18, arc: 'multiverse', opponentId: 'faker', name: 'Ải 18: Quỷ Vương Faker (T1)', diff: 'hard', rewardGold: 700, unlockChar: 'faker', desc: 'Đối đầu Quỷ Vương Bất Tử cùng LeBlanc, Azir, Zed & Ahri Hall of Legends!' },
-  // Arc Nintendo (Ải 19–21)
-  { stage: 19, arc: 'multiverse', opponentId: 'kirby', name: 'Ải 19: Kirby (Dream Land)', diff: 'normal', rewardGold: 720, unlockChar: 'kirby', desc: 'Đối đầu Ngôi Sao Hồng cùng King Dedede, Meta Knight & Galacta Knight!' },
-  { stage: 20, arc: 'multiverse', opponentId: 'link', name: 'Ải 20: Link (Hyrule)', diff: 'hard', rewardGold: 760, unlockChar: 'link', desc: 'Vượt qua Kiếm Thánh Master Sword, Zelda, Ganondorf & Thần Long Ánh Sáng!' },
-  { stage: 21, arc: 'multiverse', opponentId: 'mario', name: 'Ải 21: Mario (Nintendo)', diff: 'hard', rewardGold: 800, unlockChar: 'mario', desc: 'Chạm trán Anh Hùng Vương Quốc Nấm cùng Bowser, Rosalina & Mario Siêu Sao!' },
-  // Đỉnh Tháp Đa Vũ Trụ (Ải 22)
-  { stage: 22, arc: 'multiverse', opponentId: 'yugi', name: 'Ải 22 [ĐỈNH THÁP]: Pharaoh Yami Yugi', diff: 'hard', rewardGold: 1000, unlockChar: 'yugi', desc: 'Trận chiến tối thượng giành danh hiệu Vua Trò Chơi Đa Vũ Trụ!' }
+  // Arc Liên Minh (Ải 18–20)
+  { stage: 18, arc: 'multiverse', opponentId: 'levi', name: 'Ải 18: Levi (GAM Esports)', diff: 'normal', rewardGold: 660, unlockChar: 'levi', desc: 'Đối đầu Thần Rừng VCS cùng Nocturne, Kha\'Zix & Lee Sin Nộ Long Cước!' },
+  { stage: 19, arc: 'multiverse', opponentId: 'uzi', name: 'Ải 19: Uzi (RNG)', diff: 'hard', rewardGold: 680, unlockChar: 'uzi', desc: 'Vượt qua Thần Xạ Thủ Hall of Legends cùng Kai\'Sa, Ezreal & Vayne!' },
+  { stage: 20, arc: 'multiverse', opponentId: 'faker', name: 'Ải 20: Quỷ Vương Faker (T1)', diff: 'hard', rewardGold: 720, unlockChar: 'faker', desc: 'Đối đầu Quỷ Vương Bất Tử cùng LeBlanc, Azir, Zed & Ahri Hall of Legends!' },
+  // Arc Nintendo (Ải 21–23)
+  { stage: 21, arc: 'multiverse', opponentId: 'kirby', name: 'Ải 21: Kirby (Dream Land)', diff: 'normal', rewardGold: 740, unlockChar: 'kirby', desc: 'Đối đầu Ngôi Sao Hồng cùng King Dedede, Meta Knight & Galacta Knight!' },
+  { stage: 22, arc: 'multiverse', opponentId: 'link', name: 'Ải 22: Link (Hyrule)', diff: 'hard', rewardGold: 780, unlockChar: 'link', desc: 'Vượt qua Kiếm Thánh Master Sword, Zelda, Ganondorf & Thần Long Ánh Sáng!' },
+  { stage: 23, arc: 'multiverse', opponentId: 'mario', name: 'Ải 23: Mario (Nintendo)', diff: 'hard', rewardGold: 820, unlockChar: 'mario', desc: 'Chạm trán Anh Hùng Vương Quốc Nấm cùng Bowser, Rosalina & Mario Siêu Sao!' },
+  // Arc Yaiba (Ải 24–26)
+  { stage: 24, arc: 'multiverse', opponentId: 'kojiro', name: 'Ải 24: Sasaki Kojiro', diff: 'normal', rewardGold: 840, unlockChar: 'kojiro', desc: 'Vượt qua Ma Kiếm Trường Vĩ Monohoshizao & các kiếm hào huyền thoại!' },
+  { stage: 25, arc: 'multiverse', opponentId: 'onimaru', name: 'Ải 25: Quỷ Vương Onimaru', diff: 'hard', rewardGold: 880, unlockChar: 'onimaru', desc: 'Đối đầu Ma Kiếm Phong Thần, Bát Quỷ Tướng & Long Thần Hắc Ám!' },
+  { stage: 26, arc: 'multiverse', opponentId: 'yaiba', name: 'Ải 26: Kiếm Thần Yaiba', diff: 'hard', rewardGold: 920, unlockChar: 'yaiba', desc: 'Chạm trán Lôi Thần Kiếm, Bá Vương Kiếm & Long Thần Ngọc!' },
+  // Arc Conan (Ải 27–29)
+  { stage: 27, arc: 'multiverse', opponentId: 'kaito_kid', name: 'Ải 27: Kaito Kid (1412)', diff: 'normal', rewardGold: 940, unlockChar: 'kaito_kid', desc: 'Bắt bài ảo thuật ánh trăng, dù lượn trắng & thẻ bài trứ danh!' },
+  { stage: 28, arc: 'multiverse', opponentId: 'akai', name: 'Ải 28: Viên Đạn Bạc Akai', diff: 'hard', rewardGold: 980, unlockChar: 'akai', desc: 'Đối đầu đội đặc vụ FBI, CIA & phát bắn tỉa 700 yard!' },
+  { stage: 29, arc: 'multiverse', opponentId: 'conan', name: 'Ải 29: Edogawa Conan', diff: 'hard', rewardGold: 1020, unlockChar: 'conan', desc: 'Đấu trí cùng Thám Tử Lừng Danh, Đội Thám Tử Nhí & Shinichi Kudo!' },
+  // Đỉnh Tháp Đa Vũ Trụ (Ải 30)
+  { stage: 30, arc: 'multiverse', opponentId: 'yugi', name: 'Ải 30 [ĐỈNH THÁP]: Pharaoh Yami Yugi', diff: 'hard', rewardGold: 1600, unlockChar: 'yugi', desc: 'Trận chiến tối thượng giành danh hiệu Vua Trò Chơi Đa Vũ Trụ!' }
 ];
 
 const DECK_SIZE = 15;
@@ -2551,7 +2740,7 @@ const GACHA_PACKS = [
     count: 3,
     guaranteedMinLv: 3,
     allUniversesPool: true,
-    desc: 'Mở 3 viên xuyên cả 7 Vũ Trụ (Yu-Gi-Oh!, Naruto, Dragon Ball, One Piece, Pokémon, Liên Minh, Nintendo) — Đảm bảo ít nhất 1 viên ⭐⭐⭐–⭐⭐⭐⭐!'
+    desc: 'Mở 3 viên xuyên cả 9 Vũ Trụ (Yu-Gi-Oh!, Naruto, Dragon Ball, One Piece, Pokémon, Liên Minh, Nintendo, Yaiba, Conan) — Đảm bảo ít nhất 1 viên ⭐⭐⭐–⭐⭐⭐⭐!'
   }
 ];
 

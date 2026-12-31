@@ -745,6 +745,284 @@ button:disabled {
   line-height: 1.35;
 }
 
+/* ======================== REAL ASCENDING STORY TOWER MODEL (v6.0) ======================== */
+.tower-viewport {
+  position: relative;
+  padding: 6px 6px 4px;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(250, 204, 21, 0.2), transparent 55%),
+    linear-gradient(180deg, rgba(17, 24, 52, 0.92) 0%, rgba(10, 14, 30, 0.95) 65%, rgba(24, 18, 12, 0.95) 100%);
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.tower-model {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.5px;
+  z-index: 1;
+}
+
+/* Central vertical energy spine climbing through the tower */
+.tower-model::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #fde047, rgba(56, 189, 248, 0.55), rgba(148, 163, 184, 0.25));
+  z-index: 0;
+  pointer-events: none;
+}
+
+.tower-spire-icon {
+  font-size: 0.95rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.95));
+  margin-bottom: -1px;
+  z-index: 2;
+}
+
+.tower-floor {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.95));
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  min-width: 0;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tower-floor.floor-summit {
+  background: linear-gradient(90deg, rgba(120, 53, 15, 0.92), rgba(180, 83, 9, 0.88), rgba(120, 53, 15, 0.92));
+  border-color: rgba(253, 224, 71, 0.8);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+}
+
+.tower-floor.floor-active {
+  border-color: rgba(56, 189, 248, 0.72);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+}
+
+.tower-floor.floor-cleared {
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.tower-floor.floor-locked {
+  opacity: 0.62;
+}
+
+.tower-floor-label {
+  font-size: 0.56rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.01em;
+}
+
+.tower-floor.floor-summit .tower-floor-label {
+  color: #fef08a;
+}
+
+.tower-floor-nodes {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  flex-wrap: nowrap;
+}
+
+.tower-node {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(148, 163, 184, 0.5);
+  background: #090d16;
+  cursor: pointer;
+  overflow: visible;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  flex-shrink: 0;
+}
+
+.tower-node svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+}
+
+.tower-node-num {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  font-size: 0.44rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 1px 2.5px;
+  border-radius: 99px;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+}
+
+.tower-node.node-cleared {
+  border-color: #34d399;
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.5);
+}
+
+.tower-node.node-cleared .tower-node-num {
+  background: #065f46;
+  color: #d1fae5;
+  border-color: #34d399;
+}
+
+.tower-node.node-current {
+  border-color: #fde047;
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.9);
+  animation: towerBeacon 1.2s ease-in-out infinite;
+}
+
+.tower-node.node-current .tower-node-num {
+  background: #b45309;
+  color: #fef9c3;
+  border-color: #fde047;
+}
+
+.tower-node.node-selected {
+  transform: scale(1.18);
+  border-color: #00e5ff !important;
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.95) !important;
+  z-index: 4;
+}
+
+.tower-node.node-locked {
+  filter: grayscale(0.9) brightness(0.55);
+  cursor: not-allowed;
+}
+
+.tower-node:not(.node-locked):hover {
+  transform: scale(1.15);
+  z-index: 5;
+}
+
+@keyframes towerBeacon {
+  0%, 100% { box-shadow: 0 0 6px rgba(253, 224, 71, 0.6); }
+  50% { box-shadow: 0 0 15px rgba(253, 224, 71, 1); }
+}
+
+.tower-base-plinth {
+  width: 100%;
+  height: 5px;
+  margin-top: 1px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(120, 53, 15, 0.65), #b45309, #fde047, #b45309, rgba(120, 53, 15, 0.65));
+  opacity: 0.78;
+}
+
+/* Selected Stage Spotlight Card right below the tower */
+.tower-spotlight {
+  margin-top: 6px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(15, 23, 42, 0.94));
+  border: 1.5px solid rgba(250, 204, 21, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+
+.tower-spot-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tower-spot-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: #070a14;
+  border: 1.5px solid rgba(253, 224, 71, 0.7);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.tower-spot-avatar svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tower-spot-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.tower-spot-meta strong {
+  font-size: 0.76rem;
+  color: #fef08a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tower-spot-meta small {
+  font-size: 0.65rem;
+  color: #cbd5e1;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tower-spot-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+  font-size: 0.66rem;
+}
+
+.tower-spot-reward {
+  font-weight: 800;
+  color: #fde047;
+  background: rgba(120, 53, 15, 0.45);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  padding: 1px 6px;
+  border-radius: 99px;
+}
+
+.tower-spot-diff {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+/* Legacy Campaign Styles kept safe */
 .campaign-progress-pill {
   font-size: 0.68rem;
   font-weight: 700;
@@ -4114,4 +4392,20 @@ body.tut-spotlight-lock #dungeon-board {
   box-shadow: inset 0 0 16px rgba(255, 209, 102, 0.95), 0 0 22px rgba(0, 229, 255, 0.95) !important;
   animation: tutPlacePulse 0.95s ease-in-out infinite !important;
   z-index: 6;
+}
+
+/* Living Boss & Lord Portrait Aura Animation (v6.0) */
+.lord-avatar-lg svg,
+.lord-avatar-md svg,
+.stage-avatar svg {
+  transition: transform 0.25s ease;
+}
+
+.board-entity.boss-unit-aura svg {
+  animation: ddmBossFloat 2.4s ease-in-out infinite;
+}
+
+@keyframes ddmBossFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-1.8px) scale(1.04); }
 }

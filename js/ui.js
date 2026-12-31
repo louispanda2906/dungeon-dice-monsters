@@ -477,9 +477,15 @@
       el('btn-start-game').textContent = '🌐 MỞ PHÒNG ONLINE!';
     } else if (UIState.mode === 'campaign') {
       const st = window.DDM_DATA.CAMPAIGN_STAGES.find(s => s.stage === UIState.campaignStage);
-      el('btn-start-game').textContent = st
-        ? `🏰 KHIÊU CHIẾN ẢI ${st.stage}: ${window.DDM_DATA.CHARACTERS[st.opponentId].name.toUpperCase()}`
-        : '🏰 KHIÊU CHIẾN CỐT TRUYỆN!';
+      if (st) {
+        const oppName = window.DDM_DATA.CHARACTERS[st.opponentId].name.toUpperCase();
+        const isCleared = st.stage <= Math.min(window.DDM_DATA.CAMPAIGN_STAGES.length, Profile.clearedStage || 0);
+        el('btn-start-game').textContent = isCleared
+          ? `🔄 ĐẤU LẠI ẢI ${st.stage}: ${oppName}`
+          : `🏰 KHIÊU CHIẾN ẢI ${st.stage}: ${oppName}`;
+      } else {
+        el('btn-start-game').textContent = '🏰 KHIÊU CHIẾN CỐT TRUYỆN!';
+      }
     } else {
       el('btn-start-game').textContent = '⚔️ KHAI MỞ ĐẤU TRƯỜNG!';
     }
@@ -520,7 +526,7 @@
     updateRuleTierHint();
     syncModePanels();
     initAllSwipeTracks();
-    el('p1-deck-label').textContent = `Túi Xúc Xắc: ${UIState.customDeck.length}/${DECK_SIZE} viên`;
+    if (el('p1-deck-label')) el('p1-deck-label').textContent = `Túi Xúc Xắc: ${UIState.customDeck.length}/${DECK_SIZE} viên`;
     renderHomeDeckPreview();
 
     document.querySelectorAll('#mode-select .seg-btn').forEach(btn => {
@@ -550,7 +556,7 @@
     });
 
     // Deck Builder modal
-    el('btn-open-deck').addEventListener('click', () => {
+    if (el('btn-open-deck')) el('btn-open-deck').addEventListener('click', () => {
       window.SFX.click();
       openDeckBuilder();
     });
@@ -579,7 +585,7 @@
       UIState.customDeck = sortDeckByLevel(UIState.tempDeck);
       Profile.savedDeck = [...UIState.customDeck];
       saveProfile('💾 Đã lưu Túi!');
-      el('p1-deck-label').textContent = `Túi Xúc Xắc: ${DECK_SIZE}/${DECK_SIZE} viên`;
+      if (el('p1-deck-label')) el('p1-deck-label').textContent = `Túi Xúc Xắc: ${DECK_SIZE}/${DECK_SIZE} viên`;
       renderHomeDeckPreview();
       el('deck-modal').classList.add('hidden');
     });
@@ -1009,14 +1015,16 @@
   }
 
   const CAMPAIGN_CHAPTERS = [
-    { id: 'yugioh',     label: '🎴 Yu-Gi-Oh!',    from: 1,  to: 5 },
-    { id: 'naruto',     label: '🍥 Naruto',       from: 6,  to: 8 },
-    { id: 'onepiece',   label: '🏴‍☠️ One Piece',  from: 9,  to: 11 },
-    { id: 'dragonball', label: '🐉 Dragon Ball',  from: 12, to: 14 },
-    { id: 'pokemon',    label: '⚡ Pokémon',      from: 15, to: 17 },
-    { id: 'lol',        label: '🏆 Liên Minh',    from: 18, to: 18 },
-    { id: 'nintendo',   label: '🎮 Nintendo',     from: 19, to: 21 },
-    { id: 'summit',     label: '👑 Đỉnh Tháp',    from: 22, to: 22 }
+    { id: 'yugioh',     label: '🎴 Yu-Gi-Oh!',    from: 1,  to: 5,  width: 98 },
+    { id: 'naruto',     label: '🍥 Naruto',       from: 6,  to: 8,  width: 90 },
+    { id: 'onepiece',   label: '🏴‍☠️ One Piece',  from: 9,  to: 11, width: 85 },
+    { id: 'dragonball', label: '🐉 Dragon Ball',  from: 12, to: 14, width: 80 },
+    { id: 'pokemon',    label: '⚡ Pokémon',      from: 15, to: 17, width: 75 },
+    { id: 'lol',        label: '🏆 Liên Minh',    from: 18, to: 20, width: 70 },
+    { id: 'nintendo',   label: '🎮 Nintendo',     from: 21, to: 23, width: 65 },
+    { id: 'yaiba',      label: '⚡ Yaiba',        from: 24, to: 26, width: 60 },
+    { id: 'conan',      label: '🔍 Conan',        from: 27, to: 29, width: 55 },
+    { id: 'summit',     label: '👑 Đỉnh Tháp',    from: 30, to: 30, width: 42 }
   ];
 
   function getChapterForStage(stageNum) {
@@ -1024,10 +1032,10 @@
   }
 
   function renderCampaignStages() {
-    const listEl = el('campaign-stage-list');
-    const tabsEl = el('campaign-arc-tabs');
+    const towerEl = el('campaign-tower-model');
+    const spotEl = el('campaign-stage-spotlight');
     const progEl = el('campaign-progress-pill');
-    if (!listEl) return;
+    if (!towerEl || !spotEl) return;
 
     const totalStages = window.DDM_DATA.CAMPAIGN_STAGES.length;
     const clearedCount = Math.min(totalStages, Profile.clearedStage || 0);
@@ -1036,81 +1044,102 @@
       : Math.min(totalStages, clearedCount + 1);
 
     if (UIState.campaignStage > maxUnlockedStage) UIState.campaignStage = maxUnlockedStage;
-    if (!UIState.campaignArcTab) {
-      UIState.campaignArcTab = getChapterForStage(UIState.campaignStage).id;
-    }
+    if (UIState.campaignStage < 1) UIState.campaignStage = 1;
+    UIState.campaignArcTab = getChapterForStage(UIState.campaignStage).id;
 
     if (progEl) {
-      progEl.textContent = `🏆 ${clearedCount}/${totalStages} Ải`;
+      const pct = Math.round((clearedCount / totalStages) * 100);
+      progEl.textContent = `🏆 ${clearedCount}/${totalStages} (${pct}%)`;
     }
 
-    const activeChapter = CAMPAIGN_CHAPTERS.find(ch => ch.id === UIState.campaignArcTab) || CAMPAIGN_CHAPTERS[0];
+    // Build ascending pyramid/tower from Summit (top) down to Floor 1 Base (bottom)
+    // All cleared stages (<= clearedCount) AND the next unlocked stage remain playable for rematch!
+    const floorsTopDown = [...CAMPAIGN_CHAPTERS].reverse();
+    const floorsHtml = floorsTopDown.map(ch => {
+      const chStages = window.DDM_DATA.CAMPAIGN_STAGES.filter(s => s.stage >= ch.from && s.stage <= ch.to);
+      const chCleared = chStages.filter(s => s.stage <= clearedCount).length;
+      const allCleared = chStages.length > 0 && chCleared === chStages.length;
+      const isLockedFloor = ch.from > maxUnlockedStage;
+      const isActiveFloor = UIState.campaignStage >= ch.from && UIState.campaignStage <= ch.to;
+      const isSummit = ch.id === 'summit';
 
-    if (tabsEl) {
-      tabsEl.innerHTML = CAMPAIGN_CHAPTERS.map(ch => {
-        const chStages = window.DDM_DATA.CAMPAIGN_STAGES.filter(s => s.stage >= ch.from && s.stage <= ch.to);
-        const chCleared = chStages.filter(s => s.stage <= clearedCount).length;
-        const chLocked = ch.from > maxUnlockedStage;
-        const isAllCleared = chStages.length > 0 && chCleared === chStages.length;
-        const isActive = ch.id === activeChapter.id;
-        const rangeTxt = ch.from === ch.to ? `#${ch.from}` : `${chCleared}/${chStages.length}`;
-        return `
-          <button type="button" class="camp-arc-btn ${isActive ? 'active' : ''} ${isAllCleared ? 'arc-cleared' : ''} ${chLocked ? 'arc-locked' : ''}" data-chapter="${ch.id}">
-            <span>${chLocked ? '🔒 ' : (isAllCleared ? '✅ ' : '')}${ch.label}</span>
-            <span class="camp-arc-count">(${rangeTxt})</span>
-          </button>
-        `;
+      const nodesHtml = chStages.map(st => {
+        const opp = window.DDM_DATA.CHARACTERS[st.opponentId];
+        const locked = st.stage > maxUnlockedStage;
+        const cleared = st.stage <= clearedCount;
+        const isCurrent = !cleared && !locked && st.stage === maxUnlockedStage;
+        const isSelected = st.stage === UIState.campaignStage;
+        const cls = [
+          'tower-node',
+          locked ? 'node-locked' : (cleared ? 'node-cleared' : (isCurrent ? 'node-current' : '')),
+          isSelected ? 'node-selected' : ''
+        ].filter(Boolean).join(' ');
+        const badgeTxt = locked ? '🔒' : st.stage;
+        const rewardTip = cleared
+          ? `Đấu lại 🪙 +${Math.floor(st.rewardGold * 0.4)}`
+          : `🪙 +${st.rewardGold}`;
+        return `<button type="button" class="${cls}" data-stage="${st.stage}" ${locked ? 'disabled' : ''} title="${st.name} (${rewardTip})">${opp.svg}<span class="tower-node-num">${badgeTxt}</span></button>`;
       }).join('');
 
-      tabsEl.querySelectorAll('.camp-arc-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          window.SFX.click();
-          UIState.campaignArcTab = btn.dataset.chapter;
-          // Auto-focus first unlocked stage in this chapter if current selection isn't inside it
-          const ch = CAMPAIGN_CHAPTERS.find(c => c.id === UIState.campaignArcTab);
-          if (ch && (UIState.campaignStage < ch.from || UIState.campaignStage > ch.to)) {
-            const firstPlayable = window.DDM_DATA.CAMPAIGN_STAGES.find(s => s.stage >= ch.from && s.stage <= ch.to && s.stage <= maxUnlockedStage);
-            if (firstPlayable) UIState.campaignStage = firstPlayable.stage;
-          }
-          renderCampaignStages();
-          syncModePanels();
-        });
-      });
-    }
+      const floorCls = [
+        'tower-floor',
+        isSummit ? 'floor-summit' : '',
+        isActiveFloor ? 'floor-active' : '',
+        allCleared ? 'floor-cleared' : '',
+        isLockedFloor ? 'floor-locked' : ''
+      ].filter(Boolean).join(' ');
 
-    const diffBadge = { easy: '🌱 Tập Sự', normal: '⚔️ Cao Thủ', hard: '👑 Vua' };
-    const visibleStages = window.DDM_DATA.CAMPAIGN_STAGES.filter(st => st.stage >= activeChapter.from && st.stage <= activeChapter.to);
-
-    listEl.innerHTML = visibleStages.map(st => {
-      const opp = window.DDM_DATA.CHARACTERS[st.opponentId];
-      const locked = st.stage > maxUnlockedStage;
-      const cleared = st.stage <= clearedCount;
-      const selected = st.stage === UIState.campaignStage;
       return `
-        <div class="stage-item ${selected ? 'selected' : ''} ${locked ? 'locked' : ''}" data-stage="${st.stage}" title="${st.name} — ${st.desc}">
-          <div class="stage-left">
-            <div class="stage-avatar">${opp.svg}</div>
-            <div class="stage-meta">
-              <strong>${locked ? '🔒 ' : (cleared ? '✅ ' : '🔥 ')}${st.name}</strong>
-              <small>${st.desc}</small>
-            </div>
-          </div>
-          <div class="stage-foot">
-            <span style="color:#94a3b8">${diffBadge[st.diff]}</span>
-            <span class="stage-reward">🪙 +${st.rewardGold}</span>
-          </div>
+        <div class="${floorCls}" style="width:${ch.width}%">
+          <span class="tower-floor-label">${allCleared ? '✅ ' : ''}${ch.label}</span>
+          <div class="tower-floor-nodes">${nodesHtml}</div>
         </div>
       `;
     }).join('');
 
-    listEl.querySelectorAll('.stage-item:not(.locked)').forEach(item => {
-      item.addEventListener('click', () => {
+    towerEl.innerHTML = `<div class="tower-spire-icon">👑</div>${floorsHtml}<div class="tower-base-plinth"></div>`;
+
+    towerEl.querySelectorAll('.tower-node:not(.node-locked)').forEach(btn => {
+      btn.addEventListener('click', () => {
         window.SFX.click();
-        UIState.campaignStage = Number(item.dataset.stage);
+        UIState.campaignStage = Number(btn.dataset.stage);
         renderCampaignStages();
         syncModePanels();
       });
     });
+
+    // Selected Stage Spotlight Card right below tower base
+    const diffBadge = { easy: '🌱 Tập Sự', normal: '⚔️ Cao Thủ', hard: '👑 Vua' };
+    const st = window.DDM_DATA.CAMPAIGN_STAGES.find(s => s.stage === UIState.campaignStage) || window.DDM_DATA.CAMPAIGN_STAGES[0];
+    const opp = window.DDM_DATA.CHARACTERS[st.opponentId];
+    const cleared = st.stage <= clearedCount;
+    const statusIcon = cleared ? '✅' : '🔥';
+    const replayGold = Math.floor(st.rewardGold * 0.4);
+    const rewardLabel = cleared ? `🪙 +${replayGold} (Đấu lại)` : `🪙 +${st.rewardGold}`;
+    const quickBtnLabel = cleared ? `🔄 Đấu Lại` : `⚔️ Khiêu Chiến`;
+    spotEl.innerHTML = `
+      <div class="tower-spot-left">
+        <div class="tower-spot-avatar">${opp.svg}</div>
+        <div class="tower-spot-meta">
+          <strong>${statusIcon} ${st.name}</strong>
+          <small>${st.desc}</small>
+        </div>
+      </div>
+      <div class="tower-spot-right">
+        <div class="tower-spot-badges">
+          <span class="tower-spot-reward">${rewardLabel}</span>
+          <span class="tower-spot-diff">${diffBadge[st.diff]}</span>
+        </div>
+        <button type="button" id="btn-tower-quick-fight" class="btn btn-xs ${cleared ? 'btn-cyber' : 'btn-gold'} tower-quick-btn">${quickBtnLabel}</button>
+      </div>
+    `;
+    const quickBtn = el('btn-tower-quick-fight');
+    if (quickBtn) {
+      quickBtn.addEventListener('click', () => {
+        window.SFX.click();
+        startLocalMatch(true);
+      });
+    }
   }
 
   function switchGachaTab(tab) {
@@ -1634,7 +1663,7 @@
       UIState.customDeck = sortDeckByLevel(charObj.defaultDeck);
       Profile.savedDeck = [...UIState.customDeck];
       saveProfile();
-      el('p1-deck-label').textContent = `Túi Xúc Xắc: ${DECK_SIZE}/${DECK_SIZE} (${charObj.name})`;
+      if (el('p1-deck-label')) el('p1-deck-label').textContent = `Túi Xúc Xắc: ${DECK_SIZE}/${DECK_SIZE} (${charObj.name})`;
       renderHomeDeckPreview();
     }
   }
@@ -2429,6 +2458,9 @@
       const dist = Math.abs(cx - anchorX) + Math.abs(cy - anchorY);
       UIState.unfoldedCellsAnim.set(`${cx},${cy}`, Math.min(200, dist * 55));
     });
+    if (window.DDM_3D && typeof window.DDM_3D.spawnShockwaveOnCell === 'function') {
+      setTimeout(() => window.DDM_3D.spawnShockwaveOnCell(anchorX, anchorY, '#ffd166'), 40);
+    }
   }
 
   async function presentBurnEvents(burnEvents) {
@@ -3191,6 +3223,9 @@
 
   function spawnFloatingText(x, y, text, color = '#fde047') {
     const { cx, cy } = getCellScreenCenter(x, y);
+    if (window.DDM_3D && typeof window.DDM_3D.spawnShockwave === 'function') {
+      window.DDM_3D.spawnShockwave(cx, cy, color);
+    }
     const div = document.createElement('div');
     div.className = 'floating-dmg';
     div.style.left = `${cx}px`;
@@ -3657,9 +3692,9 @@
             Object.keys(window.DDM_DATA.UNIVERSES).forEach(u => {
               if (!Profile.unlockedUniverses.includes(u)) Profile.unlockedUniverses.push(u);
             });
-            notices.push('🌌 MỞ KHÓA ĐA VŨ TRỤ (Naruto · Dragon Ball · One Piece · Pokémon · Liên Minh · Nintendo)!');
+            notices.push('🌌 MỞ KHÓA ĐA VŨ TRỤ (Naruto · Dragon Ball · One Piece · Pokémon · Liên Minh · Nintendo · Yaiba · Conan)!');
           }
-          if (UIState.campaignStage < window.DDM_DATA.CAMPAIGN_STAGES.length) {
+          if (isFirstClear && UIState.campaignStage < window.DDM_DATA.CAMPAIGN_STAGES.length) {
             UIState.campaignStage = Math.min(window.DDM_DATA.CAMPAIGN_STAGES.length, Profile.clearedStage + 1);
             UIState.campaignArcTab = getChapterForStage(UIState.campaignStage).id;
           }
@@ -4660,7 +4695,7 @@
           const hpPct = Math.max(0, Math.round((unit.hp / unit.maxHp) * 100));
           const statusIcons = `${unit.burnDmg > 0 ? '🔥' : ''}${unit.stunned ? '⛓️' : ''}`;
           inner = `
-            <div class="board-entity ${unit.owner === 1 ? 'p1-unit' : 'p2-unit'} ${isCurrentTurnSkillReady ? 'skill-ready-entity' : ''}">
+            <div class="board-entity ${unit.owner === 1 ? 'p1-unit' : 'p2-unit'} ${isCurrentTurnSkillReady ? 'skill-ready-entity' : ''} ${m.level >= 4 ? 'boss-unit-aura' : ''}">
               <div class="unit-owner-ring"></div>
               <span class="unit-lv-badge">${starsOf(m.level)}</span>
               <span class="unit-faction-pip">${unit.owner === 1 ? 'P1' : 'P2'}</span>
